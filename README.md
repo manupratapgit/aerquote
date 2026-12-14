@@ -31,7 +31,7 @@ npm run dev                     # http://localhost:3000
 
 ## Scripts
 
-`dev`, `build`, `lint`, `test` (Vitest, never calls the API), `test:e2e` (Playwright), `test:models`, `dataset` (regenerates `data/demo/`), `db:push`, `db:seed` (idempotent), `db:reset` (wipes derived tables, requeues vendor files, keeps `extraction_cache` and `llm_usage`), `ingest` (reads vendor files through the same pipeline as the Quote Inbox; `-- V3` for one vendor, `-- --live` to force fresh calls), `eval:extract` (accuracy report vs ground truth, writes `docs/EXTRACTION_REPORT.md`), `fixtures` (saves the latest extractions to `data/fixtures/`), `usage` (today's tokens and cost).
+`dev`, `build`, `lint`, `test` (Vitest, never calls the API), `test:e2e` (Playwright), `test:models`, `dataset` (regenerates `data/demo/`), `db:push`, `db:seed` (idempotent), `db:reset` (wipes derived tables, requeues vendor files, keeps `extraction_cache` and `llm_usage`), `ingest` (reads vendor files through the same pipeline as the Quote Inbox; `-- V3` for one vendor, `-- --live` to force fresh calls), `eval:extract` (accuracy report vs ground truth, writes `docs/EXTRACTION_REPORT.md`), `fixtures` (saves the latest extractions to `data/fixtures/`), `usage` (today's tokens and cost), `recompute` (rebuilds normalized quotes, gates and exceptions; no LLM), `eval:normalize` (normalization and exceptions vs the answer key, writes `docs/NORMALIZATION_REPORT.md`; no LLM).
 
 ## How a reply is read (Phase 2)
 
@@ -41,6 +41,18 @@ npm run dev                     # http://localhost:3000
 4. **Map** (`lib/mapping/`): buyer code, normalized part number, saved alias, fuzzy description; whatever is left (group statements like "all fasteners", bundles, vague text) goes to one Haiku call per vendor. Below 0.85 goes to review. A buyer confirmation saves an alias so the next run maps it automatically.
 
 First full read of all 7 files cost about $0.45. Result: [docs/EXTRACTION_REPORT.md](docs/EXTRACTION_REPORT.md), 0 wrong-and-unflagged prices out of 150 vendor-line cells.
+
+## How quotes become comparable (Phase 3)
+
+No LLM in this step. Pure functions, unit tested; same inputs always give the same numbers.
+
+1. **Normalize** (`lib/normalize/`): each vendor price becomes INR ex-GST per RFx unit. Units resolve from the quote, then the item master, then a standard container size (an assumption). USD converts at `FX_USD_INR` with the rate date. Every value carries readable steps, e.g. "INR 905 per box of 200 / 200 = INR 4.53 per piece".
+2. **Status and trust**: confirmed, converted, inferred, assumed, conflicting, low_confidence, missing, accepted_by_buyer. Only confirmed, converted and accepted_by_buyer enter totals, and an open price outlier is held out too. Every total states its coverage.
+3. **Exceptions** (`lib/exceptions/`): 18 types, red, amber or info, each with a message and a suggested action. Outlier rule: below 40% or above 250% of the median of all genuine-make quotes when 3 or more vendors priced the line, else the last PO price.
+4. **Gates**: each gate question's rule is checked against the vendor's answer; unclear means unknown, never pass.
+5. **Screens**: Compare (grid by category, vendor headers, L1, last PO, ex-GST or landed, like-for-like or with alternates, cell drawer with the source in the file, steps, exceptions and audit), Exceptions (by vendor and severity; Accept, Edit value, Ask vendor, Ignore with reason, Reopen), Questionnaire (vendors by questions with evidence and gate results).
+
+Result: [docs/NORMALIZATION_REPORT.md](docs/NORMALIZATION_REPORT.md). 147 of 150 vendor-line cells match the answer key exactly, the other 3 are held out of totals for the buyer, 0 wrong; all 104 planted exceptions are raised; all 5 gate results match.
 
 ## Demo dataset
 

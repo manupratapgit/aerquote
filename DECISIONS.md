@@ -46,6 +46,26 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **Mapping review lives under the Quote Inbox** (`/rfq/[id]/inbox/[vendor]`): Confirm, Confirm all (for group statements), Map to line, Reject. Every action writes `audit_log`.
 - **Accuracy is measured against what each file says, not the normalized answer.** Normalization is Phase 3; the extraction report checks that the written price reached the right line, or that the screen admits it could not.
 
+## Phase 3
+
+- **All math is in pure TypeScript** (`lib/normalize`, `lib/exceptions`, `lib/compare`), unit tested, no LLM. `lib/pipeline/recompute.ts` only loads and writes. It runs after every ingestion, mapping decision, exception decision and landed-estimate change, and is idempotent (a second run changes nothing).
+- **Pack size order:** the quote, then the item master pack options, then the standard container (pail 18 kg, can 20 L, barrel or drum 210 L). Only the last is an assumption (`assumed`, `pack_size_assumed`). A written size beats the container word: Lionsgate's "20L pail" is litres.
+- **Unit prices are rounded to paise; totals use the rounded price**, as a PO would. INR 905 per box of 200 is INR 4.53 per piece, and 1,000 pieces cost INR 4,530.
+- **Read confidence below 0.7 makes a value `low_confidence`** (held out of totals). This also catches Lionsgate's handwritten correction (read at 0.6): the final value is used, but the buyer confirms it before it counts. The answer key treats it as plain `converted`; holding it is the safer side.
+- **An open price outlier holds the value out of L1 and totals**, even when its status is `confirmed`. Deccan's INR 228.70 contactor (a decimal slip) would otherwise win L1. Accept or Edit value releases it.
+- **Line-level vs vendor-level freight.** Freight written on an item itself ("all fasteners Rs 4.20 per pc ... freight extra") flags each priced line; freight in the general terms (ex-works, CIF) is one vendor-level exception. Landed cost adds the freight estimate in both cases.
+- **Term reading uses keyword rules over the vendor's own words** (ex-works, CIF, "to buyer's account", "not included", "above INR 10,00,000", "below list", "same rate as last PO"). Deterministic and listed in `lib/normalize/terms.ts`; no second LLM call.
+- **Conditional discounts are never applied to unit prices.** Prakash's 2.5% over INR 10 lakh "total order value" could mean per PO or per contract; the exception states that the annual value clears the threshold and suggests asking. Scenarios (Phase 4) can model it.
+- **"8% below list" with no list price** is `missing` plus `list_price_unknown` on each matched line; never a guessed list price.
+- **"Same rate as last PO"** is `inferred` from the latest PO only where that PO was with this vendor; otherwise `missing` with `missing_line`.
+- **Validity short means under 60 days.** The RFx asks for 90; 60 is the minimum that covers evaluation, negotiation and award. Deccan's 60 days is shown but not flagged.
+- **Landed cost estimates:** duty 8.25% on imports (basic duty 7.5% plus 10% social welfare surcharge on it; IGST is creditable so excluded) and freight 2% where excluded. Editable on the Compare tab, stored in `rfx.terms.landed_estimates`, always labelled "estimate".
+- **Gates never pass on an unclear answer.** Yes or no must be clear, evidence must be present where the rule asks, and a gate applies only to categories the vendor quoted (gate 5) or when alternates are offered (gate 6). Deccan fails on gate 4 ("no"); gates 5 and 6 show unknown with the vendor's words, which the answer key lists as fails. The overall result matches.
+- **`questionnaire_unanswered` fires when an applicable gate question has no answer at all**, not for partial answers (those show in the Questionnaire tab).
+- **Buyer decisions are the record.** Accept and Edit value are stored on the exception (`status`, `resolution`) and re-applied on every recompute; a decided exception is never deleted or auto-resolved, even when its rule stops firing (an edited value clears its own outlier). Edit value and Ignore require a reason. Reopen undoes a decision. Every action writes `audit_log`.
+- **Severity:** red for values that could mislead a total (outlier, unapproved alternate, conflicting values, low-confidence read, ambiguous unit); amber for anything needing a buyer or vendor follow-up; info for currency conversion and alternates offered.
+- **PDF source view** embeds the stored PDF at the cited page with the quoted text shown highlighted beside it, rather than drawing a highlight on the rendered page (that needs a PDF renderer; noted for Phase 6 if time allows).
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).

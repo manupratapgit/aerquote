@@ -17,7 +17,9 @@
     "dataset": "tsx scripts/dataset/generate.ts",
     "ingest": "tsx scripts/ingest.ts",
     "eval:extract": "tsx scripts/eval-extraction.ts",
-    "fixtures": "tsx scripts/save-fixtures.ts"
+    "fixtures": "tsx scripts/save-fixtures.ts",
+    "recompute": "tsx scripts/recompute.ts",
+    "eval:normalize": "tsx scripts/eval-normalize.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

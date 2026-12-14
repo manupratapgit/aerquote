@@ -3,6 +3,8 @@ import { Award, ArrowLeft, ChevronLeft, ChevronRight, GitBranch, MessageSquare, 
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { RecordTabs } from "@/components/rfq/record-tabs";
+import { getRfxByCode } from "@/lib/server/inbox";
+import { exceptionCounts } from "@/lib/server/compare";
 
 export default async function RfqLayout({
   children,
@@ -12,7 +14,8 @@ export default async function RfqLayout({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  // Phase 1 wires these from Supabase. Exception count stays "n/a" until Phase 3 computes it.
+  const rfx = await getRfxByCode(id);
+  const ex = rfx ? await exceptionCounts(rfx.id) : null;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start gap-4">
@@ -35,9 +38,13 @@ export default async function RfqLayout({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Pill tone="warning">
-            <TriangleAlert className="h-3.5 w-3.5" /> Exceptions not computed yet
-          </Pill>
+          {ex && (
+            <Link href={`/rfq/${id}/exceptions`}>
+              <Pill tone={ex.red ? "danger" : ex.total ? "warning" : "success"}>
+                <TriangleAlert className="h-3.5 w-3.5" /> {ex.total ? `${ex.total} open exceptions · ${ex.red} red · ${ex.amber} amber` : "No open exceptions"}
+              </Pill>
+            </Link>
+          )}
           <Button variant="outline" size="md">
             <MoreHorizontal className="h-4 w-4" /> More Actions
           </Button>

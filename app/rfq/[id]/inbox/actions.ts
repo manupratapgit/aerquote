@@ -2,6 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/server/db";
+import { recomputeRfx } from "@/lib/pipeline/recompute";
+
+/** Mapping changes move prices between lines: rebuild normalized quotes and exceptions, then refresh every tab. */
+async function refresh(rfqCode: string) {
+  const rfx = (await db().from("rfx").select("id").eq("code", rfqCode).single()).data;
+  if (rfx) await recomputeRfx(db(), rfx.id);
+  revalidatePath(`/rfq/${rfqCode}`, "layout");
+}
 
 async function saveAlias(extractedItemId: string, rfxLineId: string) {
   const it = (await db().from("extracted_items").select("vendor_id, scope, bundle_components, raw_item_code, raw_description").eq("id", extractedItemId).single()).data;
@@ -24,7 +32,7 @@ export async function confirmMapping(rfqCode: string, vendor: string, mappingId:
   await db().from("line_mappings").update({ status: "confirmed" }).eq("id", mappingId);
   await saveAlias(before.extracted_item_id, before.rfx_line_id);
   await audit("mapping_confirmed", mappingId, { status: before.status }, { status: "confirmed" });
-  revalidatePath(`/rfq/${rfqCode}/inbox`, "layout");
+  await refresh(rfqCode);
 }
 
 export async function rejectMapping(rfqCode: string, vendor: string, mappingId: string) {
@@ -32,7 +40,7 @@ export async function rejectMapping(rfqCode: string, vendor: string, mappingId: 
   if (!before) return;
   await db().from("line_mappings").update({ status: "rejected" }).eq("id", mappingId);
   await audit("mapping_rejected", mappingId, { status: before.status }, { status: "rejected" });
-  revalidatePath(`/rfq/${rfqCode}/inbox`, "layout");
+  await refresh(rfqCode);
 }
 
 /** Buyer picks the line by hand: replaces open suggestions for the item with one confirmed mapping. */
@@ -47,7 +55,7 @@ export async function assignLine(rfqCode: string, vendor: string, extractedItemI
     .single();
   await saveAlias(extractedItemId, rfxLineId);
   if (ins.data) await audit("mapping_assigned", ins.data.id, { open: open.map((o) => o.rfx_line_id) }, { rfx_line_id: rfxLineId });
-  revalidatePath(`/rfq/${rfqCode}/inbox`, "layout");
+  await refresh(rfqCode);
 }
 
 /** Confirm every open suggestion for one entry (a group statement can cover many lines). */
@@ -56,5 +64,5 @@ export async function confirmAllForItem(rfqCode: string, vendor: string, extract
   if (!open.length) return;
   await db().from("line_mappings").update({ status: "confirmed" }).in("id", open.map((o) => o.id));
   await db().from("audit_log").insert({ actor: "buyer", action: "mapping_confirmed_all", entity: "extracted_items", entity_id: extractedItemId, before: { status: "needs_review" }, after: { status: "confirmed", lines: open.length } });
-  revalidatePath(`/rfq/${rfqCode}/inbox`, "layout");
+  await refresh(rfqCode);
 }

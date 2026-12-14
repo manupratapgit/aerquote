@@ -9,6 +9,7 @@ import { callTool, modelFor, BudgetExceededError } from "@/lib/llm/client";
 import { getCached, putCached, sha256, demoMode } from "@/lib/llm/cache";
 import * as EX from "@/lib/llm/prompts/extract.v1";
 import { mapVendor, type MapSummary } from "@/lib/mapping/map";
+import { recomputeRfx } from "@/lib/pipeline/recompute";
 
 export interface IngestResult {
   file_id: string;
@@ -189,5 +190,7 @@ export async function ingestFile(db: SupabaseClient, fileId: string, opts: { liv
   await db.from("audit_log").insert({ actor: "llm", action: fromCache ? "extraction_from_cache" : "extracted", entity: "vendor_files", entity_id: file.id, after: { items: extraction.items.length, terms: extraction.terms.length, answers } });
 
   const mapping = await mapVendor(db, file.rfx_id, file.vendor_id, { live: opts.live });
+  // Deterministic, no LLM: rebuild normalized quotes, gates and exceptions for the whole RFx (outliers compare vendors).
+  await recomputeRfx(db, file.rfx_id);
   return { ...base, status: "extracted", from_cache: fromCache, items: extraction.items.length, terms: extraction.terms.length, answers, tokens, mapping };
 }

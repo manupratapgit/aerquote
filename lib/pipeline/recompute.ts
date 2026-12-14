@@ -1,0 +1,197 @@
+/**
+ * Rebuild the derived layer for one RFx: normalized_quotes, questionnaire gate results and exceptions.
+ * All math lives in lib/normalize and lib/exceptions (pure); this file only loads and writes. No LLM calls.
+ * Buyer decisions (exception status and resolution) survive every recompute.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { analyzeTerms, type TermInput, type VendorTermFacts } from "@/lib/normalize/terms";
+import {
+  normalizeVendor, type BuyerResolution, type ItemInput, type LineInput, type NormalizedQuote, type NormalizeParams, type VendorInput,
+} from "@/lib/normalize/normalize";
+import { evaluateGates, type AnswerInput, type GateSummary, type QuestionInput } from "@/lib/exceptions/gates";
+import { buildExceptions, exceptionKey, type ExceptionDraft } from "@/lib/exceptions/rules";
+
+export interface LandedEstimates {
+  duty_pct: number;
+  freight_pct: number;
+}
+export const DEFAULT_LANDED: LandedEstimates = { duty_pct: 8.25, freight_pct: 2 };
+
+export function fxParams() {
+  return { fxUsdInr: Number(process.env.FX_USD_INR ?? 84.5), fxDate: process.env.FX_RATE_DATE ?? "2026-12-14" };
+}
+
+// Supabase infers joined rows as arrays; callers state the real shape.
+async function must<T>(p: PromiseLike<{ data: unknown; error: { message: string } | null }>, what: string): Promise<T> {
+  const r = await p;
+  if (r.error) throw new Error(`${what}: ${r.error.message}`);
+  return r.data as T;
+}
+
+export interface RfxState {
+  rfxId: string;
+  lines: LineInput[];
+  vendors: VendorInput[];
+  quotes: NormalizedQuote[];
+  facts: Record<string, VendorTermFacts>;
+  gates: Record<string, GateSummary>;
+  drafts: ExceptionDraft[];
+  params: NormalizeParams;
+}
+
+/** Load inputs and compute everything in memory. Used by recompute and by the eval script. */
+export async function computeRfx(db: SupabaseClient, rfxId: string): Promise<RfxState> {
+  type Rx = { terms: Record<string, unknown> | null };
+  const rfx = await must<Rx>(db.from("rfx").select("terms").eq("id", rfxId).single(), "rfx");
+  const est = { ...DEFAULT_LANDED, ...((rfx.terms?.landed_estimates as Partial<LandedEstimates>) ?? {}) };
+  const params: NormalizeParams = { ...fxParams(), dutyPct: est.duty_pct, freightPct: est.freight_pct };
+
+  type LineRow = { id: string; line_no: number; uom_requested: string; annual_qty: number; items: { id: string; buyer_item_code: string; category: string; manufacturer: string | null; mpn: string | null; uom_base: string; pack_options: LineInput["pack_options"]; gst_rate: number | null } };
+  const lineRows = await must<LineRow[]>(
+    db.from("rfx_lines").select("id, line_no, uom_requested, annual_qty, items(id, buyer_item_code, category, manufacturer, mpn, uom_base, pack_options, gst_rate)").eq("rfx_id", rfxId).order("line_no"),
+    "rfx_lines",
+  );
+  const itemIds = lineRows.map((l) => l.items.id);
+  const baseline = await must<{ item_id: string; vendor_name: string; unit_price_inr: number; po_date: string; po_number: string | null }[]>(
+    db.from("baseline_prices").select("item_id, vendor_name, unit_price_inr, po_date, po_number").in("item_id", itemIds).order("po_date", { ascending: false }),
+    "baseline_prices",
+  );
+  const lastPo = new Map<string, (typeof baseline)[number]>();
+  for (const b of baseline) if (!lastPo.has(b.item_id)) lastPo.set(b.item_id, b);
+
+  const lines: LineInput[] = lineRows.map((l) => {
+    const lp = lastPo.get(l.items.id);
+    return {
+      id: l.id, line_no: l.line_no, code: l.items.buyer_item_code, category: l.items.category, manufacturer: l.items.manufacturer, mpn: l.items.mpn,
+      uom_requested: l.uom_requested, uom_base: l.items.uom_base, pack_options: l.items.pack_options ?? [],
+      gst_rate: l.items.gst_rate == null ? null : Number(l.items.gst_rate), annual_qty: Number(l.annual_qty),
+      last_po: lp ? { unit_price_inr: Number(lp.unit_price_inr), vendor_name: lp.vendor_name, po_date: lp.po_date, po_number: lp.po_number } : null,
+    };
+  });
+
+  const vendors = await must<VendorInput[]>(db.from("vendors").select("id, short_code, name").order("short_code"), "vendors");
+  type ItemRow = Omit<ItemInput, "received_at" | "mappings"> & { vendor_files: { received_at: string; rfx_id: string }; line_mappings: ItemInput["mappings"] };
+  const itemRows = await must<ItemRow[]>(
+    db.from("extracted_items")
+      .select("id, vendor_id, scope, group_text, raw_price, raw_currency, raw_uom, raw_pack_size, raw_gst_text, raw_lead_time, offered_brand, is_alternate, confidence, reason, bundle_components, printed_price_before_correction, condition, vendor_files!inner(received_at, rfx_id), line_mappings(rfx_line_id, status, approved_alternate)")
+      .eq("vendor_files.rfx_id", rfxId),
+    "extracted_items",
+  );
+  const items: ItemInput[] = itemRows.map(({ vendor_files, line_mappings, ...r }) => ({
+    ...r,
+    raw_price: r.raw_price == null ? null : Number(r.raw_price),
+    confidence: r.confidence == null ? null : Number(r.confidence),
+    printed_price_before_correction: r.printed_price_before_correction == null ? null : Number(r.printed_price_before_correction),
+    bundle_components: r.bundle_components ?? [],
+    received_at: vendor_files.received_at,
+    mappings: line_mappings ?? [],
+  }));
+
+  const terms = await must<TermInput[]>(db.from("vendor_terms").select("vendor_id, term_type, value, condition").eq("rfx_id", rfxId), "vendor_terms");
+  const questions = await must<QuestionInput[]>(db.from("questionnaire_questions").select("id, q_no, text, is_gate, gate_rule, applies_to_category").eq("rfx_id", rfxId), "questions");
+  const answers = await must<(AnswerInput & { vendor_id: string })[]>(
+    db.from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status").in("question_id", questions.map((q) => q.id)),
+    "answers",
+  );
+  const decided = await must<{ vendor_id: string; rfx_line_id: string | null; type: string; status: string; resolution: { unit_price_inr?: number; reason?: string; is_alternate?: boolean } | null }[]>(
+    db.from("exceptions").select("vendor_id, rfx_line_id, type, status, resolution").eq("rfx_id", rfxId).in("status", ["accepted", "edited"]),
+    "exceptions",
+  );
+  const resolutions: BuyerResolution[] = decided
+    .filter((d) => d.rfx_line_id)
+    .map((d) => ({
+      vendor_id: d.vendor_id, rfx_line_id: d.rfx_line_id!, is_alternate: !!d.resolution?.is_alternate,
+      action: d.status === "edited" ? "edit" : "accept", unit_price_inr: d.resolution?.unit_price_inr, exception_type: d.type, reason: d.resolution?.reason ?? null,
+    }));
+
+  const facts: Record<string, VendorTermFacts> = {};
+  const gates: Record<string, GateSummary> = {};
+  const quotes: NormalizedQuote[] = [];
+  const conflictingAnswers: Record<string, number[]> = {};
+  const qNo = new Map(questions.map((q) => [q.id, q.q_no]));
+  const catOf = new Map(lines.map((l) => [l.id, l.category]));
+
+  for (const v of vendors) {
+    const vItems = items.filter((i) => i.vendor_id === v.id);
+    const vFiles = vItems.length > 0;
+    const vTerms = terms.filter((t) => t.vendor_id === v.id);
+    facts[v.id] = analyzeTerms(vTerms);
+    if (!vFiles && vTerms.length === 0) continue; // no reply yet
+    const vq = normalizeVendor(v, lines, vItems, facts[v.id], resolutions, params);
+    quotes.push(...vq);
+    const quoted = vq.filter((q) => q.status !== "missing");
+    gates[v.id] = evaluateGates(questions, answers.filter((a) => a.vendor_id === v.id), {
+      categoriesQuoted: [...new Set(quoted.map((q) => catOf.get(q.rfx_line_id)!))],
+      offersAlternates: vq.some((q) => q.is_alternate),
+    });
+    conflictingAnswers[v.id] = answers.filter((a) => a.vendor_id === v.id && a.status === "conflicting").map((a) => qNo.get(a.question_id)!).sort((a, b) => a - b);
+  }
+
+  const drafts = buildExceptions({ lines, vendors, quotes, facts, gates, conflictingAnswers });
+  return { rfxId, lines, vendors, quotes, facts, gates, drafts, params };
+}
+
+export interface RecomputeSummary {
+  quotes: number;
+  exceptions: { inserted: number; updated: number; removed: number; total: number };
+}
+
+/** Compute and persist. Idempotent: the same inputs and buyer decisions always give the same rows. */
+export async function recomputeRfx(db: SupabaseClient, rfxId: string): Promise<RecomputeSummary> {
+  const s = await computeRfx(db, rfxId);
+  const lineIds = s.lines.map((l) => l.id);
+
+  await must(db.from("normalized_quotes").delete().in("rfx_line_id", lineIds), "clear normalized_quotes");
+  if (s.quotes.length) {
+    await must(
+      db.from("normalized_quotes").insert(
+        s.quotes.map((q) => ({
+          rfx_line_id: q.rfx_line_id, vendor_id: q.vendor_id, is_alternate: q.is_alternate, unit_price_inr_ex_gst: q.unit_price_inr_ex_gst,
+          landed_unit_price_inr: q.landed_unit_price_inr, line_total_inr: q.line_total_inr, status: q.status, lead_time_days: q.lead_time_days,
+          source_item_ids: q.source_item_ids,
+          conversion: { ...q.conversion, offered_brand: q.offered_brand, confidence: q.confidence, flags: q.flags },
+        })),
+      ),
+      "insert normalized_quotes",
+    );
+  }
+
+  // Gate result per answer row. Rows for unanswered questions may not exist; the summary covers those.
+  await Promise.all(
+    Object.entries(s.gates).flatMap(([vendorId, g]) =>
+      g.checks.map((c) =>
+        must(db.from("questionnaire_answers").update({ gate_result: c.result === "n/a" ? "unknown" : c.result }).eq("vendor_id", vendorId).eq("question_id", c.question_id), "gate_result"),
+      ),
+    ),
+  );
+
+  // Exceptions: keep buyer decisions, refresh wording, add new, drop open ones that no longer apply.
+  type Ex = { id: string; vendor_id: string | null; rfx_line_id: string | null; type: string; status: string; severity: string; message: string; suggested_action: string | null };
+  const existing = await must<Ex[]>(db.from("exceptions").select("id, vendor_id, rfx_line_id, type, status, severity, message, suggested_action").eq("rfx_id", rfxId), "exceptions");
+  const byKey = new Map(existing.map((e) => [exceptionKey(e), e]));
+  const want = new Map(s.drafts.map((d) => [exceptionKey(d), d]));
+  let inserted = 0, updated = 0, removed = 0;
+  const toInsert = [];
+  const updates: PromiseLike<unknown>[] = [];
+  for (const [k, d] of want) {
+    const e = byKey.get(k);
+    if (!e) toInsert.push({ rfx_id: rfxId, ...d, status: "open" });
+    else if (e.message !== d.message || e.severity !== d.severity || e.suggested_action !== d.suggested_action) {
+      updates.push(must(db.from("exceptions").update({ severity: d.severity, message: d.message, suggested_action: d.suggested_action }).eq("id", e.id), "update exception"));
+      updated++;
+    }
+  }
+  await Promise.all(updates);
+  if (toInsert.length) {
+    await must(db.from("exceptions").insert(toInsert), "insert exceptions");
+    inserted = toInsert.length;
+  }
+  const stale = existing.filter((e) => !want.has(exceptionKey(e)));
+  const staleOpen = stale.filter((e) => e.status === "open").map((e) => e.id);
+  if (staleOpen.length) await must(db.from("exceptions").delete().in("id", staleOpen), "remove stale exceptions");
+  // Decided exceptions stay as the buyer left them, even when the rule no longer fires (an edited value clears its own
+  // outlier): the decision is the record, and its resolution keeps applying on every recompute.
+  removed = staleOpen.length;
+
+  return { quotes: s.quotes.length, exceptions: { inserted, updated, removed, total: want.size } };
+}

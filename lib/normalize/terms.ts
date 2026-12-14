@@ -1,0 +1,128 @@
+/**
+ * Reads extracted vendor terms into facts the math needs. Pure and deterministic: keyword rules over the text the
+ * extractor copied from the vendor's file. The rules are listed in DECISIONS.md.
+ */
+
+export interface TermInput {
+  vendor_id: string;
+  term_type: string;
+  value: { text?: string | null; amount?: number | null; unit?: string | null; applies_to?: string | null } | null;
+  condition: string | null;
+}
+
+export interface DiscountTerm {
+  pct: number;
+  text: string;
+  /** INR threshold on order value, when the condition names one */
+  minOrderValueInr: number | null;
+  /** "8% below list": a discount off a list price the vendor did not give */
+  offListPrice: boolean;
+}
+
+export interface VendorTermFacts {
+  freightExcluded: boolean;
+  freightText: string | null;
+  dutyExcluded: boolean;
+  dutyText: string | null;
+  validityDays: number | null;
+  validityText: string | null;
+  escalation: string[];
+  discounts: DiscountTerm[];
+  leadTimes: { days: number; text: string }[];
+  paymentText: string | null;
+  paymentDays: number | null;
+}
+
+const FREIGHT_EXCLUDED = /(freight|carriage|transport)[^.]{0,40}\b(extra|excluded|not included|at actuals|to (?:the )?buyer|buyer'?s account|to pay)\b|\bex[- ]?works\b|\bCIF\b|\bFOB\b|\bto buyer'?s account\b/i;
+const FREIGHT_INCLUDED = /\b(included|inclusive|F\.?O\.?R\.?\s*destination|door delivery|free delivery)\b/i;
+const DUTY_EXCLUDED = /(duty|customs|clearance)[^.]{0,60}\b(not included|excluded|extra|buyer|borne by)\b|\b(buyer|borne by)[^.]{0,40}(duty|customs)/i;
+
+/** Indian number words: "10,00,000" or "10 lakh" or "1 crore". */
+export function parseInrAmount(text: string): number | null {
+  const lakh = text.match(/(\d+(?:\.\d+)?)\s*(lakh|lac|lakhs)\b/i);
+  if (lakh) return Number(lakh[1]) * 1e5;
+  const crore = text.match(/(\d+(?:\.\d+)?)\s*(crore|cr)\b/i);
+  if (crore) return Number(crore[1]) * 1e7;
+  const num = text.match(/(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d+)?)/i);
+  if (num) return Number(num[1].replace(/,/g, ""));
+  return null;
+}
+
+function days(t: TermInput): number | null {
+  const v = t.value;
+  if (v?.amount != null && (!v.unit || /day/i.test(v.unit))) return Number(v.amount);
+  const m = `${v?.text ?? ""}`.match(/(\d+)\s*(working\s+)?days?/i);
+  return m ? Number(m[1]) : null;
+}
+
+export function analyzeTerms(terms: TermInput[]): VendorTermFacts {
+  const f: VendorTermFacts = {
+    freightExcluded: false, freightText: null, dutyExcluded: false, dutyText: null, validityDays: null, validityText: null,
+    escalation: [], discounts: [], leadTimes: [], paymentText: null, paymentDays: null,
+  };
+  for (const t of terms) {
+    const text = [t.value?.text, t.condition].filter(Boolean).join(" ");
+    switch (t.term_type) {
+      case "freight":
+        if (FREIGHT_EXCLUDED.test(text)) {
+          f.freightExcluded = true;
+          f.freightText = t.value?.text ?? text;
+        } else if (!f.freightExcluded && FREIGHT_INCLUDED.test(text)) f.freightText = t.value?.text ?? text;
+        if (DUTY_EXCLUDED.test(text)) {
+          f.dutyExcluded = true;
+          f.dutyText ??= t.value?.text ?? text;
+        }
+        break;
+      case "duty":
+        if (DUTY_EXCLUDED.test(text) || !/\bincluded\b/i.test(text)) {
+          f.dutyExcluded = true;
+          f.dutyText ??= t.value?.text ?? text;
+        }
+        break;
+      case "validity": {
+        const d = days(t);
+        if (d != null && (f.validityDays == null || d < f.validityDays)) {
+          f.validityDays = d;
+          f.validityText = t.value?.text ?? text;
+        }
+        break;
+      }
+      case "escalation":
+        f.escalation.push(t.value?.text ?? text);
+        break;
+      case "discount": {
+        const pct = t.value?.amount ?? Number(text.match(/(\d+(?:\.\d+)?)\s*%/)?.[1] ?? NaN);
+        if (!Number.isFinite(pct)) break;
+        f.discounts.push({
+          pct: Number(pct),
+          text: t.value?.text ?? text,
+          minOrderValueInr: /above|over|exceed|more than|minimum/i.test(text) ? parseInrAmount(text) : null,
+          offListPrice: /\blist\b/i.test(text),
+        });
+        break;
+      }
+      case "lead_time": {
+        const d = days(t);
+        if (d != null) f.leadTimes.push({ days: d, text: t.value?.text ?? text });
+        break;
+      }
+      case "payment":
+        if (!f.paymentText) {
+          f.paymentText = t.value?.text ?? text;
+          f.paymentDays = days(t);
+        }
+        break;
+    }
+  }
+  return f;
+}
+
+/** Distinct lead times the vendor wrote. More than one means the files disagree. */
+export function distinctLeadTimes(f: VendorTermFacts): number[] {
+  return [...new Set(f.leadTimes.map((l) => l.days))].sort((a, b) => a - b);
+}
+
+/** Freight stated on an extracted item itself ("all fasteners Rs 4.20 per pc ... freight extra"). */
+export function lineSaysFreightExtra(condition: string | null | undefined): boolean {
+  return !!condition && /freight[^.;]{0,20}\b(extra|excluded|not included|at actuals)\b|\bex[- ]?works\b/i.test(condition);
+}

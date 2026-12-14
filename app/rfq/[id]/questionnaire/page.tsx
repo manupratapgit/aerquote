@@ -1,6 +1,134 @@
-import { ListChecks } from "lucide-react";
+import { notFound } from "next/navigation";
+import { BadgeCheck, CircleHelp, CircleX, ListChecks, Paperclip, Minus } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
+import { getRfxByCode } from "@/lib/server/inbox";
+import { db } from "@/lib/server/db";
+import { checkGate, evaluateGates, type AnswerInput, type GateResult, type QuestionInput } from "@/lib/exceptions/gates";
+import { cn } from "@/lib/utils";
 
-export default function Page() {
-  return <EmptyState icon={<ListChecks className="h-5 w-5" />} title="Questionnaire" body="Vendors by questions, with answers, evidence and quality gate results (Phase 3)." />;
+export const dynamic = "force-dynamic";
+
+function GateIcon({ r }: { r: GateResult | "pass" | "fail" | "unknown" }) {
+  if (r === "pass") return <BadgeCheck className="h-4 w-4 text-success" />;
+  if (r === "fail") return <CircleX className="h-4 w-4 text-danger" />;
+  if (r === "n/a") return <Minus className="h-4 w-4 text-muted" />;
+  return <CircleHelp className="h-4 w-4 text-warning" />;
+}
+
+const OVERALL = {
+  pass: { label: "Gates pass", cls: "bg-success-soft text-success" },
+  fail: { label: "Gates fail", cls: "bg-danger-soft text-danger" },
+  unknown: { label: "Gates unknown", cls: "bg-warning-soft text-warning" },
+} as const;
+
+export default async function QuestionnairePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const rfx = await getRfxByCode(id);
+  if (!rfx) notFound();
+  const [qR, vR, aR, nR] = await Promise.all([
+    db().from("questionnaire_questions").select("id, q_no, text, type, is_gate, gate_rule, applies_to_category").eq("rfx_id", rfx.id).order("q_no"),
+    db().from("vendors").select("id, short_code, name").order("short_code"),
+    db().from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status"),
+    db().from("normalized_quotes").select("vendor_id, is_alternate, status, rfx_lines!inner(rfx_id, items(category))").eq("rfx_lines.rfx_id", rfx.id),
+  ]);
+  const questions = (qR.data ?? []) as (QuestionInput & { type: string })[];
+  const qIds = new Set(questions.map((q) => q.id));
+  const answers = ((aR.data ?? []) as (AnswerInput & { vendor_id: string })[]).filter((a) => qIds.has(a.question_id));
+  type NQ = { vendor_id: string; is_alternate: boolean; status: string; rfx_lines: { items: { category: string } } };
+  const nq = (nR.data ?? []) as unknown as NQ[];
+  const vendors = (vR.data ?? []).filter((v) => nq.some((q) => q.vendor_id === v.id) || answers.some((a) => a.vendor_id === v.id));
+  if (!vendors.length || !questions.length)
+    return <EmptyState icon={<ListChecks className="h-5 w-5" />} title="No answers yet" body="Questionnaire answers appear once vendor replies are read." />;
+
+  const ctx = (vid: string) => {
+    const quoted = nq.filter((q) => q.vendor_id === vid && q.status !== "missing");
+    return { categoriesQuoted: [...new Set(quoted.map((q) => q.rfx_lines.items.category))], offersAlternates: quoted.some((q) => q.is_alternate) };
+  };
+  const ans = (vid: string, qid: string) => answers.find((a) => a.vendor_id === vid && a.question_id === qid);
+  const summaries = new Map(vendors.map((v) => [v.id, evaluateGates(questions, answers.filter((a) => a.vendor_id === v.id), ctx(v.id))]));
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 md:grid-cols-5">
+        {vendors.map((v) => {
+          const s = summaries.get(v.id)!;
+          return (
+            <Card key={v.id} className="p-4">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand">{v.short_code}</span>
+                <span className="truncate text-sm font-semibold" title={v.name}>{v.name}</span>
+              </div>
+              <span className={cn("mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", OVERALL[s.overall].cls)}>{OVERALL[s.overall].label}</span>
+              <ul className="mt-2 space-y-0.5 text-[11px] text-muted">
+                {s.reasons.map((r, i) => <li key={i}>{r}</li>)}
+              </ul>
+            </Card>
+          );
+        })}
+      </div>
+
+      <Card className="overflow-x-auto">
+        <table className="w-full min-w-[1100px] text-sm">
+          <thead>
+            <tr className="border-b border-line text-left text-xs text-muted">
+              <th className="w-[300px] px-4 py-3 font-medium">Question</th>
+              {vendors.map((v) => (
+                <th key={v.id} className="border-l border-line px-3 py-3 font-medium">{v.short_code} · {v.name}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {questions.map((q) => (
+              <tr key={q.id} className="border-b border-line align-top">
+                <td className="px-4 py-3">
+                  <div className="flex items-start gap-2">
+                    <span className="text-xs text-muted">Q{q.q_no}</span>
+                    <div>
+                      <div>{q.text}</div>
+                      {q.is_gate ? (
+                        <span className="mt-1 inline-block rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand">
+                          GATE{q.gate_rule?.expect ? `: must be ${q.gate_rule.expect}` : ""}{q.gate_rule?.requires_evidence ? ", with evidence" : ""}
+                          {q.gate_rule?.only_if === "alternates_offered" ? ", if alternates offered" : ""}
+                          {q.applies_to_category?.length ? `, ${q.applies_to_category.map((c) => c.split(" ")[0].toLowerCase()).join(" and ")} only` : ""}
+                        </span>
+                      ) : (
+                        <span className="mt-1 inline-block text-[10px] text-muted">Info</span>
+                      )}
+                    </div>
+                  </div>
+                </td>
+                {vendors.map((v) => {
+                  const a = ans(v.id, q.id);
+                  const g = q.is_gate ? checkGate(q, a, ctx(v.id)) : null;
+                  const unanswered = !a || a.status === "unanswered";
+                  return (
+                    <td key={v.id} className="border-l border-line px-3 py-3">
+                      <div className="flex items-start gap-1.5">
+                        {g && <span title={g.reason}><GateIcon r={g.result} /></span>}
+                        <div className="min-w-0">
+                          <div className={cn(unanswered && "text-muted")}>{unanswered ? "Not answered" : a!.answer_text || String(a!.answer_value ?? "")}</div>
+                          {a?.status === "conflicting" && <div className="text-[11px] font-medium text-danger">Conflicting across files</div>}
+                          {a?.status === "partial" && <div className="text-[11px] text-warning">Partial</div>}
+                          {a?.evidence_file && (
+                            <div className="mt-0.5 flex items-start gap-1 text-[11px] text-muted">
+                              <Paperclip className="mt-0.5 h-3 w-3 shrink-0" /> {a.evidence_file}
+                            </div>
+                          )}
+                          {g && g.result !== "pass" && g.result !== "n/a" && <div className="mt-0.5 text-[11px] text-muted">{g.reason}</div>}
+                        </div>
+                      </div>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+      <p className="text-xs text-muted">
+        A gate passes only on a clear answer that meets its rule, with evidence where the rule asks for it. Anything unclear stays unknown until the vendor answers.
+      </p>
+    </div>
+  );
 }
