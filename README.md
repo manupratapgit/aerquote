@@ -31,7 +31,16 @@ npm run dev                     # http://localhost:3000
 
 ## Scripts
 
-`dev`, `build`, `lint`, `test` (Vitest), `test:e2e` (Playwright), `test:models`, `dataset` (regenerates `data/demo/`), `db:push`, `db:seed` (idempotent), `db:reset` (wipes derived tables, requeues vendor files, keeps `extraction_cache` and `llm_usage`), `usage` (today's tokens and cost).
+`dev`, `build`, `lint`, `test` (Vitest, never calls the API), `test:e2e` (Playwright), `test:models`, `dataset` (regenerates `data/demo/`), `db:push`, `db:seed` (idempotent), `db:reset` (wipes derived tables, requeues vendor files, keeps `extraction_cache` and `llm_usage`), `ingest` (reads vendor files through the same pipeline as the Quote Inbox; `-- V3` for one vendor, `-- --live` to force fresh calls), `eval:extract` (accuracy report vs ground truth, writes `docs/EXTRACTION_REPORT.md`), `fixtures` (saves the latest extractions to `data/fixtures/`), `usage` (today's tokens and cost).
+
+## How a reply is read (Phase 2)
+
+1. **Parse** (`lib/ingest/parse.ts`): xlsx becomes a grid with cell addresses and merged ranges, docx numbered paragraphs, email numbered lines; PDF goes as a document block, photos downscaled to 1600 px.
+2. **Read** (`lib/llm/prompts/extract.v1.ts`): one Sonnet call per file with the RFx line list as prompt-cached context. The model records items, terms and questionnaire answers exactly as written, each with a source pointer, a confidence and a reason below 0.8. Zod validates; one retry; then "Needs review".
+3. **Cache** (`extraction_cache`): key = sha256(file) + prompt version + model. With `DEMO_MODE=cache_first` a file already read costs zero tokens; "Re-extract live" forces a call.
+4. **Map** (`lib/mapping/`): buyer code, normalized part number, saved alias, fuzzy description; whatever is left (group statements like "all fasteners", bundles, vague text) goes to one Haiku call per vendor. Below 0.85 goes to review. A buyer confirmation saves an alias so the next run maps it automatically.
+
+First full read of all 7 files cost about $0.45. Result: [docs/EXTRACTION_REPORT.md](docs/EXTRACTION_REPORT.md), 0 wrong-and-unflagged prices out of 150 vendor-line cells.
 
 ## Demo dataset
 

@@ -1,0 +1,142 @@
+{
+  "items": [
+    {
+      "scope": "group",
+      "reason": null,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "all fasteners Rs 4.20 per pc",
+        "sheet": null,
+        "line_index": 6,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "raw_mpn": null,
+      "raw_uom": "pc",
+      "condition": "freight extra",
+      "raw_price": 4.2,
+      "confidence": 0.85,
+      "group_text": "all fasteners",
+      "is_alternate": false,
+      "raw_currency": "Rs",
+      "raw_gst_text": null,
+      "offered_brand": null,
+      "raw_item_code": null,
+      "raw_lead_time": null,
+      "raw_pack_size": null,
+      "raw_description": "all fasteners Rs 4.20 per pc",
+      "against_reference": null,
+      "bundle_components": [],
+      "printed_price_before_correction": null
+    },
+    {
+      "scope": "group",
+      "reason": "No price written; discount relative to unspecified list.",
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "SKF bearings 8% below list",
+        "sheet": null,
+        "line_index": 6,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "raw_mpn": null,
+      "raw_uom": null,
+      "condition": "8% below list; list price not stated; freight extra",
+      "raw_price": null,
+      "confidence": 0.8,
+      "group_text": "SKF bearings",
+      "is_alternate": false,
+      "raw_currency": null,
+      "raw_gst_text": null,
+      "offered_brand": "SKF",
+      "raw_item_code": null,
+      "raw_lead_time": null,
+      "raw_pack_size": null,
+      "raw_description": "SKF bearings 8% below list",
+      "against_reference": null,
+      "bundle_components": [],
+      "printed_price_before_correction": null
+    },
+    {
+      "scope": "group",
+      "reason": "No price written; refers to last PO rates not provided.",
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "rest same rate as last PO",
+        "sheet": null,
+        "line_index": 6,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "raw_mpn": null,
+      "raw_uom": null,
+      "condition": "same rate as last PO; freight extra",
+      "raw_price": null,
+      "confidence": 0.8,
+      "group_text": "rest",
+      "is_alternate": false,
+      "raw_currency": null,
+      "raw_gst_text": null,
+      "offered_brand": null,
+      "raw_item_code": null,
+      "raw_lead_time": null,
+      "raw_pack_size": null,
+      "raw_description": "rest same rate as last PO",
+      "against_reference": null,
+      "bundle_components": [],
+      "printed_price_before_correction": null
+    }
+  ],
+  "terms": [
+    {
+      "text": "freight extra",
+      "unit": null,
+      "amount": null,
+      "reason": null,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "freight extra",
+        "sheet": null,
+        "line_index": 6,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "condition": null,
+      "term_type": "freight",
+      "applies_to": "all items",
+      "confidence": 0.9
+    },
+    {
+      "text": "SKF bearings 8% below list",
+      "unit": "%",
+      "amount": 8,
+      "reason": null,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "SKF bearings 8% below list",
+        "sheet": null,
+        "line_index": 6,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "condition": "below list price",
+      "term_type": "discount",
+      "applies_to": "SKF bearings",
+      "confidence": 0.85
+    }
+  ],
+  "vendor_name_seen": "Shree Ganesh Hardware",
+  "document_currency": "INR",
+  "questionnaire_answers": []
+}

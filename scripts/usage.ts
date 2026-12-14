@@ -1,3 +1,27 @@
-// Implemented in a later phase (see DECISIONS.md / README phase list).
-console.error("npm run usage: not implemented yet (arrives with Phase 2).");
-process.exit(1);
+/** npm run usage: today's tokens and estimated cost, by route and model, against DAILY_TOKEN_BUDGET. */
+import { scriptDb } from "./db";
+import { estimateUsd, type UsageRow } from "@/lib/llm/pricing";
+import { tokensUsedToday } from "@/lib/llm/client";
+
+async function main() {
+  const db = scriptDb();
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const res = await db.from("llm_usage").select("route, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens").gte("at", start.toISOString());
+  if (res.error) throw new Error(res.error.message);
+  const rows = res.data as (UsageRow & { route: string })[];
+  const groups = new Map<string, (UsageRow & { route: string })[]>();
+  for (const r of rows) groups.set(`${r.route} · ${r.model}`, [...(groups.get(`${r.route} · ${r.model}`) ?? []), r]);
+  console.log(`Today (since ${start.toLocaleString("en-IN")}): ${rows.length} calls`);
+  for (const [k, g] of groups) {
+    const sum = (f: keyof UsageRow) => g.reduce((s, r) => s + Number(r[f]), 0);
+    console.log(`  ${k.padEnd(34)} calls=${g.length} in=${sum("input_tokens")} out=${sum("output_tokens")} cacheRead=${sum("cache_read_tokens")} cacheWrite=${sum("cache_write_tokens")} ~$${estimateUsd(g).toFixed(3)}`);
+  }
+  const budget = Number(process.env.DAILY_TOKEN_BUDGET ?? 400000);
+  console.log(`Total ~$${estimateUsd(rows).toFixed(3)} · budget used ${(await tokensUsedToday(db)).toLocaleString("en-IN")} of ${budget.toLocaleString("en-IN")} tokens`);
+}
+
+main().catch((e) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+});

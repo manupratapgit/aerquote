@@ -1,0 +1,305 @@
+{
+  "items": [],
+  "terms": [
+    {
+      "text": "All prices USD, CIF Nhava Sheva.",
+      "unit": null,
+      "amount": null,
+      "reason": null,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "All prices USD, CIF Nhava Sheva.",
+        "sheet": null,
+        "line_index": 9,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "condition": "CIF Nhava Sheva",
+      "term_type": "freight",
+      "applies_to": null,
+      "confidence": 0.95
+    },
+    {
+      "text": "Customs duty and clearance not included, to be borne by buyer.",
+      "unit": null,
+      "amount": null,
+      "reason": null,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Customs duty and clearance not included, to be borne by buyer.",
+        "sheet": null,
+        "line_index": 9,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "condition": "borne by buyer",
+      "term_type": "duty",
+      "applies_to": null,
+      "confidence": 0.95
+    },
+    {
+      "text": "GST: Yes (GSTIN of our Indian clearing partner)",
+      "unit": null,
+      "amount": null,
+      "reason": null,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "GST: Yes (GSTIN of our Indian clearing partner)",
+        "sheet": null,
+        "line_index": 13,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "condition": "GSTIN belongs to Indian clearing partner, not the vendor",
+      "term_type": "gst",
+      "applies_to": null,
+      "confidence": 0.85
+    },
+    {
+      "text": "21 days to port",
+      "unit": "days",
+      "amount": 21,
+      "reason": null,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Lead time: 21 days to port",
+        "sheet": null,
+        "line_index": 16,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "condition": "to port",
+      "term_type": "lead_time",
+      "applies_to": null,
+      "confidence": 0.95
+    }
+  ],
+  "vendor_name_seen": "Lionsgate Trading FZE, Jebel Ali",
+  "document_currency": "USD",
+  "questionnaire_answers": [
+    {
+      "q_no": 1,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "GST: Yes (GSTIN of our Indian clearing partner)",
+        "sheet": null,
+        "line_index": 13,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "partial",
+      "evidence": "GSTIN is of the clearing partner, not vendor",
+      "confidence": 0.8,
+      "answer_text": "Yes (GSTIN of our Indian clearing partner)",
+      "answer_value": "Yes"
+    },
+    {
+      "q_no": 2,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Company status: Yes",
+        "sheet": null,
+        "line_index": 14,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "answered",
+      "evidence": null,
+      "confidence": 0.9,
+      "answer_text": "Yes",
+      "answer_value": "Yes"
+    },
+    {
+      "q_no": 4,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "ISO 9001: Yes, certificate attached",
+        "sheet": null,
+        "line_index": 15,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "answered",
+      "evidence": "Certificate stated attached; only the rate card image is listed as attachment",
+      "confidence": 0.8,
+      "answer_text": "Yes, certificate attached",
+      "answer_value": "Yes"
+    },
+    {
+      "q_no": 8,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Lead time: 21 days to port",
+        "sheet": null,
+        "line_index": 16,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "answered",
+      "evidence": null,
+      "confidence": 0.9,
+      "answer_text": "21 days to port",
+      "answer_value": "21"
+    },
+    {
+      "q_no": 3,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Other points we will revert.",
+        "sheet": null,
+        "line_index": 17,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "unanswered",
+      "evidence": "Other points we will revert.",
+      "confidence": 0.9,
+      "answer_text": "",
+      "answer_value": null
+    },
+    {
+      "q_no": 5,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Other points we will revert.",
+        "sheet": null,
+        "line_index": 17,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "unanswered",
+      "evidence": "Other points we will revert.",
+      "confidence": 0.9,
+      "answer_text": "",
+      "answer_value": null
+    },
+    {
+      "q_no": 6,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Other points we will revert.",
+        "sheet": null,
+        "line_index": 17,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "unanswered",
+      "evidence": "Other points we will revert.",
+      "confidence": 0.9,
+      "answer_text": "",
+      "answer_value": null
+    },
+    {
+      "q_no": 7,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Other points we will revert.",
+        "sheet": null,
+        "line_index": 17,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "unanswered",
+      "evidence": "Other points we will revert.",
+      "confidence": 0.9,
+      "answer_text": "",
+      "answer_value": null
+    },
+    {
+      "q_no": 9,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Other points we will revert.",
+        "sheet": null,
+        "line_index": 17,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "unanswered",
+      "evidence": "Other points we will revert.",
+      "confidence": 0.9,
+      "answer_text": "",
+      "answer_value": null
+    },
+    {
+      "q_no": 10,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Other points we will revert.",
+        "sheet": null,
+        "line_index": 17,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "unanswered",
+      "evidence": "Other points we will revert.",
+      "confidence": 0.9,
+      "answer_text": "",
+      "answer_value": null
+    },
+    {
+      "q_no": 11,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Other points we will revert.",
+        "sheet": null,
+        "line_index": 17,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "unanswered",
+      "evidence": "Other points we will revert.",
+      "confidence": 0.9,
+      "answer_text": "",
+      "answer_value": null
+    },
+    {
+      "q_no": 12,
+      "source": {
+        "cell": null,
+        "kind": "email",
+        "page": null,
+        "quote": "Other points we will revert.",
+        "sheet": null,
+        "line_index": 17,
+        "region_hint": null,
+        "paragraph_index": null
+      },
+      "status": "unanswered",
+      "evidence": "Other points we will revert.",
+      "confidence": 0.9,
+      "answer_text": "",
+      "answer_value": null
+    }
+  ]
+}

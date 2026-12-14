@@ -32,6 +32,20 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **`db:seed` is idempotent** (deletes and reloads the demo RFx, items and vendors). `db:reset` keeps `llm_usage` as well as `extraction_cache`, so the spend log survives replays.
 - **CSV-imported items are always `mpn_verified=false`** until a buyer checks them against a public source.
 
+## Phase 2
+
+- **Extraction tool is not schema-strict; Zod is the guard.** The API caps strict tools at 16 nullable fields and the extraction schema has 41. The tool still uses `tool_choice: auto` (Sonnet 5.5 rejects forced tool choice), the prompt requires the call, Zod validates every reply (omitted optional fields become null), one retry, then "Needs review". The small mapping tool stays strict.
+- **Extraction `max_tokens` is 16,000, not the spec's 8,000.** The 30-line spreadsheet with a source per line needed about 11,000 output tokens; 8,000 would truncate it. Only tokens used are billed, and the daily budget guard still applies.
+- **Sonnet calls carry the server-side refusal fallback (`fallbacks: "default"`); Haiku calls do not** (Haiku 5.5 has none) and run with thinking off, since mapping is a lookup and thinking ate the 1,000-token budget.
+- **Group statements are one extracted entry, not expanded by the reader.** "All fasteners Rs 4.20 per pc", "SKF bearings 8% below list" and "rest same rate as last PO" stay as the vendor wrote them; mapping decides which lines they cover. "Rest" is resolved against the lines the vendor priced elsewhere, and goes to review because it is vague.
+- **The AI mapping pass waits until all of a vendor's files are read.** "Rest" depends on the whole reply, and a stable input keeps the mapping cacheable (without this, reading Deccan's two same-timestamp files in a different order cost a fresh call).
+- **Approved alternate = a different make whose part number is on the approved list.** SKF 6206-2Z/C3 and the approved FAG 6206-2Z-C3 normalize to the same string; the make decides.
+- **Bundled rows (one price for nut + washer) always go to review**, even when the match is confident: a buyer has to decide how to split the price.
+- **Questionnaire answers from two files that disagree are stored as `conflicting`** with both values, never last-write-wins (Deccan: 15 days in the offer, 7 days in the email).
+- **Extra columns on `extracted_items`** (scope, group_text, bundle_components, against_reference, printed_price_before_correction, condition) and `line_mappings` (approved_alternate, reason), migration `20261216000000`.
+- **Mapping review lives under the Quote Inbox** (`/rfq/[id]/inbox/[vendor]`): Confirm, Confirm all (for group statements), Map to line, Reject. Every action writes `audit_log`.
+- **Accuracy is measured against what each file says, not the normalized answer.** Normalization is Phase 3; the extraction report checks that the written price reached the right line, or that the screen admits it could not.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).
