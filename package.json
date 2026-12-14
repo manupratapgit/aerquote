@@ -1,27 +1,52 @@
 {
-  "name": "scratch-2026-12-14-297481",
+  "name": "aerquote",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:models": "tsx scripts/test-models.ts",
+    "db:push": "supabase db push",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:reset": "tsx scripts/reset.ts",
+    "usage": "tsx scripts/usage.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@react-pdf/renderer": "^4.9.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tanstack/react-table": "^9.3.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "exceljs": "^4.4.0",
+    "lucide-react": "^1.91.0",
+    "mammoth": "^1.13.1",
+    "next": "15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "next": "15.5.29"
+    "recharts": "^3.11.3",
+    "tailwind-merge": "^3.7.3",
+    "xlsx": "^0.18.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^5",
-    "@types/node": "^20",
+    "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
+    "dotenv": "^18.0.10",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
-    "@eslint/eslintrc": "^3"
+    "supabase": "^3.6.0",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

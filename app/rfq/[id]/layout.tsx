@@ -1,0 +1,59 @@
+import Link from "next/link";
+import { ArrowLeft, ChevronLeft, ChevronRight, GitBranch, MessageSquare, MoreHorizontal, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Pill } from "@/components/ui/pill";
+import { RecordTabs } from "@/components/rfq/record-tabs";
+
+export default async function RfqLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  // Phase 1 wires these from Supabase. Exception count stays "n/a" until Phase 3 computes it.
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-1 text-sm text-muted hover:text-ink">
+            <ArrowLeft className="h-4 w-4" /> Back
+          </Link>
+          <div className="ml-2 flex items-center gap-1 rounded-input border border-line bg-white px-2 py-1 text-xs text-muted">
+            <ChevronLeft className="h-3.5 w-3.5" /> 1 / 5 <ChevronRight className="h-3.5 w-3.5" />
+          </div>
+        </div>
+        <div className="min-w-[320px] flex-1">
+          <div className="flex items-center gap-3">
+            <h1 className="whitespace-nowrap text-xl font-bold">{id}</h1>
+            <Pill>In Progress</Pill>
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            MRO annual rate contract FY2026-27 · Narmada Auto Components Pvt Ltd · Chakan (Pune) and Hosur · 30 lines · 5
+            vendors
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Pill tone="warning">
+            <TriangleAlert className="h-3.5 w-3.5" /> Exceptions not computed yet
+          </Pill>
+          <Button variant="outline" size="md">
+            <MoreHorizontal className="h-4 w-4" /> More Actions
+          </Button>
+          <Button variant="outline">
+            <GitBranch className="h-4 w-4" /> Workflow
+          </Button>
+          <Button variant="outline">
+            <MessageSquare className="h-4 w-4" /> Chat
+          </Button>
+          <Link href={`/rfq/${id}/award`}>
+            <Button>Award</Button>
+          </Link>
+        </div>
+      </div>
+      <RecordTabs rfqId={id} />
+      <div>{children}</div>
+    </div>
+  );
+}

@@ -1,26 +1,76 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * AerQuote design tokens. This is the ONE place the palette lives.
+ * Change a value here and every screen follows.
+ */
+@theme {
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand */
+  --color-brand: #5b3df5;
+  --color-brand-hover: #4a2ee0;
+  --color-brand-soft: #f1edff;
+
+  /* Section header gradient stops */
+  --color-grad-from: #f3eeff;
+  --color-grad-to: #fceff6;
+
+  /* Surfaces */
+  --color-page: #f8f8fb;
+  --color-card: #ffffff;
+  --color-line: #ececf2;
+
+  /* Text */
+  --color-ink: #111827;
+  --color-muted: #6b7280;
+
+  /* Semantic */
+  --color-success: #16a34a;
+  --color-success-soft: #ecfdf3;
+  --color-warning: #d97706;
+  --color-warning-soft: #fff7e6;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-info: #2563eb;
+  --color-info-soft: #eff6ff;
+  --color-alt: #7c3aed;
+  --color-alt-soft: #f5f0ff;
+  --color-neutral-soft: #f3f4f6;
+
+  /* Radius */
+  --radius-card: 12px;
+  --radius-input: 10px;
+
+  /* Layout */
+  --spacing-topbar: 64px;
+  --spacing-row: 56px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html,
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+  }
+  * {
+    border-color: var(--color-line);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .section-gradient {
+    background-image: linear-gradient(90deg, var(--color-grad-from), var(--color-grad-to));
+  }
+  .assistant-wash {
+    background:
+      radial-gradient(60% 50% at 50% 0%, #efe9ff 0%, rgba(239, 233, 255, 0) 70%),
+      var(--color-page);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .th {
+    @apply text-xs font-medium uppercase tracking-wide text-muted;
+  }
 }
