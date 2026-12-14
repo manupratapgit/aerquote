@@ -47,10 +47,13 @@ export function TopBar() {
           <span className="h-1.5 w-1.5 rounded-full bg-success" /> Live
         </span>
         <div className="ml-2 flex items-center gap-3 border-l border-line pl-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">AR</div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand">AR</div>
           <div className="leading-tight">
             <div className="text-sm font-semibold">Ananya Rao</div>
-            <div className="text-xs text-muted">ananya.rao@narmada-auto.example · Category Buyer</div>
+            <div className="text-xs text-muted">ananya.rao@narmada-auto.example</div>
+            <div className="flex items-center gap-1 text-xs text-brand">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" /> Category Buyer
+            </div>
           </div>
         </div>
       </div>

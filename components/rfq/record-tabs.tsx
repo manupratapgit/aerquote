@@ -28,7 +28,7 @@ export function RecordTabs({ rfqId }: { rfqId: string }) {
   const pathname = usePathname();
   const base = `/rfq/${rfqId}`;
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-line pb-2">
+    <div className="flex gap-1 overflow-x-auto rounded-card border border-line bg-white p-2 shadow-sm">
       {RFQ_TABS.map(({ slug, label, icon: Icon }) => {
         const href = slug ? `${base}/${slug}` : base;
         const active = slug ? pathname?.startsWith(href) : pathname === base;
@@ -37,8 +37,8 @@ export function RecordTabs({ rfqId }: { rfqId: string }) {
             key={label}
             href={href}
             className={cn(
-              "flex items-center gap-2 rounded-input px-3 py-2 text-sm font-medium transition-colors",
-              active ? "bg-brand-soft text-brand" : "text-muted hover:bg-white hover:text-ink",
+              "flex items-center gap-2 whitespace-nowrap rounded-input px-4 py-2.5 text-sm font-medium transition-colors",
+              active ? "bg-brand-soft text-brand shadow-[inset_0_-2px_0_var(--color-brand)]" : "text-muted hover:bg-page hover:text-ink",
             )}
           >
             <Icon className="h-4 w-4" />

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronLeft, ChevronRight, GitBranch, MessageSquare, MoreHorizontal, TriangleAlert } from "lucide-react";
+import { Award, ArrowLeft, ChevronLeft, ChevronRight, GitBranch, MessageSquare, MoreHorizontal, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { RecordTabs } from "@/components/rfq/record-tabs";
@@ -48,7 +48,9 @@ export default async function RfqLayout({
             <MessageSquare className="h-4 w-4" /> Chat
           </Button>
           <Link href={`/rfq/${id}/award`}>
-            <Button>Award</Button>
+            <Button>
+              <Award className="h-4 w-4" /> Award
+            </Button>
           </Link>
         </div>
       </div>
