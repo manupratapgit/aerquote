@@ -114,3 +114,28 @@ export async function callTool(a: ToolCallArgs): Promise<ToolCallResult> {
   if (!call || call.type !== "tool_use") return { ok: false, error: `The model did not call ${a.tool.name}.`, model: res.model, usage };
   return { ok: true, input: call.input, model: res.model, usage };
 }
+
+export type ChatParams = Omit<Anthropic.Beta.Messages.MessageCreateParamsNonStreaming, "model">;
+export type ChatUsage = { input: number; output: number; cacheRead: number; cacheWrite: number };
+
+/**
+ * One turn of a multi-tool conversation (Analyst). Same guard and logging as callTool. Sonnet gets the server-side
+ * refusal fallback. The caller runs the tool loop and keeps the history append-only.
+ */
+export async function callChat(db: SupabaseClient, route: string, role: Role, params: ChatParams): Promise<{ res: Anthropic.Beta.Messages.BetaMessage; usage: ChatUsage }> {
+  await assertBudget(db);
+  const model = modelFor(role);
+  const res = await api().beta.messages.create({
+    model,
+    ...(role === "light" ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
+    ...params,
+  } as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming);
+  const usage = {
+    input: res.usage.input_tokens,
+    output: res.usage.output_tokens,
+    cacheRead: res.usage.cache_read_input_tokens ?? 0,
+    cacheWrite: res.usage.cache_creation_input_tokens ?? 0,
+  };
+  await db.from("llm_usage").insert({ route, model: res.model, input_tokens: usage.input, output_tokens: usage.output, cache_read_tokens: usage.cacheRead, cache_write_tokens: usage.cacheWrite });
+  return { res, usage };
+}

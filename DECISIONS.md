@@ -66,6 +66,20 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **Severity:** red for values that could mislead a total (outlier, unapproved alternate, conflicting values, low-confidence read, ambiguous unit); amber for anything needing a buyer or vendor follow-up; info for currency conversion and alternates offered.
 - **PDF source view** embeds the stored PDF at the cited page with the quoted text shown highlighted beside it, rather than drawing a highlight on the rendered page (that needs a PDF renderer; noted for Phase 6 if time allows).
 
+## Phase 4
+
+- **The model never does arithmetic.** Tools return money as display strings ("INR 3.67 Cr"); differences between scenarios come from `run_scenario(compare_to_scenario_id)`; sensitivity returns the change itself. The eval fails any answer with a raw unformatted amount. The first run showed why: the model converted rupees to crore itself and subtracted two totals.
+- **Analyst `max_tokens` is 4,000, not the spec's 2,000.** Thinking counts toward the limit and the award note in question 10 runs about 1,200 output tokens. Billed per token used; typical answers use 400 to 1,400.
+- **Analyst thinking: adaptive at medium effort, with the server-side refusal fallback**, same as extraction. History inside one answer is append-only (assistant turns go back unchanged); earlier answers are sent as plain text plus a one-line record of their tool calls, so follow-ups can reuse a scenario id.
+- **Answer cache:** key = prompt version + model + conversation so far + a hash of every normalized value, exception decision and FX/landed parameter. A hit re-runs the recorded tool calls, so tables, charts and saved scenarios come from the current database. Any data change misses the cache.
+- **Scenario ids are derived from parameters and data version,** so a replayed answer points at the same saved scenario, and re-running the same scenario upserts rather than duplicating.
+- **Split heuristic:** start from L1, then repeatedly move the line with the lowest extra cost per rupee moved off the vendor above the cap, to the cheapest alternative that stays under the cap. Deterministic, explained move by move, not guaranteed optimal; when no move fits it reports the closest split found. With two qualified vendors a strict 50% cap is infeasible (closest is 50.91% / 49.09%), and the Analyst says so.
+- **Single-vendor options are ranked by lines covered, then total,** and the answer warns that totals covering different lines are not comparable.
+- **Spend trend uses PO history only.** "Savings this quarter vs last" = this quarter's quantities at last quarter's prices minus actual (negative when prices rose). Margin impact is savings as % of spend; INR margin is declined because company revenue is not in the data. Concentration is top-vendor share.
+- **`get_source` takes vendor and line, not a `normalized_quote_id`.** Normalized rows are rebuilt on every recompute, so their ids are not stable across a conversation; vendor plus line is.
+- **Award memo PDF and full clarification emails are Phase 5.** The export tool says so, and `draft_clarification` returns the vendor's own open questions grouped by issue, built only from that vendor's exceptions (an outlier is described without the other vendors' prices).
+- **Sensitivity deltas are relative** (FX +3% means 84.50 to 87.035; duty +25% means 8.25% to 10.31%), stated in every result.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).

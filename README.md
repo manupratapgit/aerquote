@@ -31,7 +31,7 @@ npm run dev                     # http://localhost:3000
 
 ## Scripts
 
-`dev`, `build`, `lint`, `test` (Vitest, never calls the API), `test:e2e` (Playwright), `test:models`, `dataset` (regenerates `data/demo/`), `db:push`, `db:seed` (idempotent), `db:reset` (wipes derived tables, requeues vendor files, keeps `extraction_cache` and `llm_usage`), `ingest` (reads vendor files through the same pipeline as the Quote Inbox; `-- V3` for one vendor, `-- --live` to force fresh calls), `eval:extract` (accuracy report vs ground truth, writes `docs/EXTRACTION_REPORT.md`), `fixtures` (saves the latest extractions to `data/fixtures/`), `usage` (today's tokens and cost), `recompute` (rebuilds normalized quotes, gates and exceptions; no LLM), `eval:normalize` (normalization and exceptions vs the answer key, writes `docs/NORMALIZATION_REPORT.md`; no LLM).
+`dev`, `build`, `lint`, `test` (Vitest, never calls the API), `test:e2e` (Playwright), `test:models`, `dataset` (regenerates `data/demo/`), `db:push`, `db:seed` (idempotent), `db:reset` (wipes derived tables, requeues vendor files, keeps `extraction_cache` and `llm_usage`), `ingest` (reads vendor files through the same pipeline as the Quote Inbox; `-- V3` for one vendor, `-- --live` to force fresh calls), `eval:extract` (accuracy report vs ground truth, writes `docs/EXTRACTION_REPORT.md`), `fixtures` (saves the latest extractions to `data/fixtures/`), `usage` (today's tokens and cost), `recompute` (rebuilds normalized quotes, gates and exceptions; no LLM), `eval:normalize` (normalization and exceptions vs the answer key, writes `docs/NORMALIZATION_REPORT.md`; no LLM), `eval:analyst` (the 10 demo questions as one conversation, checks tool calls and parameters, writes `docs/ANALYST_REPORT.md`; replays from cache at zero cost, `-- --live` to re-ask).
 
 ## How a reply is read (Phase 2)
 
@@ -53,6 +53,14 @@ No LLM in this step. Pure functions, unit tested; same inputs always give the sa
 5. **Screens**: Compare (grid by category, vendor headers, L1, last PO, ex-GST or landed, like-for-like or with alternates, cell drawer with the source in the file, steps, exceptions and audit), Exceptions (by vendor and severity; Accept, Edit value, Ask vendor, Ignore with reason, Reopen), Questionnaire (vendors by questions with evidence and gate results).
 
 Result: [docs/NORMALIZATION_REPORT.md](docs/NORMALIZATION_REPORT.md). 147 of 150 vendor-line cells match the answer key exactly, the other 3 are held out of totals for the buyer, 0 wrong; all 104 planted exceptions are raised; all 5 gate results match.
+
+## Analyst and scenarios (Phase 4)
+
+The Analyst is Sonnet with 11 tools (`lib/analyst/tools.ts`): comparison, questionnaire, run_scenario, sensitivity, spend trend, exceptions, source, show_table, make_chart, export, clarification questions. Every number comes from a tool; tools return money as ready-formatted strings so the model never converts or subtracts. Scenarios (`lib/scenarios/engine.ts`, unit tested) allocate only countable values: L1 per line, single vendor (ranked by coverage, then total) or split with a share cap and minimum vendors, reporting each move and its cost, and saying when a constraint cannot be met.
+
+Each answer shows text, optional table and chart, export buttons, and "How this was calculated" with every tool call and its parameters. The Scenarios tab runs the same tool code.
+
+Cost: about INR 1 to 2 per question (2 to 3 model calls, 10 to 25k input tokens mostly prompt-cached). With `DEMO_MODE=cache_first` a repeated question on unchanged data replays the recorded answer and re-runs its tool calls on current data, for 0 tokens. Result: [docs/ANALYST_REPORT.md](docs/ANALYST_REPORT.md), 33 of 33 checks. Script: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
 ## Demo dataset
 

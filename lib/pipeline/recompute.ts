@@ -40,11 +40,12 @@ export interface RfxState {
 }
 
 /** Load inputs and compute everything in memory. Used by recompute and by the eval script. */
-export async function computeRfx(db: SupabaseClient, rfxId: string): Promise<RfxState> {
+/** overrides: what-if parameters (FX, duty, freight) for sensitivity runs; never persisted. */
+export async function computeRfx(db: SupabaseClient, rfxId: string, overrides: Partial<NormalizeParams> = {}): Promise<RfxState> {
   type Rx = { terms: Record<string, unknown> | null };
   const rfx = await must<Rx>(db.from("rfx").select("terms").eq("id", rfxId).single(), "rfx");
   const est = { ...DEFAULT_LANDED, ...((rfx.terms?.landed_estimates as Partial<LandedEstimates>) ?? {}) };
-  const params: NormalizeParams = { ...fxParams(), dutyPct: est.duty_pct, freightPct: est.freight_pct };
+  const params: NormalizeParams = { ...fxParams(), dutyPct: est.duty_pct, freightPct: est.freight_pct, ...overrides };
 
   type LineRow = { id: string; line_no: number; uom_requested: string; annual_qty: number; items: { id: string; buyer_item_code: string; category: string; manufacturer: string | null; mpn: string | null; uom_base: string; pack_options: LineInput["pack_options"]; gst_rate: number | null } };
   const lineRows = await must<LineRow[]>(

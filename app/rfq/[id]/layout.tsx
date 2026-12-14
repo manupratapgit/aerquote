@@ -51,9 +51,11 @@ export default async function RfqLayout({
           <Button variant="outline">
             <GitBranch className="h-4 w-4" /> Workflow
           </Button>
-          <Button variant="outline">
-            <MessageSquare className="h-4 w-4" /> Chat
-          </Button>
+          <Link href={`/analyst?rfq=${id}`}>
+            <Button variant="outline">
+              <MessageSquare className="h-4 w-4" /> Chat
+            </Button>
+          </Link>
           <Link href={`/rfq/${id}/award`}>
             <Button>
               <Award className="h-4 w-4" /> Award

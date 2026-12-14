@@ -19,7 +19,8 @@
     "eval:extract": "tsx scripts/eval-extraction.ts",
     "fixtures": "tsx scripts/save-fixtures.ts",
     "recompute": "tsx scripts/recompute.ts",
-    "eval:normalize": "tsx scripts/eval-normalize.ts"
+    "eval:normalize": "tsx scripts/eval-normalize.ts",
+    "eval:analyst": "tsx scripts/eval-analyst.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
