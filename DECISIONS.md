@@ -16,6 +16,8 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **`baseline_prices.qty` added** so quarter-over-quarter spend (not just price) can be computed for Analyst question 7.
 - **`normalized_quotes` is unique on (line, vendor, is_alternate)** so a vendor can show both a like-for-like and an alternate price for the same line.
 
+- **Supabase project `aerquote` created via CLI in ap-south-1 (Mumbai), free tier.** DB password generated locally and stored only in `.env.local`; the personal access token is used by the CLI only, never by the app.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).
