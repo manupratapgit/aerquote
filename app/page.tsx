@@ -36,7 +36,7 @@ export default function Dashboard() {
                   RFQ-MRO-26-0142
                 </Link>
               </td>
-              <td className="px-5">MRO annual rate contract FY2026-27</td>
+              <td className="px-5">MRO annual rate contract CY2027</td>
               <td className="px-5">MRO (4 categories)</td>
               <td className="px-5">Chakan, Hosur</td>
               <td className="num px-5">5</td>

@@ -1,3 +1,19 @@
-// Implemented in a later phase (see DECISIONS.md / README phase list).
-console.error("npm run reset: not implemented yet (arrives with Phase 1).");
-process.exit(1);
+/**
+ * npm run db:reset : wipes everything the pipeline derived and puts every vendor file back to queued,
+ * so the demo can be replayed. Keeps the RFx, items, vendors, PO history, extraction_cache and llm_usage,
+ * which means a replay costs zero tokens when the files have not changed.
+ */
+import { scriptDb, must, DERIVED_TABLES } from "./db";
+
+async function main() {
+  const db = scriptDb();
+  for (const t of DERIVED_TABLES) must(await db.from(t).delete().not("id", "is", null), `clear ${t}`);
+  must(await db.from("vendor_files").update({ status: "queued" }).not("id", "is", null), "requeue vendor_files");
+  const cache = await db.from("extraction_cache").select("sha256", { count: "exact", head: true });
+  console.log(`Reset done. Derived tables cleared, vendor files queued. Extraction cache kept (${cache.count ?? 0} entries).`);
+}
+
+main().catch((e) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+});

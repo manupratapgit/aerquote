@@ -13,7 +13,8 @@
     "db:push": "supabase db push",
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/reset.ts",
-    "usage": "tsx scripts/usage.ts"
+    "usage": "tsx scripts/usage.ts",
+    "dataset": "tsx scripts/dataset/generate.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -29,6 +30,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "recharts": "^3.11.3",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.3",
     "xlsx": "^0.18.5",
     "zod": "^4.6.7"
@@ -38,11 +40,15 @@
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24.19.5",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "docx": "^9.16.2",
     "dotenv": "^18.0.10",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
+    "pdfkit": "^0.21.0",
+    "sharp": "^0.35.6",
     "supabase": "^3.6.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.16",

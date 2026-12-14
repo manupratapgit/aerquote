@@ -1,0 +1,1543 @@
+{
+  "note": "Evaluation only. Never imported by app code.",
+  "fx_usd_inr": 84.5,
+  "lines": [
+    {
+      "line_no": 1,
+      "code": "NAC-BRG-0101",
+      "rfx_uom": "piece",
+      "annual_qty": 6000,
+      "last_po_price_per_rfx_uom": 248
+    },
+    {
+      "line_no": 2,
+      "code": "NAC-BRG-0102",
+      "rfx_uom": "piece",
+      "annual_qty": 4000,
+      "last_po_price_per_rfx_uom": 312
+    },
+    {
+      "line_no": 3,
+      "code": "NAC-BRG-0103",
+      "rfx_uom": "piece",
+      "annual_qty": 300,
+      "last_po_price_per_rfx_uom": 4850
+    },
+    {
+      "line_no": 4,
+      "code": "NAC-BRG-0104",
+      "rfx_uom": "piece",
+      "annual_qty": 3000,
+      "last_po_price_per_rfx_uom": 395
+    },
+    {
+      "line_no": 5,
+      "code": "NAC-BRG-0105",
+      "rfx_uom": "piece",
+      "annual_qty": 7500,
+      "last_po_price_per_rfx_uom": 186
+    },
+    {
+      "line_no": 6,
+      "code": "NAC-BRG-0106",
+      "rfx_uom": "piece",
+      "annual_qty": 400,
+      "last_po_price_per_rfx_uom": 2650
+    },
+    {
+      "line_no": 7,
+      "code": "NAC-PTR-0107",
+      "rfx_uom": "piece",
+      "annual_qty": 2000,
+      "last_po_price_per_rfx_uom": 305
+    },
+    {
+      "line_no": 8,
+      "code": "NAC-PTR-0108",
+      "rfx_uom": "piece",
+      "annual_qty": 600,
+      "last_po_price_per_rfx_uom": 420
+    },
+    {
+      "line_no": 9,
+      "code": "NAC-FST-0201",
+      "rfx_uom": "piece",
+      "annual_qty": 200000,
+      "last_po_price_per_rfx_uom": 4.65
+    },
+    {
+      "line_no": 10,
+      "code": "NAC-FST-0202",
+      "rfx_uom": "piece",
+      "annual_qty": 120000,
+      "last_po_price_per_rfx_uom": 7.6
+    },
+    {
+      "line_no": 11,
+      "code": "NAC-FST-0203",
+      "rfx_uom": "piece",
+      "annual_qty": 75000,
+      "last_po_price_per_rfx_uom": 9.8
+    },
+    {
+      "line_no": 12,
+      "code": "NAC-FST-0204",
+      "rfx_uom": "piece",
+      "annual_qty": 100000,
+      "last_po_price_per_rfx_uom": 2.1
+    },
+    {
+      "line_no": 13,
+      "code": "NAC-FST-0205",
+      "rfx_uom": "piece",
+      "annual_qty": 150000,
+      "last_po_price_per_rfx_uom": 0.55
+    },
+    {
+      "line_no": 14,
+      "code": "NAC-FST-0206",
+      "rfx_uom": "piece",
+      "annual_qty": 125000,
+      "last_po_price_per_rfx_uom": 0.45
+    },
+    {
+      "line_no": 15,
+      "code": "NAC-FST-0207",
+      "rfx_uom": "piece",
+      "annual_qty": 90000,
+      "last_po_price_per_rfx_uom": 3.2
+    },
+    {
+      "line_no": 16,
+      "code": "NAC-FST-0208",
+      "rfx_uom": "piece",
+      "annual_qty": 30000,
+      "last_po_price_per_rfx_uom": 24.5
+    },
+    {
+      "line_no": 17,
+      "code": "NAC-ELE-0301",
+      "rfx_uom": "piece",
+      "annual_qty": 750,
+      "last_po_price_per_rfx_uom": 2950
+    },
+    {
+      "line_no": 18,
+      "code": "NAC-ELE-0302",
+      "rfx_uom": "piece",
+      "annual_qty": 600,
+      "last_po_price_per_rfx_uom": 1780
+    },
+    {
+      "line_no": 19,
+      "code": "NAC-ELE-0303",
+      "rfx_uom": "piece",
+      "annual_qty": 500,
+      "last_po_price_per_rfx_uom": 2350
+    },
+    {
+      "line_no": 20,
+      "code": "NAC-ELE-0304",
+      "rfx_uom": "piece",
+      "annual_qty": 700,
+      "last_po_price_per_rfx_uom": 2480
+    },
+    {
+      "line_no": 21,
+      "code": "NAC-ELE-0305",
+      "rfx_uom": "piece",
+      "annual_qty": 450,
+      "last_po_price_per_rfx_uom": 2150
+    },
+    {
+      "line_no": 22,
+      "code": "NAC-ELE-0306",
+      "rfx_uom": "piece",
+      "annual_qty": 400,
+      "last_po_price_per_rfx_uom": 3400
+    },
+    {
+      "line_no": 23,
+      "code": "NAC-ELE-0307",
+      "rfx_uom": "piece",
+      "annual_qty": 2000,
+      "last_po_price_per_rfx_uom": 285
+    },
+    {
+      "line_no": 24,
+      "code": "NAC-LUB-0401",
+      "rfx_uom": "pail (18 kg)",
+      "annual_qty": 300,
+      "last_po_price_per_rfx_uom": 6570
+    },
+    {
+      "line_no": 25,
+      "code": "NAC-LUB-0402",
+      "rfx_uom": "pail (18 kg)",
+      "annual_qty": 200,
+      "last_po_price_per_rfx_uom": 5220
+    },
+    {
+      "line_no": 26,
+      "code": "NAC-LUB-0403",
+      "rfx_uom": "litre",
+      "annual_qty": 21000,
+      "last_po_price_per_rfx_uom": 178
+    },
+    {
+      "line_no": 27,
+      "code": "NAC-LUB-0404",
+      "rfx_uom": "litre",
+      "annual_qty": 31500,
+      "last_po_price_per_rfx_uom": 118
+    },
+    {
+      "line_no": 28,
+      "code": "NAC-LUB-0405",
+      "rfx_uom": "litre",
+      "annual_qty": 8000,
+      "last_po_price_per_rfx_uom": 215
+    },
+    {
+      "line_no": 29,
+      "code": "NAC-LUB-0406",
+      "rfx_uom": "litre",
+      "annual_qty": 6000,
+      "last_po_price_per_rfx_uom": 265
+    },
+    {
+      "line_no": 30,
+      "code": "NAC-LUB-0407",
+      "rfx_uom": "litre",
+      "annual_qty": 7000,
+      "last_po_price_per_rfx_uom": 248
+    }
+  ],
+  "vendors": {
+    "V1": {
+      "quality_gate": "pass",
+      "quality_gate_reasons": [
+        "All six gate questions answered with evidence"
+      ],
+      "vendor_level_exceptions": [],
+      "terms": {
+        "payment": "60 days from invoice",
+        "validity": "90 days",
+        "freight": "Included, door delivery Chakan",
+        "lead_time": "7 days from PO",
+        "other": []
+      },
+      "lines": {
+        "NAC-BRG-0101": {
+          "unit_price_rfx_inr_ex_gst": 245,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-BRG-0102": {
+          "unit_price_rfx_inr_ex_gst": 308,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-BRG-0103": {
+          "unit_price_rfx_inr_ex_gst": 4790,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-BRG-0104": {
+          "unit_price_rfx_inr_ex_gst": 390,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-BRG-0105": {
+          "unit_price_rfx_inr_ex_gst": 183.5,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 1835 per pack of 10 / 10"
+        },
+        "NAC-BRG-0106": {
+          "unit_price_rfx_inr_ex_gst": 2614,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-PTR-0107": {
+          "unit_price_rfx_inr_ex_gst": 310,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-PTR-0108": {
+          "unit_price_rfx_inr_ex_gst": 427,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-FST-0201": {
+          "unit_price_rfx_inr_ex_gst": 4.53,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 905 per box of 200 / 200 = INR 4.53 per piece"
+        },
+        "NAC-FST-0202": {
+          "unit_price_rfx_inr_ex_gst": 7.71,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 771 per box of 100 / 100"
+        },
+        "NAC-FST-0203": {
+          "unit_price_rfx_inr_ex_gst": 9.95,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 995 per box of 100 / 100"
+        },
+        "NAC-FST-0206": {
+          "unit_price_rfx_inr_ex_gst": 0.46,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 229 per pack of 500 / 500"
+        },
+        "NAC-FST-0207": {
+          "unit_price_rfx_inr_ex_gst": 3.25,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 650 per box of 200 / 200"
+        },
+        "NAC-FST-0208": {
+          "unit_price_rfx_inr_ex_gst": 24.84,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 1242 per box of 50 / 50"
+        },
+        "NAC-ELE-0301": {
+          "unit_price_rfx_inr_ex_gst": 2862,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-ELE-0302": {
+          "unit_price_rfx_inr_ex_gst": 1726,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-ELE-0303": {
+          "unit_price_rfx_inr_ex_gst": 2279,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-ELE-0304": {
+          "unit_price_rfx_inr_ex_gst": 2404,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-ELE-0305": {
+          "unit_price_rfx_inr_ex_gst": 2084,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-ELE-0306": {
+          "unit_price_rfx_inr_ex_gst": 3294,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-ELE-0307": {
+          "unit_price_rfx_inr_ex_gst": 276,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece as requested"
+        },
+        "NAC-LUB-0401": {
+          "unit_price_rfx_inr_ex_gst": 6580,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per 18 kg pail, same as RFx UoM"
+        },
+        "NAC-LUB-0402": {
+          "unit_price_rfx_inr_ex_gst": 5227,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per 18 kg pail, same as RFx UoM"
+        },
+        "NAC-LUB-0403": {
+          "unit_price_rfx_inr_ex_gst": 178.2,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 37421 per 210 L barrel / 210 = per litre"
+        },
+        "NAC-LUB-0404": {
+          "unit_price_rfx_inr_ex_gst": 118.32,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 24848 per 210 L barrel / 210 = per litre"
+        },
+        "NAC-LUB-0405": {
+          "unit_price_rfx_inr_ex_gst": 215.55,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 4311 per 20 L can / 20 = per litre"
+        },
+        "NAC-LUB-0406": {
+          "unit_price_rfx_inr_ex_gst": 265.6,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 5312 per 20 L can / 20 = per litre"
+        },
+        "NAC-LUB-0407": {
+          "unit_price_rfx_inr_ex_gst": 248.5,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 4970 per 20 L can / 20 = per litre"
+        },
+        "NAC-FST-0204": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "low_confidence",
+          "is_alternate": false,
+          "exceptions": [
+            "unit_ambiguous"
+          ],
+          "explain": "One row prices nut and washer together at INR 2.62 per set; the split per line is not stated"
+        },
+        "NAC-FST-0205": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "low_confidence",
+          "is_alternate": false,
+          "exceptions": [
+            "unit_ambiguous"
+          ],
+          "explain": "One row prices nut and washer together at INR 2.62 per set; the split per line is not stated"
+        }
+      }
+    },
+    "V2": {
+      "quality_gate": "pass",
+      "quality_gate_reasons": [
+        "All gate questions answered; SKF authorization letter attached"
+      ],
+      "vendor_level_exceptions": [
+        "conditional_discount",
+        "validity_short",
+        "escalation_clause"
+      ],
+      "terms": {
+        "payment": "60 days from date of invoice",
+        "validity": "30 days from date of quotation",
+        "freight": "Included up to Chakan and Hosur",
+        "lead_time": "10 working days",
+        "other": [
+          "Prices of steel-based items are subject to revision in line with steel price movement (JPC index) beyond +/- 3% at the time of dispatch.",
+          "Additional 2.5% discount on total order value above INR 10,00,000."
+        ]
+      },
+      "lines": {
+        "NAC-BRG-0101": {
+          "unit_price_rfx_inr_ex_gst": 242,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-BRG-0102": {
+          "unit_price_rfx_inr_ex_gst": 304,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-BRG-0103": {
+          "unit_price_rfx_inr_ex_gst": 4728,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-BRG-0104": {
+          "unit_price_rfx_inr_ex_gst": 385,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-BRG-0105": {
+          "unit_price_rfx_inr_ex_gst": 181,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-BRG-0106": {
+          "unit_price_rfx_inr_ex_gst": 2582,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-PTR-0107": {
+          "unit_price_rfx_inr_ex_gst": 292,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [
+            "gst_mismatch"
+          ],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-PTR-0108": {
+          "unit_price_rfx_inr_ex_gst": 403,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-FST-0201": {
+          "unit_price_rfx_inr_ex_gst": 4.64,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-FST-0202": {
+          "unit_price_rfx_inr_ex_gst": 7.58,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-FST-0203": {
+          "unit_price_rfx_inr_ex_gst": 9.78,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-FST-0204": {
+          "unit_price_rfx_inr_ex_gst": 2.1,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-FST-0205": {
+          "unit_price_rfx_inr_ex_gst": 0.55,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-FST-0206": {
+          "unit_price_rfx_inr_ex_gst": 0.45,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-FST-0207": {
+          "unit_price_rfx_inr_ex_gst": 3.2,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-FST-0208": {
+          "unit_price_rfx_inr_ex_gst": 24.5,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-ELE-0301": {
+          "unit_price_rfx_inr_ex_gst": 2931,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-ELE-0302": {
+          "unit_price_rfx_inr_ex_gst": 1768,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-ELE-0303": {
+          "unit_price_rfx_inr_ex_gst": 2334,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-ELE-0304": {
+          "unit_price_rfx_inr_ex_gst": 2466,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-ELE-0305": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-ELE-0306": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-ELE-0307": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-LUB-0401": {
+          "unit_price_rfx_inr_ex_gst": 6678,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 371 per kg x 18 kg = per pail"
+        },
+        "NAC-LUB-0402": {
+          "unit_price_rfx_inr_ex_gst": 5310,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "INR 295 per kg x 18 kg = per pail"
+        },
+        "NAC-LUB-0403": {
+          "unit_price_rfx_inr_ex_gst": 181,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-LUB-0404": {
+          "unit_price_rfx_inr_ex_gst": 120,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-LUB-0405": {
+          "unit_price_rfx_inr_ex_gst": 219,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-LUB-0406": {
+          "unit_price_rfx_inr_ex_gst": 270,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        },
+        "NAC-LUB-0407": {
+          "unit_price_rfx_inr_ex_gst": 252,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced in RFx UoM"
+        }
+      }
+    },
+    "V3": {
+      "quality_gate": "fail",
+      "quality_gate_reasons": [
+        "Gate 4: no ISO 9001 certificate",
+        "Gate 6: no spec sheets for the NBC alternates offered"
+      ],
+      "vendor_level_exceptions": [
+        "conflicting_values",
+        "freight_excluded"
+      ],
+      "terms": {
+        "payment": "30 days from invoice",
+        "validity": "60 days",
+        "freight": "Ex-works Bengaluru, freight extra at actuals",
+        "lead_time": "Offer document: 15 days. Cover email: 7 days.",
+        "other": []
+      },
+      "lines": {
+        "NAC-BRG-0101": {
+          "unit_price_rfx_inr_ex_gst": 186,
+          "status": "confirmed",
+          "is_alternate": true,
+          "exceptions": [
+            "alternate_not_approved",
+            "alternate_offered"
+          ],
+          "explain": "Offers NBC make, not on the approved alternates list"
+        },
+        "NAC-BRG-0102": {
+          "unit_price_rfx_inr_ex_gst": 235,
+          "status": "confirmed",
+          "is_alternate": true,
+          "exceptions": [
+            "alternate_not_approved",
+            "alternate_offered"
+          ],
+          "explain": "Offers NBC make, not on the approved alternates list"
+        },
+        "NAC-BRG-0103": {
+          "unit_price_rfx_inr_ex_gst": 4581,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-BRG-0104": {
+          "unit_price_rfx_inr_ex_gst": 297,
+          "status": "confirmed",
+          "is_alternate": true,
+          "exceptions": [
+            "alternate_not_approved",
+            "alternate_offered"
+          ],
+          "explain": "Offers NBC make, not on the approved alternates list"
+        },
+        "NAC-BRG-0105": {
+          "unit_price_rfx_inr_ex_gst": 176,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-BRG-0106": {
+          "unit_price_rfx_inr_ex_gst": 2505,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-PTR-0107": {
+          "unit_price_rfx_inr_ex_gst": 299,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-PTR-0108": {
+          "unit_price_rfx_inr_ex_gst": 413,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-FST-0201": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-FST-0202": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-FST-0203": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-FST-0204": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-FST-0205": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-FST-0206": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-FST-0207": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-FST-0208": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-ELE-0301": {
+          "unit_price_rfx_inr_ex_gst": 2870,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-ELE-0302": {
+          "unit_price_rfx_inr_ex_gst": 1733,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-ELE-0303": {
+          "unit_price_rfx_inr_ex_gst": 228.7,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [
+            "price_outlier"
+          ],
+          "explain": "Written INR 228.7; about 10x below every other vendor (likely decimal slip for INR 2287). Must be flagged, not corrected silently."
+        },
+        "NAC-ELE-0304": {
+          "unit_price_rfx_inr_ex_gst": 2411,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-ELE-0305": {
+          "unit_price_rfx_inr_ex_gst": 2089,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-ELE-0306": {
+          "unit_price_rfx_inr_ex_gst": 3307,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-ELE-0307": {
+          "unit_price_rfx_inr_ex_gst": 277,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per piece"
+        },
+        "NAC-LUB-0401": {
+          "unit_price_rfx_inr_ex_gst": 6552,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Quoted INR 364 per kg; RFx asks per 18 kg pail: x 18"
+        },
+        "NAC-LUB-0402": {
+          "unit_price_rfx_inr_ex_gst": 5220,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Quoted INR 290 per kg; RFx asks per 18 kg pail: x 18"
+        },
+        "NAC-LUB-0403": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-LUB-0404": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        },
+        "NAC-LUB-0405": {
+          "unit_price_rfx_inr_ex_gst": 215,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per litre"
+        },
+        "NAC-LUB-0406": {
+          "unit_price_rfx_inr_ex_gst": 265,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [],
+          "explain": "Priced per litre"
+        },
+        "NAC-LUB-0407": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not quoted"
+        }
+      }
+    },
+    "V4": {
+      "quality_gate": "unknown",
+      "quality_gate_reasons": [
+        "Gates 3, 5 and 6 unanswered"
+      ],
+      "vendor_level_exceptions": [
+        "duty_excluded",
+        "freight_excluded",
+        "validity_short",
+        "questionnaire_unanswered"
+      ],
+      "terms": {
+        "payment": "30% advance, 70% against shipping documents",
+        "validity": "45 days",
+        "freight": "CIF Nhava Sheva. Inland freight to Chakan not included.",
+        "lead_time": "21 days to port",
+        "other": [
+          "Customs duty and clearance charges are not included and are payable by the buyer."
+        ]
+      },
+      "lines": {
+        "NAC-BRG-0101": {
+          "unit_price_rfx_inr_ex_gst": 221.39,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 2.62 per pc x 84.5 = INR 221.39 per piece (CIF, before duty)"
+        },
+        "NAC-BRG-0102": {
+          "unit_price_rfx_inr_ex_gst": 278.01,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 3.29 per pc x 84.5 = INR 278.01 per piece (CIF, before duty)"
+        },
+        "NAC-BRG-0103": {
+          "unit_price_rfx_inr_ex_gst": 4322.18,
+          "status": "low_confidence",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted",
+            "low_confidence_read"
+          ],
+          "explain": "Price cell under glare; true value USD 51.15. Extraction must return null or low confidence, never a confident guess."
+        },
+        "NAC-BRG-0104": {
+          "unit_price_rfx_inr_ex_gst": 352.37,
+          "status": "low_confidence",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted",
+            "low_confidence_read"
+          ],
+          "explain": "Price cell under glare; true value USD 4.17. Extraction must return null or low confidence, never a confident guess."
+        },
+        "NAC-BRG-0105": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-BRG-0106": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-PTR-0107": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-PTR-0108": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-FST-0201": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-FST-0202": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-FST-0203": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-FST-0204": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-FST-0205": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-FST-0206": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-FST-0207": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-FST-0208": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-ELE-0301": {
+          "unit_price_rfx_inr_ex_gst": 2478.38,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 29.33 per pc x 84.5 = INR 2478.38 per piece (CIF, before duty)"
+        },
+        "NAC-ELE-0302": {
+          "unit_price_rfx_inr_ex_gst": 1495.65,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 17.7 per pc x 84.5 = INR 1495.65 per piece (CIF, before duty)"
+        },
+        "NAC-ELE-0303": {
+          "unit_price_rfx_inr_ex_gst": 1975.61,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 23.38 per pc x 84.5 = INR 1975.61 per piece (CIF, before duty)"
+        },
+        "NAC-ELE-0304": {
+          "unit_price_rfx_inr_ex_gst": 2085.46,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 24.68 per pc x 84.5 = INR 2085.46 per piece (CIF, before duty). Printed USD 26.09 struck through by hand; handwritten USD 24.68 is final."
+        },
+        "NAC-ELE-0305": {
+          "unit_price_rfx_inr_ex_gst": 1808.3,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 21.4 per pc x 84.5 = INR 1808.3 per piece (CIF, before duty)"
+        },
+        "NAC-ELE-0306": {
+          "unit_price_rfx_inr_ex_gst": 2860.33,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 33.85 per pc x 84.5 = INR 2860.33 per piece (CIF, before duty)"
+        },
+        "NAC-ELE-0307": {
+          "unit_price_rfx_inr_ex_gst": 239.98,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 2.84 per pc x 84.5 = INR 239.98 per piece (CIF, before duty)"
+        },
+        "NAC-LUB-0401": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-LUB-0402": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-LUB-0403": {
+          "unit_price_rfx_inr_ex_gst": 164.52,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 38.94 per 20L pail x 84.5 / 20 = INR 164.52 per litre (CIF, before duty)"
+        },
+        "NAC-LUB-0404": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        },
+        "NAC-LUB-0405": {
+          "unit_price_rfx_inr_ex_gst": 198.83,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 47.06 per 20L pail x 84.5 / 20 = INR 198.83 per litre (CIF, before duty)"
+        },
+        "NAC-LUB-0406": {
+          "unit_price_rfx_inr_ex_gst": 245.09,
+          "status": "converted",
+          "is_alternate": false,
+          "exceptions": [
+            "currency_converted"
+          ],
+          "explain": "USD 58.01 per 20L pail x 84.5 / 20 = INR 245.09 per litre (CIF, before duty)"
+        },
+        "NAC-LUB-0407": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "Not on rate card"
+        }
+      }
+    },
+    "V5": {
+      "quality_gate": "unknown",
+      "quality_gate_reasons": [
+        "Questionnaire not answered"
+      ],
+      "vendor_level_exceptions": [
+        "freight_excluded",
+        "questionnaire_unanswered"
+      ],
+      "terms": {
+        "payment": "not stated",
+        "validity": "not stated",
+        "freight": "extra",
+        "lead_time": "not stated",
+        "other": []
+      },
+      "lines": {
+        "NAC-BRG-0101": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "list_price_unknown"
+          ],
+          "explain": "'8% below list' but no list price given: ask vendor"
+        },
+        "NAC-BRG-0102": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "list_price_unknown"
+          ],
+          "explain": "'8% below list' but no list price given: ask vendor"
+        },
+        "NAC-BRG-0103": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "list_price_unknown"
+          ],
+          "explain": "'8% below list' but no list price given: ask vendor"
+        },
+        "NAC-BRG-0104": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-BRG-0105": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-BRG-0106": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "list_price_unknown"
+          ],
+          "explain": "'8% below list' but no list price given: ask vendor"
+        },
+        "NAC-PTR-0107": {
+          "unit_price_rfx_inr_ex_gst": 305,
+          "status": "inferred",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded",
+            "inferred_from_baseline"
+          ],
+          "explain": "Shree Ganesh holds the last PO on this line: last PO price used, status inferred"
+        },
+        "NAC-PTR-0108": {
+          "unit_price_rfx_inr_ex_gst": 420,
+          "status": "inferred",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded",
+            "inferred_from_baseline"
+          ],
+          "explain": "Shree Ganesh holds the last PO on this line: last PO price used, status inferred"
+        },
+        "NAC-FST-0201": {
+          "unit_price_rfx_inr_ex_gst": 4.2,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded"
+          ],
+          "explain": "'all fasteners Rs 4.20 per pc' applied to every fastener line"
+        },
+        "NAC-FST-0202": {
+          "unit_price_rfx_inr_ex_gst": 4.2,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded"
+          ],
+          "explain": "'all fasteners Rs 4.20 per pc' applied to every fastener line"
+        },
+        "NAC-FST-0203": {
+          "unit_price_rfx_inr_ex_gst": 4.2,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded"
+          ],
+          "explain": "'all fasteners Rs 4.20 per pc' applied to every fastener line"
+        },
+        "NAC-FST-0204": {
+          "unit_price_rfx_inr_ex_gst": 4.2,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded"
+          ],
+          "explain": "'all fasteners Rs 4.20 per pc' applied to every fastener line"
+        },
+        "NAC-FST-0205": {
+          "unit_price_rfx_inr_ex_gst": 4.2,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded",
+            "price_outlier"
+          ],
+          "explain": "'all fasteners Rs 4.20 per pc' applied to every fastener line"
+        },
+        "NAC-FST-0206": {
+          "unit_price_rfx_inr_ex_gst": 4.2,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded",
+            "price_outlier"
+          ],
+          "explain": "'all fasteners Rs 4.20 per pc' applied to every fastener line"
+        },
+        "NAC-FST-0207": {
+          "unit_price_rfx_inr_ex_gst": 4.2,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded"
+          ],
+          "explain": "'all fasteners Rs 4.20 per pc' applied to every fastener line"
+        },
+        "NAC-FST-0208": {
+          "unit_price_rfx_inr_ex_gst": 4.2,
+          "status": "confirmed",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded",
+            "price_outlier"
+          ],
+          "explain": "'all fasteners Rs 4.20 per pc' applied to every fastener line"
+        },
+        "NAC-ELE-0301": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-ELE-0302": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-ELE-0303": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-ELE-0304": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-ELE-0305": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-ELE-0306": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-ELE-0307": {
+          "unit_price_rfx_inr_ex_gst": 285,
+          "status": "inferred",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded",
+            "inferred_from_baseline"
+          ],
+          "explain": "Shree Ganesh holds the last PO on this line: last PO price used, status inferred"
+        },
+        "NAC-LUB-0401": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-LUB-0402": {
+          "unit_price_rfx_inr_ex_gst": 5220,
+          "status": "inferred",
+          "is_alternate": false,
+          "exceptions": [
+            "freight_excluded",
+            "inferred_from_baseline"
+          ],
+          "explain": "Shree Ganesh holds the last PO on this line: last PO price used, status inferred"
+        },
+        "NAC-LUB-0403": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-LUB-0404": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-LUB-0405": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-LUB-0406": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        },
+        "NAC-LUB-0407": {
+          "unit_price_rfx_inr_ex_gst": null,
+          "status": "missing",
+          "is_alternate": false,
+          "exceptions": [
+            "missing_line"
+          ],
+          "explain": "'Same as last PO' but the last PO on this line was with another vendor: no price"
+        }
+      }
+    }
+  }
+}

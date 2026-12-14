@@ -30,7 +30,7 @@ export default async function RfqLayout({
             <Pill>In Progress</Pill>
           </div>
           <p className="mt-1 text-sm text-muted">
-            MRO annual rate contract FY2026-27 · Narmada Auto Components Pvt Ltd · Chakan (Pune) and Hosur · 30 lines · 5
+            MRO annual rate contract CY2027 · Narmada Auto Components Pvt Ltd · Chakan (Pune) and Hosur · 30 lines · 5
             vendors
           </p>
         </div>

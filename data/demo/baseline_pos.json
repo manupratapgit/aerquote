@@ -1,0 +1,1202 @@
+[
+  {
+    "item_code": "NAC-BRG-0101",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 237,
+    "uom": "piece",
+    "qty": 1692,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4100",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-BRG-0101",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 241,
+    "uom": "piece",
+    "qty": 1693,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4101",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-BRG-0101",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 244,
+    "uom": "piece",
+    "qty": 1688,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4102",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-BRG-0101",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 248,
+    "uom": "piece",
+    "qty": 1690,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4103",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-BRG-0102",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 299,
+    "uom": "piece",
+    "qty": 899,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4104",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-BRG-0102",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 303,
+    "uom": "piece",
+    "qty": 898,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4105",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-BRG-0102",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 307,
+    "uom": "piece",
+    "qty": 901,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4106",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-BRG-0102",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 312,
+    "uom": "piece",
+    "qty": 900,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4107",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-BRG-0103",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 4641,
+    "uom": "piece",
+    "qty": 71,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4108",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-BRG-0103",
+    "vendor_name": "Prakash Bearings & Transmission",
+    "unit_price_inr": 4709,
+    "uom": "piece",
+    "qty": 71,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4109",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-BRG-0103",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 4778,
+    "uom": "piece",
+    "qty": 71,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4110",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-BRG-0103",
+    "vendor_name": "Prakash Bearings & Transmission",
+    "unit_price_inr": 4850,
+    "uom": "piece",
+    "qty": 71,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4111",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-BRG-0104",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 378,
+    "uom": "piece",
+    "qty": 763,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4112",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-BRG-0104",
+    "vendor_name": "Prakash Bearings & Transmission",
+    "unit_price_inr": 383,
+    "uom": "piece",
+    "qty": 762,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4113",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-BRG-0104",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 389,
+    "uom": "piece",
+    "qty": 761,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4114",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-BRG-0104",
+    "vendor_name": "Prakash Bearings & Transmission",
+    "unit_price_inr": 395,
+    "uom": "piece",
+    "qty": 761,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4115",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-BRG-0105",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 178,
+    "uom": "piece",
+    "qty": 1964,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4116",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-BRG-0105",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 181,
+    "uom": "piece",
+    "qty": 1966,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4117",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-BRG-0105",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 183,
+    "uom": "piece",
+    "qty": 1959,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4118",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-BRG-0105",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 186,
+    "uom": "piece",
+    "qty": 1962,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4119",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-BRG-0106",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2536,
+    "uom": "piece",
+    "qty": 112,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4120",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-BRG-0106",
+    "vendor_name": "Prakash Bearings & Transmission",
+    "unit_price_inr": 2573,
+    "uom": "piece",
+    "qty": 112,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4121",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-BRG-0106",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2611,
+    "uom": "piece",
+    "qty": 112,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4122",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-BRG-0106",
+    "vendor_name": "Prakash Bearings & Transmission",
+    "unit_price_inr": 2650,
+    "uom": "piece",
+    "qty": 112,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4123",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-PTR-0107",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 292,
+    "uom": "piece",
+    "qty": 486,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4124",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-PTR-0107",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 296,
+    "uom": "piece",
+    "qty": 486,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4125",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-PTR-0107",
+    "vendor_name": "Shree Ganesh Hardware",
+    "unit_price_inr": 300,
+    "uom": "piece",
+    "qty": 485,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4126",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-PTR-0107",
+    "vendor_name": "Shree Ganesh Hardware",
+    "unit_price_inr": 305,
+    "uom": "piece",
+    "qty": 485,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4127",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-PTR-0108",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 402,
+    "uom": "piece",
+    "qty": 128,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4128",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-PTR-0108",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 408,
+    "uom": "piece",
+    "qty": 128,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4129",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-PTR-0108",
+    "vendor_name": "Shree Ganesh Hardware",
+    "unit_price_inr": 414,
+    "uom": "piece",
+    "qty": 129,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4130",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-PTR-0108",
+    "vendor_name": "Shree Ganesh Hardware",
+    "unit_price_inr": 420,
+    "uom": "piece",
+    "qty": 129,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4131",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-FST-0201",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 4.45,
+    "uom": "piece",
+    "qty": 46585,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4132",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-FST-0201",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 4.51,
+    "uom": "piece",
+    "qty": 46527,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4133",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-FST-0201",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 4.58,
+    "uom": "piece",
+    "qty": 46703,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4134",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-FST-0201",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 4.65,
+    "uom": "piece",
+    "qty": 46644,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4135",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-FST-0202",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 7.27,
+    "uom": "piece",
+    "qty": 29187,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4136",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-FST-0202",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 7.38,
+    "uom": "piece",
+    "qty": 29222,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4137",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-FST-0202",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 7.49,
+    "uom": "piece",
+    "qty": 29116,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4138",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-FST-0202",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 7.6,
+    "uom": "piece",
+    "qty": 29152,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4139",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-FST-0203",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 9.38,
+    "uom": "piece",
+    "qty": 21198,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4140",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-FST-0203",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 9.51,
+    "uom": "piece",
+    "qty": 21176,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4141",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-FST-0203",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 9.66,
+    "uom": "piece",
+    "qty": 21154,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4142",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-FST-0203",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 9.8,
+    "uom": "piece",
+    "qty": 21132,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4143",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-FST-0204",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2.01,
+    "uom": "piece",
+    "qty": 21794,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4144",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-FST-0204",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2.04,
+    "uom": "piece",
+    "qty": 21823,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4145",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-FST-0204",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2.07,
+    "uom": "piece",
+    "qty": 21852,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4146",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-FST-0204",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2.1,
+    "uom": "piece",
+    "qty": 21882,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4147",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-FST-0205",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 0.53,
+    "uom": "piece",
+    "qty": 37897,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4148",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-FST-0205",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 0.53,
+    "uom": "piece",
+    "qty": 37853,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4149",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-FST-0205",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 0.54,
+    "uom": "piece",
+    "qty": 37985,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4150",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-FST-0205",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 0.55,
+    "uom": "piece",
+    "qty": 37941,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4151",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-FST-0206",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 0.43,
+    "uom": "piece",
+    "qty": 34085,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4152",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-FST-0206",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 0.44,
+    "uom": "piece",
+    "qty": 34122,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4153",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-FST-0206",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 0.44,
+    "uom": "piece",
+    "qty": 34012,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4154",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-FST-0206",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 0.45,
+    "uom": "piece",
+    "qty": 34048,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4155",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-FST-0207",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 3.06,
+    "uom": "piece",
+    "qty": 23870,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4156",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-FST-0207",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 3.11,
+    "uom": "piece",
+    "qty": 23844,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4157",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-FST-0207",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 3.15,
+    "uom": "piece",
+    "qty": 23818,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4158",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-FST-0207",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 3.2,
+    "uom": "piece",
+    "qty": 23791,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4159",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-FST-0208",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 23.44,
+    "uom": "piece",
+    "qty": 6708,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4160",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-FST-0208",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 23.79,
+    "uom": "piece",
+    "qty": 6716,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4161",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-FST-0208",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 24.14,
+    "uom": "piece",
+    "qty": 6725,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4162",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-FST-0208",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 24.5,
+    "uom": "piece",
+    "qty": 6734,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4163",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-ELE-0301",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2823,
+    "uom": "piece",
+    "qty": 213,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4164",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-ELE-0301",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2864,
+    "uom": "piece",
+    "qty": 213,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4165",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-ELE-0301",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2906,
+    "uom": "piece",
+    "qty": 213,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4166",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-ELE-0301",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2950,
+    "uom": "piece",
+    "qty": 213,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4167",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-ELE-0302",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 1703,
+    "uom": "piece",
+    "qty": 154,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4168",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-ELE-0302",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 1728,
+    "uom": "piece",
+    "qty": 154,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4169",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-ELE-0302",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 1754,
+    "uom": "piece",
+    "qty": 154,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4170",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-ELE-0302",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 1780,
+    "uom": "piece",
+    "qty": 154,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4171",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-ELE-0303",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2249,
+    "uom": "piece",
+    "qty": 129,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4172",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-ELE-0303",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2282,
+    "uom": "piece",
+    "qty": 129,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4173",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-ELE-0303",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2315,
+    "uom": "piece",
+    "qty": 129,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4174",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-ELE-0303",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2350,
+    "uom": "piece",
+    "qty": 129,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4175",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-ELE-0304",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2373,
+    "uom": "piece",
+    "qty": 162,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4176",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-ELE-0304",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2408,
+    "uom": "piece",
+    "qty": 162,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4177",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-ELE-0304",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2443,
+    "uom": "piece",
+    "qty": 162,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4178",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-ELE-0304",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2480,
+    "uom": "piece",
+    "qty": 163,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4179",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-ELE-0305",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2057,
+    "uom": "piece",
+    "qty": 103,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4180",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-ELE-0305",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2087,
+    "uom": "piece",
+    "qty": 103,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4181",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-ELE-0305",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2118,
+    "uom": "piece",
+    "qty": 103,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4182",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-ELE-0305",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 2150,
+    "uom": "piece",
+    "qty": 103,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4183",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-ELE-0306",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 3254,
+    "uom": "piece",
+    "qty": 114,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4184",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-ELE-0306",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 3301,
+    "uom": "piece",
+    "qty": 114,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4185",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-ELE-0306",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 3350,
+    "uom": "piece",
+    "qty": 114,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4186",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-ELE-0306",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 3400,
+    "uom": "piece",
+    "qty": 114,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4187",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-ELE-0307",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 273,
+    "uom": "piece",
+    "qty": 557,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4188",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-ELE-0307",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 277,
+    "uom": "piece",
+    "qty": 556,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4189",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-ELE-0307",
+    "vendor_name": "Shree Ganesh Hardware",
+    "unit_price_inr": 281,
+    "uom": "piece",
+    "qty": 556,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4190",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-ELE-0307",
+    "vendor_name": "Shree Ganesh Hardware",
+    "unit_price_inr": 285,
+    "uom": "piece",
+    "qty": 555,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4191",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-LUB-0401",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 6287,
+    "uom": "pail (18 kg)",
+    "qty": 66,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4192",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-LUB-0401",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 6379,
+    "uom": "pail (18 kg)",
+    "qty": 66,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4193",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-LUB-0401",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 6473,
+    "uom": "pail (18 kg)",
+    "qty": 67,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4194",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-LUB-0401",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 6570,
+    "uom": "pail (18 kg)",
+    "qty": 67,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4195",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-LUB-0402",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 4995,
+    "uom": "pail (18 kg)",
+    "qty": 56,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4196",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-LUB-0402",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 5068,
+    "uom": "pail (18 kg)",
+    "qty": 56,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4197",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-LUB-0402",
+    "vendor_name": "Shree Ganesh Hardware",
+    "unit_price_inr": 5143,
+    "uom": "pail (18 kg)",
+    "qty": 56,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4198",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-LUB-0402",
+    "vendor_name": "Shree Ganesh Hardware",
+    "unit_price_inr": 5220,
+    "uom": "pail (18 kg)",
+    "qty": 56,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4199",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-LUB-0403",
+    "vendor_name": "Metro Industrial Traders",
+    "unit_price_inr": 170,
+    "uom": "litre",
+    "qty": 5695,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4200",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-LUB-0403",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 173,
+    "uom": "litre",
+    "qty": 5688,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4201",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-LUB-0403",
+    "vendor_name": "Metro Industrial Traders",
+    "unit_price_inr": 175,
+    "uom": "litre",
+    "qty": 5682,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4202",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-LUB-0403",
+    "vendor_name": "Metro Industrial Traders",
+    "unit_price_inr": 178,
+    "uom": "litre",
+    "qty": 5676,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4203",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-LUB-0404",
+    "vendor_name": "Metro Industrial Traders",
+    "unit_price_inr": 113,
+    "uom": "litre",
+    "qty": 7980,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4204",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-LUB-0404",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 115,
+    "uom": "litre",
+    "qty": 7989,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4205",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-LUB-0404",
+    "vendor_name": "Metro Industrial Traders",
+    "unit_price_inr": 116,
+    "uom": "litre",
+    "qty": 7999,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4206",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-LUB-0404",
+    "vendor_name": "Metro Industrial Traders",
+    "unit_price_inr": 118,
+    "uom": "litre",
+    "qty": 8008,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4207",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-LUB-0405",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 206,
+    "uom": "litre",
+    "qty": 1932,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4208",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-LUB-0405",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 209,
+    "uom": "litre",
+    "qty": 1930,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4209",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-LUB-0405",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 212,
+    "uom": "litre",
+    "qty": 1937,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4210",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-LUB-0405",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 215,
+    "uom": "litre",
+    "qty": 1935,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4211",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-LUB-0406",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 254,
+    "uom": "litre",
+    "qty": 1342,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4212",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-LUB-0406",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 257,
+    "uom": "litre",
+    "qty": 1344,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4213",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-LUB-0406",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 261,
+    "uom": "litre",
+    "qty": 1339,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4214",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-LUB-0406",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 265,
+    "uom": "litre",
+    "qty": 1340,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4215",
+    "quarter": "FY27 Q3"
+  },
+  {
+    "item_code": "NAC-LUB-0407",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 237,
+    "uom": "litre",
+    "qty": 1514,
+    "po_date": "2026-02-12",
+    "po_number": "NAC/PO/FY26-Q4/4216",
+    "quarter": "FY26 Q4"
+  },
+  {
+    "item_code": "NAC-LUB-0407",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 241,
+    "uom": "litre",
+    "qty": 1512,
+    "po_date": "2026-05-14",
+    "po_number": "NAC/PO/FY27-Q1/4217",
+    "quarter": "FY27 Q1"
+  },
+  {
+    "item_code": "NAC-LUB-0407",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 244,
+    "uom": "litre",
+    "qty": 1510,
+    "po_date": "2026-08-11",
+    "po_number": "NAC/PO/FY27-Q2/4218",
+    "quarter": "FY27 Q2"
+  },
+  {
+    "item_code": "NAC-LUB-0407",
+    "vendor_name": "Kaveri Industrial Supplies",
+    "unit_price_inr": 248,
+    "uom": "litre",
+    "qty": 1508,
+    "po_date": "2026-11-06",
+    "po_number": "NAC/PO/FY27-Q3/4219",
+    "quarter": "FY27 Q3"
+  }
+]

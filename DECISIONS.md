@@ -18,6 +18,20 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 
 - **Supabase project `aerquote` created via CLI in ap-south-1 (Mumbai), free tier.** DB password generated locally and stored only in `.env.local`; the personal access token is used by the CLI only, never by the app.
 
+## Phase 1
+
+- **Contract period is calendar 2027** ("MRO annual rate contract CY2027"). An RFx issued in Nov 2026 for FY2026-27 would cover a year that is two-thirds over.
+- **L&T MNX 25 is part number CS94110BOOO** (240 V AC coil). CS94111 is the MNX 32, so it is not used.
+- **Grease is requested per 18 kg pail, oils per litre.** That plants the pail-vs-kg trap (V2 and V3 quote per kg) and the barrel-vs-litre trap (V1 quotes per 210 L barrel).
+- **Quantities give about INR 3.7 Cr annual value at last PO prices**, a realistic size for one plant-cluster MRO rate contract.
+- **Generic DIN fasteners carry no MPN and `mpn_verified=false`.** Real MRO buyers buy them by spec; inventing a manufacturer code would break "never invent a part number".
+- **Alternates I could not confirm publicly were removed** (an ABB alternate for the Acti9 MCB and a Schneider alternate for the ABB MCB). Those lines have no approved alternate.
+- **The V4 rate card is rendered with sharp from SVG** (skew, rotation, glare, vignette, JPEG at quality 58), not a Playwright screenshot. Same result with no browser in the data pipeline. Handwriting uses the macOS Bradley Hand font.
+- **Price outlier rule: below 40% or above 250% of the median of all genuine-make quotes on the line, when at least 3 vendors priced it; otherwise against the last PO price.** "Median of the other vendors" misfired: with only two others, one wild quote (V5 at Rs 4.20 for a Rs 0.45 washer) dragged the median and flagged the honest vendors instead. The app uses the same rule.
+- **Vendor channels:** V4's rate card arrives on WhatsApp and its questionnaire answers by email; everything else by email. Shows one vendor reply split across channels.
+- **`db:seed` is idempotent** (deletes and reloads the demo RFx, items and vendors). `db:reset` keeps `llm_usage` as well as `extraction_cache`, so the spend log survives replays.
+- **CSV-imported items are always `mpn_verified=false`** until a buyer checks them against a public source.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).

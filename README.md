@@ -12,7 +12,8 @@ cp .env.example .env.local      # then fill in the values
 npm run test:models             # one 10-token call per model; stops if an ID is rejected
 npx supabase link --project-ref <ref>
 npm run db:push                 # applies supabase/migrations
-npm run db:seed                 # Phase 1
+npm run dataset                 # writes the demo vendor files into data/demo/
+npm run db:seed                 # loads items, vendors, the RFx, PO history; uploads vendor files
 npm run dev                     # http://localhost:3000
 ```
 
@@ -30,7 +31,24 @@ npm run dev                     # http://localhost:3000
 
 ## Scripts
 
-`dev`, `build`, `lint`, `test` (Vitest), `test:e2e` (Playwright), `test:models`, `db:push`, `db:seed`, `db:reset` (keeps `extraction_cache`), `usage` (today's tokens and cost).
+`dev`, `build`, `lint`, `test` (Vitest), `test:e2e` (Playwright), `test:models`, `dataset` (regenerates `data/demo/`), `db:push`, `db:seed` (idempotent), `db:reset` (wipes derived tables, requeues vendor files, keeps `extraction_cache` and `llm_usage`), `usage` (today's tokens and cost).
+
+## Demo dataset
+
+Buyer Narmada Auto Components (fictional), RFx `RFQ-MRO-26-0142`, 30 lines in 4 categories, about INR 3.7 Cr annual value at last PO prices. Generated deterministically by `scripts/dataset/` into `data/demo/`:
+
+| File | Vendor | What it tests |
+|---|---|---|
+| `RFQ-MRO-26-0142_RFx_Template.xlsx` | (buyer) | The template every vendor ignores: Lines, Terms, Questionnaire tabs |
+| `V1_Kaveri_Quote.xlsx` | Kaveri (incumbent) | Own item codes, 3 tabs, merged headers, subtotal rows mid-sheet, fasteners per box, bearings per pack of 10, a nut+washer "set" row |
+| `V2_Prakash_Quotation.pdf` | Prakash | 3-page letterhead, 27 of 30 lines, 12% GST on belts (should be 18%), 30-day validity, steel escalation clause, 2.5% discount in a page-3 footnote |
+| `V3_Deccan_Offer.docx` + `V3_cover_email.txt` | Deccan | Prices inside paragraphs, 3 non-approved NBC alternates, one price 10x too low, grease per kg, 15 days in the doc vs 7 days in the email |
+| `V4_Lionsgate_RateCard.jpg` + `V4_email.txt` | Lionsgate (UAE) | Phone photo of a USD rate card, glare over two prices, one handwritten correction, CIF Nhava Sheva, duty excluded, 4 of 12 questions answered |
+| `V5_email.txt` | Shree Ganesh | One line: flat Rs 4.20 for all fasteners, "SKF 8% below list", "rest same as last PO", freight extra |
+
+`answer_key.json` holds the expected normalized price, status and exceptions per vendor and line. It is for evaluation only: `tests/answer-key-guard.test.ts` fails if anything under `app/`, `lib/` or `components/` references it.
+
+The rate card is rendered from SVG and degraded to look photographed. For the most authentic demo, print it and replace it with a real phone photo.
 
 ## Deploy
 
@@ -38,7 +56,15 @@ Phase 7: Vercel, env vars for Production and Preview, password gate via middlewa
 
 ## Unverified MPNs
 
-Filled in during Phase 1.
+Every other part number in the catalog was checked against a public manufacturer or distributor listing (`items.source_url`). These were not:
+
+| Item | Part number | Why |
+|---|---|---|
+| NAC-FST-0201 | Unbrako 119351 (M8x25, 12.9) | Supplied in the build brief as a verified seed SKU. No public listing found for this code, so it is kept exactly as given. |
+| NAC-PTR-0108 | Fenner Taper Lock bush 2012, 25 mm | Bought by size; no single public Fenner code confirmed. |
+| NAC-FST-0203 to 0208 | none | Generic DIN 931 / 934 / 125A / 127B / 7991 / 933 fasteners, bought by spec, no manufacturer part number. |
+
+Prices are our own plausible Indian B2B figures, never copied from a website. Item images are generic category icons, never product photos.
 
 ## Docs
 
