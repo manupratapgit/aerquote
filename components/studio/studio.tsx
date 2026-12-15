@@ -6,7 +6,7 @@ import { ClipboardList, FileText, Loader2, Mic, Paperclip, Plus, Send, ShoppingC
 import { Button } from "@/components/ui/button";
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { applyOps, blockers, CONTRACT_TYPES, DELIVERY_PLANS, intakeSteps, missingFields, noAlternates, PLANTS, proposeLines, standardQuestionnaire, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
+import { applyOps, blockers, CONTRACT_TYPES, DELIVERY_PLANS, intakeSteps, isSpot, missingFields, noAlternates, PLANTS, proposeLines, standardQuestionnaire, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
 import { copilotEdit, sendToVendors } from "@/app/(buyer)/rfq/new/actions";
 
 type Msg = { role: "copilot" | "buyer"; text: string; chips?: string[]; step?: string; multi?: boolean; tone?: "warn" | "ok" };
@@ -213,7 +213,7 @@ export function Studio({ master, questionnaire, terms, templateCode, vendors }: 
           {s.lines.length === 0 ? <p className="text-sm text-muted">No lines yet. Answer the co-pilot, add from the item master, or start from {templateCode}.</p> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-[11px] uppercase tracking-wide text-muted"><th className="py-2">#</th><th>Item</th><th>Make / part no.</th><th>Unit</th><th className="text-right">Annual qty</th><th>Alternates</th><th /></tr></thead>
+                <thead><tr className="text-left text-[11px] uppercase tracking-wide text-muted"><th className="py-2">#</th><th>Item</th><th>Make / part no.</th><th>Unit</th><th className="text-right">{isSpot(s) ? "Quantity" : "Annual qty"}</th><th>Alternates</th><th /></tr></thead>
                 <tbody>
                   {s.lines.map((l, i) => {
                     const it = byCode.get(l.item_code)!;

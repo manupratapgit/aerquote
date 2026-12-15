@@ -118,6 +118,9 @@ export interface OpResult {
   rejected: string[];
 }
 
+/** A spot buy is one purchase, so its quantities are totals, not yearly volumes. */
+export const isSpot = (s: Pick<StudioState, "contract_type">) => /spot/i.test(s.contract_type ?? "");
+
 /** Applies co-pilot or buyer operations. Anything that does not check out against the item master is rejected, not guessed. */
 export function applyOps(s: StudioState, ops: Op[], items: MasterItem[]): OpResult {
   const byCode = new Map(items.map((i) => [i.code.toUpperCase(), i]));
@@ -133,7 +136,7 @@ export function applyOps(s: StudioState, ops: Op[], items: MasterItem[]): OpResu
       if (o.uom && uom !== o.uom) rejected.push(`Unit "${o.uom}" is not a unit for ${it.code}; used ${it.uom_base}.`);
       if (o.annual_qty != null && !(o.annual_qty > 0)) { rejected.push(`Quantity for ${it.code} must be above zero.`); continue; }
       lines.push({ item_code: it.code, uom, annual_qty: o.annual_qty ?? it.last_qty, notes: o.notes });
-      applied.push(`Added ${it.code} ${it.description}${o.annual_qty != null ? `, ${o.annual_qty.toLocaleString("en-IN")} ${uom} a year` : it.last_qty != null ? `, last year's ${it.last_qty.toLocaleString("en-IN")} ${uom}` : ", quantity still needed"}.`);
+      applied.push(`Added ${it.code} ${it.description}${o.annual_qty != null ? `, ${o.annual_qty.toLocaleString("en-IN")} ${uom}${isSpot(s) ? "" : " a year"}` : it.last_qty != null ? `, last year's ${it.last_qty.toLocaleString("en-IN")} ${uom}` : ", quantity still needed"}.`);
     } else {
       const idx = o.line_no - 1;
       if (idx < 0 || idx >= s.lines.length) { rejected.push(`There is no line ${o.line_no}.`); continue; }

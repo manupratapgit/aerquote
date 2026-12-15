@@ -55,3 +55,12 @@ describe("RFx Studio rules", () => {
     expect(blockers({ ...ready, title: " " })).toEqual(["Give the RFQ a title."]);
   });
 });
+
+describe("spot buy wording", () => {
+  it("does not call a spot-buy quantity yearly", () => {
+    const item = { code: "NAC-X-1", description: "Thing", category: "C", uom_base: "piece", pack_options: [], last_qty: null } as unknown as MasterItem;
+    const base = { lines: [], contract_type: "Spot buy" } as unknown as StudioState;
+    expect(applyOps(base, [{ op: "add", item_code: "NAC-X-1", annual_qty: 10, uom: null, notes: null }], [item]).applied[0]).not.toMatch(/a year/);
+    expect(applyOps({ ...base, contract_type: "Annual rate contract" }, [{ op: "add", item_code: "NAC-X-1", annual_qty: 10, uom: null, notes: null }], [item]).applied[0]).toMatch(/a year/);
+  });
+});

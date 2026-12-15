@@ -10,17 +10,17 @@ export function CsvImport() {
 
   return (
     <form ref={formRef} action={action} className="flex flex-col items-end gap-1">
-      <label title="CSV columns: buyer_item_code, description, category, uom_base (required); manufacturer, mpn, hsn, gst_rate (optional)">
+      <label title="CSV or Excel (first sheet). Columns: buyer_item_code, description, category, uom_base (required); manufacturer, mpn, hsn, gst_rate (optional)">
         <input
           type="file"
           name="file"
-          accept=".csv,text/csv"
+          accept=".csv,text/csv,.xlsx"
           className="hidden"
           onChange={() => formRef.current?.requestSubmit()}
         />
         <span className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-input border border-line bg-white px-4 text-sm font-medium hover:bg-page">
           <Upload className="h-4 w-4" />
-          {pending ? "Importing..." : "Import CSV"}
+          {pending ? "Importing..." : "Import CSV or Excel"}
         </span>
       </label>
       {state && (
