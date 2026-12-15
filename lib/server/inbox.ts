@@ -111,10 +111,11 @@ export async function loadVendorReview(rfxId: string, shortCode: string) {
     db()
       .from("extracted_items")
       .select("*, line_mappings(id, method, score, status, approved_alternate, reason, rfx_lines(line_no, items(buyer_item_code, manufacturer, mpn, description)))")
-      .eq("vendor_id", v.id)
+      // only this RFQ's files: the same vendor may have replied to other RFQs
+      .in("vendor_file_id", files.length ? files.map((f) => f.id) : ["00000000-0000-0000-0000-000000000000"])
       .order("created_at"),
     db().from("vendor_terms").select("id, term_type, value, condition, confidence, source").eq("vendor_id", v.id).eq("rfx_id", rfxId).order("term_type"),
-    db().from("questionnaire_answers").select("answer_text, status, evidence_file, source, questionnaire_questions(q_no, text)").eq("vendor_id", v.id),
+    db().from("questionnaire_answers").select("answer_text, status, evidence_file, source, questionnaire_questions!inner(q_no, text, rfx_id)").eq("vendor_id", v.id).eq("questionnaire_questions.rfx_id", rfxId),
     db().from("rfx_lines").select("id, line_no, items(buyer_item_code, manufacturer, mpn, description)").eq("rfx_id", rfxId).order("line_no"),
   ]);
   type L = { buyer_item_code: string; manufacturer: string | null; mpn: string | null; description: string };

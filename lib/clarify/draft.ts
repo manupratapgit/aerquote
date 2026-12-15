@@ -29,7 +29,7 @@ export async function loadClarifyInputs(db: SupabaseClient, rfxId: string, vendo
       db.from("exceptions").select("id, vendor_id, rfx_line_id, type, severity, status, message").eq("rfx_id", rfxId), "exceptions"),
     must<{ vendor_id: string; rfx_line_id: string; unit_price_inr_ex_gst: number | null; landed_unit_price_inr: number | null; conversion: { inputs?: { raw_price?: number | null; raw_currency?: string | null; raw_uom?: string | null } }; source_item_ids: string[]; is_alternate: boolean }[]>(
       db.from("normalized_quotes").select("vendor_id, rfx_line_id, unit_price_inr_ex_gst, landed_unit_price_inr, conversion, source_item_ids, is_alternate"), "normalized_quotes"),
-    must<{ id: string; vendor_id: string; offered_brand: string | null; raw_price: number | null }[]>(db.from("extracted_items").select("id, vendor_id, offered_brand, raw_price"), "extracted_items"),
+    must<{ id: string; vendor_id: string; offered_brand: string | null; raw_price: number | null }[]>(db.from("extracted_items").select("id, vendor_id, offered_brand, raw_price").eq("vendor_id", vendorId), "extracted_items"),
     must<{ vendor_name: string; unit_price_inr: number }[]>(db.from("baseline_prices").select("vendor_name, unit_price_inr"), "baseline_prices"),
   ]);
   const vendor = vendors.find((v) => v.id === vendorId);

@@ -64,7 +64,7 @@ export default async function InboxPage({ params }: { params: Promise<{ id: stri
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-[15px] font-semibold">
-            {all.length} files from {vendors.length} vendors · {extracted} read
+            {all.length} {all.length === 1 ? "file" : "files"} from {vendors.filter((v) => v.files.length).length} of {vendors.length} vendors · {extracted} read
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
             <Database className="h-3.5 w-3.5" />
