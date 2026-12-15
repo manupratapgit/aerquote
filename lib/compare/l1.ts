@@ -13,6 +13,8 @@ export interface CompareQuote {
   status: QuoteStatus;
   /** An open price_outlier exception: shown, but held out of L1 and totals until the buyer accepts or edits it. */
   held?: boolean;
+  /** stated lead time in days, if the vendor gave one */
+  lead_time_days?: number | null;
 }
 
 export interface CompareLine {

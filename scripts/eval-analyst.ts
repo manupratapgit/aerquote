@@ -1,5 +1,5 @@
 /**
- * The 10 demo questions as one conversation, checked on tool calls and parameters (not prose).
+ * The demo questions as one conversation, checked on tool calls and parameters (not prose).
  * First run calls the API (about $1); later runs replay from the answer cache at zero cost while the data is unchanged.
  * Usage: npm run eval:analyst [-- --upto 3] [-- --live]
  * Writes docs/ANALYST_REPORT.md.
@@ -51,6 +51,14 @@ export const QUESTIONS: { q: string; checks: Check[] }[] = [
     ],
   },
   { q: "Draft the award note for Vikram and export the comparison.", checks: [{ label: "export comparison_xlsx", ok: (t) => called(t, "export", (i) => i.kind === "comparison_xlsx") }] },
+  {
+    q: "What is the fastest delivery we can get among qualified vendors, paying at most 10% over L1 on any line?",
+    checks: [{ label: "run_scenario least_lead_time, premium cap 10, quality_gate_pass", ok: (t) => called(t, "run_scenario", (i) => i.strategy === "least_lead_time" && Number(co(i).price_premium_cap_pct) === 10 && el(i).quality_gate_pass === true) }],
+  },
+  {
+    q: "Consolidate the award to 2 vendors. What does it cost compared with the lowest price per line?",
+    checks: [{ label: "run_scenario consolidation, max_vendors 2", ok: (t) => called(t, "run_scenario", (i) => i.strategy === "consolidation" && Number(co(i).max_vendors) === 2) }],
+  },
 ];
 
 (async () => {

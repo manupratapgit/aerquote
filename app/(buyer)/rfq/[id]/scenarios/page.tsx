@@ -13,6 +13,15 @@ import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+/** Comparison figures; scenarios saved before lead times were tracked have none, and say so. */
+function stats(r: ScenarioResult) {
+  return {
+    vendors: r.vendors_used ?? r.by_vendor.length,
+    maxShare: r.max_share_pct ?? (r.by_vendor.length ? Math.max(...r.by_vendor.map((v) => v.share_pct)) : 0),
+    lead: r.avg_lead_time_days === undefined ? "re-run" : r.avg_lead_time_days == null ? "none stated" : `${r.avg_lead_time_days} days`,
+  };
+}
+
 const price = (n: number | null) => (n == null ? "n/a" : `INR ${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
 
 export default async function ScenariosPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ s?: string }> }) {
@@ -38,6 +47,31 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
       {!cur ? (
         <p className="text-sm text-muted">No scenarios yet. Run one above, or ask the Analyst.</p>
       ) : (
+        <>
+        <Card className="overflow-x-auto p-4">
+          <div className="mb-2 text-sm font-semibold">Compare saved scenarios</div>
+          <table className="w-full min-w-[760px] text-sm">
+            <thead className="text-left text-xs text-muted">
+              <tr><th className="py-1 font-medium">Scenario</th><th className="whitespace-nowrap pl-4 text-right font-medium">Total</th><th className="whitespace-nowrap pl-4 text-right font-medium">Savings vs last PO</th><th className="whitespace-nowrap pl-4 text-right font-medium">Coverage</th><th className="whitespace-nowrap pl-4 text-right font-medium">Vendors used</th><th className="whitespace-nowrap pl-4 text-right font-medium">Avg lead time</th><th className="whitespace-nowrap pl-4 text-right font-medium">Max share</th></tr>
+            </thead>
+            <tbody>
+              {scenarios.map((x) => {
+                const st = stats(x.result);
+                return (
+                  <tr key={x.id} className={cn("border-t border-line", x.id === cur.id && "bg-brand-soft/60")}>
+                    <td className="py-1.5"><Link href={`/rfq/${id}/scenarios?s=${x.id}`} className="font-medium text-brand hover:underline">{x.name}</Link></td>
+                    <td className="num whitespace-nowrap pl-4 text-right">{formatINRCompact(x.result.total)}</td>
+                    <td className={cn("num whitespace-nowrap pl-4 text-right", x.result.savings < 0 && "text-danger")}>{formatINRCompact(x.result.savings)}{x.result.savings_pct != null && <span className="text-muted"> ({x.result.savings_pct}%)</span>}</td>
+                    <td className="num whitespace-nowrap pl-4 text-right">{x.result.lines_covered}/{x.result.lines_total}</td>
+                    <td className="num whitespace-nowrap pl-4 text-right">{st.vendors}</td>
+                    <td className="num whitespace-nowrap pl-4 text-right">{st.lead}</td>
+                    <td className="num whitespace-nowrap pl-4 text-right">{st.maxShare}%</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Card>
         <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
           <Card className="h-fit p-2">
             <div className="px-2 py-1.5 text-xs font-semibold text-muted">Saved scenarios</div>
@@ -69,6 +103,15 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
                 <a href={`/api/export/scenario?rfq=${id}&id=${cur.id}`} className="inline-flex items-center gap-1.5 rounded-input border border-line px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">
                   <Download className="h-4 w-4" /> CSV
                 </a>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs">
+                <span><span className="text-muted">Average lead time:</span> {r!.avg_lead_time_days == null ? (r!.avg_lead_time_days === undefined ? "re-run to see" : "none stated") : `${r!.avg_lead_time_days} days`}</span>
+                {r!.worst_lead_time_days != null && <span><span className="text-muted">Worst:</span> {r!.worst_lead_time_days} days</span>}
+                {(r!.no_lead_time_lines?.length ?? 0) > 0 && <span><span className="text-muted">No lead time stated:</span> lines {r!.no_lead_time_lines.join(", ")}</span>}
+                {r!.vs_cost_saving && (
+                  <span><span className="text-muted">Versus Cost saving on the same lines:</span> {r!.vs_cost_saving.premium >= 0 ? "+" : ""}{formatINRCompact(r!.vs_cost_saving.premium)}{r!.vs_cost_saving.premium_pct != null && ` (${r!.vs_cost_saving.premium_pct}%)`}</span>
+                )}
+                {r!.subset && <span><span className="text-muted">Vendor set:</span> {r!.subset.vendors.join(", ") || "none"} ({r!.subset.evaluated.toLocaleString("en-IN")} of {r!.subset.possible.toLocaleString("en-IN")} sets tried{r!.subset.capped ? ", stopped at the limit" : ""})</span>}
               </div>
               {r!.constraint_moves.length > 0 && (
                 <div className="mt-3 rounded-input bg-page px-3 py-2 text-xs">
@@ -104,7 +147,7 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
               <Card className="overflow-x-auto p-4">
                 <div className="mb-2 text-sm font-semibold">Allocation</div>
                 <table className="w-full text-sm">
-                  <thead className="text-left text-xs text-muted"><tr><th className="py-1">Line</th><th>Vendor</th><th className="text-right">Unit price</th><th className="text-right">Annual value</th><th className="text-right">Last PO</th><th className="text-right">Saving</th></tr></thead>
+                  <thead className="text-left text-xs text-muted"><tr><th className="py-1">Line</th><th>Vendor</th><th className="text-right">Unit price</th><th className="text-right">Annual value</th><th className="text-right">Last PO</th><th className="text-right">Saving</th><th className="text-right">Lead time</th></tr></thead>
                   <tbody>
                     {r!.allocation.map((a) => (
                       <tr key={a.line_no} className="border-t border-line">
@@ -114,11 +157,12 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
                         <td className="num text-right">{formatINRCompact(a.annual_value)}</td>
                         <td className="num text-right">{price(a.last_po_price)}</td>
                         <td className={cn("num text-right", (a.saving_vs_last_po ?? 0) < 0 && "text-danger")}>{a.saving_vs_last_po == null ? "n/a" : formatINRCompact(a.saving_vs_last_po)}</td>
+                        <td className="num text-right text-muted">{a.lead_time_days == null ? "not stated" : `${a.lead_time_days} d`}</td>
                       </tr>
                     ))}
                     {r!.uncovered.map((u) => (
                       <tr key={u.line_no} className="border-t border-line text-muted">
-                        <td className="py-1.5">{u.line_no}. {u.code}</td><td colSpan={5} className="text-xs">Not awarded: {u.reason}</td>
+                        <td className="py-1.5">{u.line_no}. {u.code}</td><td colSpan={6} className="text-xs">Not awarded: {u.reason}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -138,6 +182,7 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
             </div>
           </div>
         </div>
+        </>
       )}
     </div>
   );

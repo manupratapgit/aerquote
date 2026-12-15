@@ -179,3 +179,12 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - Terms the RFQ did not record (delivery plan on RFQ-0142) read "As per the RFQ"; nothing is invented.
 - "Viewed" is set the first time the vendor downloads the letter from AerSell, not when the page loads.
 - Acknowledgement records the typed name once; a regret letter needs none.
+
+## Scenario strategies (item 7)
+- Five named strategies: Cost saving (l1_per_line), Fastest delivery (least_lead_time), Consolidation, Risk spread (split), Single vendor.
+- Fastest delivery: per line the shortest stated lead time, ties to the lower price. A line where no allowed quote states a lead time goes to the lowest price and is listed as "no lead time stated".
+- The premium of Fastest delivery and Consolidation is measured against the lowest price on the same lines they cover, so a scenario covering fewer lines is not shown as cheaper.
+- Consolidation tries every set of up to N eligible vendors (N from 1 to 5), at most 5,000 sets, and says when it stops there. The set covering the most lines wins, then the lowest total. A share cap uses the same moves as Risk spread; if no set can meet it, the cheapest set is shown, marked as not meeting the cap.
+- Average lead time is a simple mean over awarded lines with a stated lead time, not weighted by value; lines without one are listed apart.
+- Scenarios saved before lead times were tracked show "re-run" in the comparison strip rather than a guessed figure.
+- Analyst prompt bumped to analyst.v3; two eval checks added (fastest delivery within 10% of L1 among qualified vendors; consolidate to 2 vendors). The eval was not run: the prompt bump invalidates the answer cache, so a run spends tokens.

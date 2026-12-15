@@ -10,7 +10,7 @@ import type { NormalizeParams } from "@/lib/normalize/normalize";
 import { isTrusted } from "@/lib/normalize/normalize";
 import type { CompareQuote } from "@/lib/compare/l1";
 import { loadClarifyInputs } from "@/lib/clarify/draft";
-import { runScenario, allocationChanges, type ScenarioParams, type ScenarioResult, type ScenarioVendor } from "@/lib/scenarios/engine";
+import { runScenario, allocationChanges, STRATEGY_LABEL, type ScenarioParams, type ScenarioResult, type ScenarioVendor } from "@/lib/scenarios/engine";
 import { spendByGroup, spendByQuarter, fyQuarter, type PoRow } from "@/lib/scenarios/spend";
 import { LABEL, type ExceptionType } from "@/lib/exceptions/rules";
 
@@ -44,14 +44,20 @@ type ExRow = { id: string; vendor_id: string | null; rfx_line_id: string | null;
 
 const vendorList = { type: "array", items: { type: "string" }, description: "Vendor codes (V1..V5) or names" };
 const scenarioProps = {
-  strategy: { type: "string", enum: ["l1_per_line", "single_vendor", "split"], description: "l1_per_line: cheapest countable quote per line. single_vendor: whole award to one vendor (omit vendor to rank all). split: L1 then constraints." },
+  strategy: {
+    type: "string",
+    enum: ["l1_per_line", "least_lead_time", "consolidation", "split", "single_vendor"],
+    description: "l1_per_line: Cost saving, cheapest countable quote per line. least_lead_time: Fastest delivery, shortest stated lead time per line (ties to the lower price). consolidation: award to at most max_vendors vendors, cheapest set covering the most lines. split: Risk spread, L1 then share and vendor-count constraints. single_vendor: whole award to one vendor (omit vendor to rank all).",
+  },
   basis: { type: "string", enum: ["unit_ex_gst", "landed"] },
   eligible: { type: "object", properties: { quality_gate_pass: { type: "boolean" }, exclude_vendors: vendorList }, additionalProperties: false },
   constraints: {
     type: "object",
     properties: {
       max_share_per_vendor: { type: "number", description: "Percent of awarded value, e.g. 50" },
-      min_vendors: { type: "integer" },
+      min_vendors: { type: "integer", description: "split only" },
+      price_premium_cap_pct: { type: "number", description: "least_lead_time only: a faster quote may cost at most this % over the line's lowest price, e.g. 10" },
+      max_vendors: { type: "integer", description: "consolidation only: 1 to 5" },
       like_for_like_only: { type: "boolean", description: "Default true: alternate makes excluded" },
     },
     additionalProperties: false,
@@ -239,6 +245,7 @@ export async function compareQuotes(ctx: ToolCtx, s: RfxState): Promise<CompareQ
   return s.quotes.map((q) => ({
     vendor_id: q.vendor_id, rfx_line_id: q.rfx_line_id, is_alternate: q.is_alternate, unit_price_inr_ex_gst: q.unit_price_inr_ex_gst,
     landed_unit_price_inr: q.landed_unit_price_inr, status: q.status, held: !q.is_alternate && held.has(`${q.vendor_id}|${q.rfx_line_id}`),
+    lead_time_days: q.lead_time_days ?? null,
   }));
 }
 
@@ -273,6 +280,13 @@ function toParams(s: RfxState, input: Record<string, unknown>): ScenarioParams {
   const excl = (el.exclude_vendors ?? []).map((x) => resolveVendor(s, x)?.id).filter(Boolean) as string[];
   const vendor = input.vendor ? resolveVendor(s, String(input.vendor)) : undefined;
   if (input.vendor && !vendor) throw new Error(`Unknown vendor "${input.vendor}"`);
+  if (!["l1_per_line", "least_lead_time", "consolidation", "split", "single_vendor"].includes(String(input.strategy))) throw new Error(`Unknown strategy "${input.strategy}"`);
+  if (input.strategy === "consolidation") {
+    const k = Number(cons?.max_vendors ?? 2);
+    if (!Number.isInteger(k) || k < 1 || k > 5) throw new Error("max_vendors must be a whole number from 1 to 5");
+  }
+  for (const [k, v] of Object.entries({ max_share_per_vendor: cons?.max_share_per_vendor, price_premium_cap_pct: cons?.price_premium_cap_pct }))
+    if (v != null && (!Number.isFinite(Number(v)) || Number(v) < 0 || Number(v) > 100)) throw new Error(`${k} must be a percent from 0 to 100`);
   return {
     strategy: input.strategy as ScenarioParams["strategy"],
     basis: (input.basis as ScenarioParams["basis"]) ?? "unit_ex_gst",
@@ -298,6 +312,13 @@ function scenarioForModel(id: string, r: ScenarioResult, refs: Record<string, st
     single_source_lines: r.single_source_lines,
     constraint_moves: r.constraint_moves,
     feasible: r.feasible,
+    vendors_used: r.vendors_used,
+    max_share_pct: r.max_share_pct,
+    avg_lead_time_days: r.avg_lead_time_days,
+    worst_lead_time_days: r.worst_lead_time_days,
+    lines_without_lead_time: r.no_lead_time_lines,
+    versus_cost_saving: r.vs_cost_saving ? { lowest_price_same_lines: inr(r.vs_cost_saving.l1_same_lines), premium: inr(r.vs_cost_saving.premium), premium_pct: r.vs_cost_saving.premium_pct } : undefined,
+    vendor_set: r.subset,
     options: r.options?.map((o) => ({ ...o, total: inr(o.total), baseline_same_lines: inr(o.baseline_same_lines), savings: inr(o.savings) })),
     allocation: r.allocation.map((a) => `${a.line_no} ${a.code}: ${a.vendor}${a.is_alternate ? " (alt)" : ""} @ ${a.unit_price}`),
   };
@@ -392,7 +413,11 @@ const EXEC: Record<string, Exec> = {
       const pr = runScenario(scenarioLines(s), scenarioVendors(s), await compareQuotes(ctx, s), prev.params);
       vsEarlier = { compared_with: prev.name, total_change: inr(r.total - pr.total), savings_change: inr(r.savings - pr.savings), lines_changing_vendor: allocationChanges(pr, r) };
     }
-    const name = String(input.name ?? `${params.strategy.replace(/_/g, " ")}${params.eligible?.quality_gate_pass ? ", qualified only" : ""}${params.constraints?.max_share_per_vendor ? `, max ${params.constraints.max_share_per_vendor}% per vendor` : ""}, ${params.basis === "landed" ? "landed" : "ex-GST"}`);
+    const pc = params.constraints ?? {};
+    const name = String(
+      input.name ??
+        `${STRATEGY_LABEL[params.strategy]}${params.strategy === "consolidation" ? `, max ${pc.max_vendors ?? 2} vendors` : ""}${params.strategy === "least_lead_time" && pc.price_premium_cap_pct != null ? `, at most ${pc.price_premium_cap_pct}% over L1` : ""}${params.eligible?.quality_gate_pass ? ", qualified only" : ""}${pc.max_share_per_vendor ? `, max ${pc.max_share_per_vendor}% per vendor` : ""}, ${params.basis === "landed" ? "landed" : "ex-GST"}`,
+    );
     const up = await ctx.db.from("scenarios").upsert({ id, rfx_id: ctx.rfxId, name, params, result: r, created_by: "analyst" });
     if (up.error) throw new Error(up.error.message);
     const refs: Record<string, string> = {
