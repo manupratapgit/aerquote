@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Plus, SendHorizontal, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Loader2, MessageSquare, Plus, SendHorizontal, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { AnswerView } from "./answer";
 import type { AnalystAnswer } from "@/lib/analyst/run";
+import type { ChatSummary } from "@/lib/server/analyst";
+import { formatDayIST } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Starter questions: each works on its own, with no earlier answer to build on. */
@@ -18,8 +21,9 @@ export const DEMO_QUESTIONS = [
 
 type Pair = { question: string; answer: AnalystAnswer | null; error?: string };
 
-export function AnalystChat({ rfqCode, conversationId: initialId, initial }: { rfqCode: string | null; conversationId: string; initial: Pair[] }) {
-  const [conversationId, setConversationId] = useState(initialId);
+export function AnalystChat({ rfqCode, conversationId: initialId, initial, chats }: { rfqCode: string | null; conversationId: string; initial: Pair[]; chats: ChatSummary[] }) {
+  const router = useRouter();
+  const conversationId = initialId;
   const [pairs, setPairs] = useState<Pair[]>(initial);
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<string | null>(null);
@@ -64,18 +68,38 @@ export function AnalystChat({ rfqCode, conversationId: initialId, initial }: { r
       setLast({ error: e instanceof Error ? e.message : "Network error" });
     } finally {
       setStatus(null);
+      router.replace(`/analyst?c=${conversationId}${rfqCode ? `&rfq=${encodeURIComponent(rfqCode)}` : ""}`, { scroll: false });
     }
   }
 
   const empty = pairs.length === 0;
   return (
-    <div className="assistant-wash -mx-6 -my-6 flex min-h-[calc(100vh-64px)] flex-col items-center px-6 pb-6 pt-8">
+    <div className="-mx-6 -my-6 flex min-h-[calc(100vh-64px)]">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-white lg:flex">
+        <div className="p-3">
+          <Link href={rfqCode ? `/analyst?rfq=${encodeURIComponent(rfqCode)}` : "/analyst"} className={cn("flex w-full items-center justify-center gap-1.5 rounded-input border border-line px-3 py-2 text-sm font-medium text-brand hover:bg-brand-soft", busy && "pointer-events-none opacity-50")}>
+            <Plus className="h-4 w-4" /> New chat
+          </Link>
+        </div>
+        <div className="px-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Previous chats</div>
+        <nav className="flex-1 overflow-y-auto px-2 pb-3">
+          {chats.length === 0 && <p className="px-2 py-2 text-xs text-muted">No earlier chats yet.</p>}
+          {chats.map((c) => (
+            <Link key={c.id} href={`/analyst?c=${c.id}`} title={c.title}
+              className={cn("block rounded-input px-2 py-2 hover:bg-page", c.id === conversationId && "bg-brand-soft text-brand", busy && "pointer-events-none")}>
+              <div className="flex items-start gap-1.5 text-sm"><MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" /><span className="line-clamp-2">{c.title}</span></div>
+              <div className="mt-0.5 pl-5 text-[11px] text-muted">{formatDayIST(c.at)}{c.questions > 1 ? ` · ${c.questions} questions` : ""}{c.focus ? ` · ${c.focus}` : ""}</div>
+            </Link>
+          ))}
+        </nav>
+      </aside>
+    <div className="assistant-wash flex min-w-0 flex-1 flex-col items-center px-6 pb-6 pt-8">
       <div className="flex w-full max-w-3xl items-center justify-between">
         <div className="text-xs text-muted">All RFQs, items and vendors{rfqCode ? ` · opened from ${rfqCode}` : ""}</div>
         {!empty && (
-          <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setConversationId(crypto.randomUUID()); setPairs([]); }}>
+          <Link href={rfqCode ? `/analyst?rfq=${encodeURIComponent(rfqCode)}` : "/analyst"} className={cn("inline-flex items-center gap-1 rounded-input px-2 py-1 text-xs font-medium text-brand hover:bg-brand-soft lg:hidden", busy && "pointer-events-none opacity-50")}>
             <Plus className="h-3.5 w-3.5" /> New chat
-          </Button>
+          </Link>
         )}
       </div>
 
@@ -148,6 +172,7 @@ export function AnalystChat({ rfqCode, conversationId: initialId, initial }: { r
         </div>
         <p className="mt-2 text-center text-xs text-muted">Numbers come from tools over your stored quotes; the model only explains them.</p>
       </form>
+    </div>
     </div>
   );
 }
