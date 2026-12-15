@@ -45,7 +45,7 @@ describe("AerSell request for open gate questions", () => {
       vendor: { id: "V", short_code: "V1", name: "Vendor" },
       rfx: { code: "RFQ-1", title: "T", buyer_org: "B", due_date: null, status: "sent" },
       lines: [], own: [], awardRows: null,
-      coverage: { termTypes: [], lineIds: [], answeredQuestions: false, latest: null } as never,
+      coverage: { termTypes: [], lineIds: [], answeredQuestions: [] as number[], latest: null } as never,
       exceptions: [{ id: "e1", vendor_id: "V", rfx_line_id: null, type: "questionnaire_unanswered", status: "open", created_at: "2026-12-15T00:00:00Z", message: "Gate questions not answered: Q7. A blanket answer does not cover Q3. No document or reference given for Q4, Q5.", resolution: null }],
     });
     const text = view.groups.flatMap((g) => g.items.map((i) => i.text)).join(" ");

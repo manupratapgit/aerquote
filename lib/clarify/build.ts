@@ -132,6 +132,7 @@ export function buildQuestions(
         return ql;
       });
     let ask = a.ask;
+    if (type === "conditional_discount") ask = discountAsk(list.every((e) => hasThreshold(e.message)));
     if (type === "questionnaire_unanswered") {
       const qs = [...new Set(list.flatMap((e) => e.message.match(/Q\d+/g) ?? []))];
       if (qs.length) ask = `Please answer these questions from the RFQ questionnaire: ${qs.join(", ")}.`;
@@ -235,4 +236,12 @@ export function findLeaks(text: string, c: LeakContext): Leak[] {
   }
   const seen = new Set<string>();
   return leaks.filter((l) => (seen.has(l.kind + l.text) ? false : (seen.add(l.kind + l.text), true)));
+}
+
+/** A discount with a stated minimum order raises the per-PO or per-contract question; one without asks for net prices. */
+export const hasThreshold = (message: string) => /threshold/i.test(message);
+export function discountAsk(withThreshold: boolean): string {
+  return withThreshold
+    ? ASK.conditional_discount!.ask
+    : "Your quote offers a discount on each order. Please confirm whether your unit prices already include it, or send your net prices after the discount.";
 }

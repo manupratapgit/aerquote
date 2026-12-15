@@ -6,6 +6,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClarifyLine, OwnQuote } from "@/lib/clarify/build";
+import { hasThreshold } from "@/lib/clarify/build";
 import { isInvited } from "@/lib/server/invited";
 import { buildSellerView, questionnaireKeys, type AwardRow, type SellerException, type SellerView } from "./view";
 import { formProgress, formState, sellerQuestions, type SellQuestion, type StoredAnswer, type StoredQuestion } from "./questionnaire";
@@ -61,6 +62,9 @@ export async function loadSellerPage(db: SupabaseClient, token: string, rfqCode:
   // questionnaire numbers per reason ("Q3, Q5") are the only part of an exception message the vendor sees; those messages carry nothing else
   const qMsgs = (await db.from("exceptions").select("id, message").eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).eq("type", "questionnaire_unanswered")).data ?? [];
   const qMsg = new Map(qMsgs.map((m) => [m.id, questionnaireKeys(m.message as string)]));
+  // for a discount only whether a minimum order was stated, never the message
+  const dMsgs = (await db.from("exceptions").select("id, message").eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).eq("type", "conditional_discount")).data ?? [];
+  for (const m of dMsgs) qMsg.set(m.id, hasThreshold(m.message as string) ? "threshold" : "");
 
   type L = { id: string; line_no: number; uom_requested: string; annual_qty: number; items: { buyer_item_code: string; description: string; manufacturer: string | null; mpn: string | null } };
   const rows = (linesR.data ?? []) as unknown as L[];
@@ -81,16 +85,16 @@ export async function loadSellerPage(db: SupabaseClient, token: string, rfqCode:
   const replyIds = replies.map((f) => f.id);
   let termTypes: string[] = [];
   let replyLines: string[] = [];
-  let answered = false;
+  let answered: number[] = [];
   if (replyIds.length) {
     const [t, it, ans] = await Promise.all([
       db.from("vendor_terms").select("term_type").in("vendor_file_id", replyIds),
       db.from("extracted_items").select("line_mappings(rfx_line_id, status)").in("vendor_file_id", replyIds),
-      db.from("questionnaire_answers").select("id", { count: "exact", head: true }).eq("vendor_id", vendor.id).in("source->>vendor_file_id", replyIds),
+      db.from("questionnaire_answers").select("questionnaire_questions(q_no)").eq("vendor_id", vendor.id).neq("status", "unanswered").in("source->>vendor_file_id", replyIds),
     ]);
     termTypes = [...new Set((t.data ?? []).map((x) => x.term_type as string))];
     replyLines = [...new Set(((it.data ?? []) as { line_mappings: { rfx_line_id: string; status: string }[] }[]).flatMap((x) => x.line_mappings.filter((m) => m.status !== "rejected").map((m) => m.rfx_line_id)))];
-    answered = (ans.count ?? 0) > 0;
+    answered = ((ans.data ?? []) as unknown as { questionnaire_questions: { q_no: number } }[]).map((a) => a.questionnaire_questions.q_no);
   }
   const at = replies.map((f) => f.received_at as string).sort().at(-1) ?? null;
 

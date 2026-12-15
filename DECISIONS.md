@@ -202,3 +202,5 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - Search, scoring and paging run on the server; the browser gets one page of 20 and the vendors already selected.
 - The suggestion and the final selection (with which picks came from suggestions) are written to the audit log on Send.
 - db:reset now also sets awarded RFQs back to in progress, since it clears the awards.
+- AerSell shows a questionnaire question as "Answered, buyer reviewing" only when the vendor's reply answered every question it names, not when any answer arrived.
+- A discount with no minimum order is still not applied to prices; the vendor is asked whether unit prices already include it or for net prices, instead of the per-PO or per-contract threshold question.

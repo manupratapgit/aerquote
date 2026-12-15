@@ -163,7 +163,7 @@ export function buildExceptions(input: BuildInput): ExceptionDraft[] {
       const thr = d.minOrderValueInr;
       const note = thr != null
         ? ` The annual value of this vendor's priced lines is INR ${fmt(r2(annual))}${annual >= thr ? ", above" : ", below"} the INR ${fmt(thr)} threshold, but "order value" may mean per PO. Not applied to unit prices.`
-        : " Not applied to unit prices.";
+        : " No minimum order stated. Not applied to unit prices until the vendor confirms net prices.";
       add(v.id, null, "conditional_discount", `${d.pct}% discount with a condition: ${said(d.text)}.${note}`);
     }
     const leads = f ? distinctLeadTimes(f) : [];

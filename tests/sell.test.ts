@@ -38,7 +38,7 @@ const AWARD = [
   { vendor: "V2", lines: 7, value: 9100000 },
   { vendor: "V3", lines: 3, value: 650000 },
 ];
-const COVERAGE = { termTypes: [] as string[], lineIds: [] as string[], answeredQuestions: false, at: null as string | null };
+const COVERAGE = { termTypes: [] as string[], lineIds: [] as string[], answeredQuestions: [] as number[], at: null as string | null };
 
 const view = (o: Partial<Parameters<typeof buildSellerView>[0]> = {}) =>
   buildSellerView({ vendor: ME, rfx: RFX, lines: LINES, exceptions: EXCEPTIONS, own: OWN, coverage: COVERAGE, awardRows: null, ...o });
@@ -72,8 +72,22 @@ describe("AerSell seller view", () => {
     expect(items.find((i) => i.id === "e4")!.text).toContain("you offered NBC");
   });
 
+  it("a questionnaire question counts as answered only when every question it names was answered", () => {
+    const q = [ex({ id: "q", type: "questionnaire_unanswered", message: "Q1, Q4" })];
+    const state = (answered: number[]) => view({ exceptions: q, coverage: { ...COVERAGE, answeredQuestions: answered, at: "2026-12-16T00:00:00Z" } }).groups[0].items[0].state;
+    expect(state([8, 12])).toBe("open"); // other questions answered: still open
+    expect(state([1])).toBe("open");
+    expect(state([1, 4, 8])).toBe("answered");
+  });
+
+  it("asks about a minimum order only when the discount states one", () => {
+    const d = (message: string) => view({ exceptions: [ex({ id: "d", type: "conditional_discount", message })] }).groups[0].items[0].text;
+    expect(d("threshold")).toContain("per purchase order or to the annual contract value");
+    expect(d("")).toBe("Your quote offers a discount on each order. Please confirm whether your unit prices already include it, or send your net prices after the discount.");
+  });
+
   it("marks questions resolved by the vendor's reply, and answered ones the buyer is still reviewing", () => {
-    const v = view({ coverage: { termTypes: ["lead_time"], lineIds: ["l19"], answeredQuestions: false, at: "2026-12-16T00:00:00Z" } });
+    const v = view({ coverage: { termTypes: ["lead_time"], lineIds: ["l19"], answeredQuestions: [] as number[], at: "2026-12-16T00:00:00Z" } });
     const state = Object.fromEntries(v.groups.flatMap((g) => g.items).map((i) => [i.id, i.state]));
     expect(state).toEqual({ e1: "answered", e2: "open", e3: "answered", e4: "resolved" });
     expect(v.counts).toEqual({ open: 1, answered: 2, resolved: 1 });

@@ -7,7 +7,7 @@
  * any field, and the questions use the same fixed wording as the clarification emails.
  */
 import { GENERIC_UNIT } from "@/lib/normalize/normalize";
-import { ASK, ORDER, SHOW_OWN_PRICE, ownQuoteText, type ClarifyLine, type OwnQuote } from "@/lib/clarify/build";
+import { ASK, ORDER, SHOW_OWN_PRICE, ownQuoteText, type ClarifyLine, type OwnQuote, discountAsk } from "@/lib/clarify/build";
 
 export interface SellerException {
   id: string;
@@ -26,7 +26,8 @@ export interface ReplyCoverage {
   termTypes: string[];
   /** RFx lines this vendor's replies gave a value for */
   lineIds: string[];
-  answeredQuestions: boolean;
+  /** question numbers the vendor answered in replies after the RFQ was sent */
+  answeredQuestions: number[];
   /** newest reply received */
   at: string | null;
 }
@@ -133,7 +134,12 @@ export function buildSellerView(input: {
     if (!coverage.at || coverage.at < e.created_at) return "open";
     if (e.rfx_line_id) return replyLines.has(e.rfx_line_id) ? "answered" : "open";
     const by = ANSWERED_BY[e.type];
-    return by && ((by.terms ?? []).some((t) => terms.has(t)) || (by.answers && coverage.answeredQuestions)) ? "answered" : "open";
+    if (e.type === "questionnaire_unanswered") {
+      // answered only when every question it names was answered, not when any answer arrived
+      const asked = (e.message.match(/Q\d+/g) ?? []).map((q) => Number(q.slice(1)));
+      return asked.length && asked.every((n) => coverage.answeredQuestions.includes(n)) ? "answered" : "open";
+    }
+    return by && ((by.terms ?? []).some((t) => terms.has(t)) || (by.answers && coverage.answeredQuestions.length > 0)) ? "answered" : "open";
   };
 
   const groups: SellerQuestionGroup[] = [];
@@ -158,6 +164,7 @@ export function buildSellerView(input: {
           if (asks.length) text = asks.join(" ");
           else if (any.length) text = `Please answer these questions from the RFQ questionnaire: ${any.join(", ")}.`;
         }
+        if (type === "conditional_discount") text = discountAsk(e.message === "threshold");
         if (type === "conflicting_values") text = "Your documents state different values for lead time or questionnaire answers. Please confirm which values are binding.";
         return { id: e.id, line_no: null, text, state: stateOf(e) };
       }
