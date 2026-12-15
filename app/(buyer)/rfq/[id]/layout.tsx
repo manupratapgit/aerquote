@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { invitedVendorIds, onlyInvited } from "@/lib/server/invited";
 import { notFound } from "next/navigation";
-import { Award, ArrowLeft, ChevronLeft, ChevronRight, GitBranch, MessageSquare, TriangleAlert } from "lucide-react";
+import { Award, ArrowLeft, ChevronLeft, ChevronRight, MessageSquare, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { RecordTabs } from "@/components/rfq/record-tabs";
@@ -66,11 +66,6 @@ export default async function RfqLayout({
             </Link>
           )}
           <MoreActions rfqCode={id} awarded={rfx?.status === "awarded"} />
-          <Link href={`/rfq/${id}#timeline`}>
-            <Button variant="outline">
-              <GitBranch className="h-4 w-4" /> Workflow
-            </Button>
-          </Link>
           <Link href={`/analyst?rfq=${id}`}>
             <Button variant="outline">
               <MessageSquare className="h-4 w-4" /> Chat

@@ -7,9 +7,12 @@ export interface ChatPair {
   answer: AnalystAnswer | null;
 }
 
-/** One conversation, oldest first, as question/answer pairs. */
-export async function loadConversation(rfxId: string, conversationId: string): Promise<ChatPair[]> {
-  const r = await db().from("chat_messages").select("role, content, created_at").eq("rfx_id", rfxId).eq("content->>conversation_id", conversationId).order("created_at").order("role", { ascending: false });
+/**
+ * One conversation, oldest first, as question/answer pairs. Conversations span all of AerQuote, so they are stored
+ * without an RFQ (rfx_id null); the RFQ the chat was opened from is kept in the message as `focus`.
+ */
+export async function loadConversation(conversationId: string): Promise<ChatPair[]> {
+  const r = await db().from("chat_messages").select("role, content, created_at").is("rfx_id", null).eq("content->>conversation_id", conversationId).order("created_at").order("role", { ascending: false });
   const out: ChatPair[] = [];
   for (const m of r.data ?? []) {
     const c = m.content as { text: string } & AnalystAnswer;
@@ -19,8 +22,8 @@ export async function loadConversation(rfxId: string, conversationId: string): P
   return out;
 }
 
-/** The latest conversation for an RFx, if any. */
-export async function latestConversationId(rfxId: string): Promise<string | null> {
-  const r = await db().from("chat_messages").select("content").eq("rfx_id", rfxId).order("created_at", { ascending: false }).limit(1);
+/** The latest conversation, if any. */
+export async function latestConversationId(): Promise<string | null> {
+  const r = await db().from("chat_messages").select("content").is("rfx_id", null).order("created_at", { ascending: false }).limit(1);
   return ((r.data?.[0]?.content as { conversation_id?: string } | undefined)?.conversation_id) ?? null;
 }

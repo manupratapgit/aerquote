@@ -5,13 +5,12 @@
  * the prompt version, model, conversation so far and a hash of the data. A cached answer re-runs its recorded tool
  * calls, so tables, charts and saved scenarios are rebuilt from the database, not replayed from storage.
  */
-import { invitedFrom, onlyInvited } from "@/lib/rfx/invited";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { callChat, modelFor } from "@/lib/llm/client";
 import { getCached, putCached, sha256, demoMode } from "@/lib/llm/cache";
 import * as P from "@/lib/llm/prompts/analyst.v3";
-import { TOOL_DEFS, executeTool, dataVersion, type Artifact, type ToolCtx, type ToolTrace } from "./tools";
+import { TOOL_DEFS, allRfqs, executeTool, dataVersion, switchRfq, type Artifact, type ToolCtx, type ToolTrace } from "./tools";
 import { fyQuarter } from "@/lib/scenarios/spend";
 
 export const MAX_ROUNDS = 8;
@@ -41,40 +40,47 @@ export function toolsNote(trace: ToolTrace[]) {
     .join("; ");
 }
 
-async function context(db: SupabaseClient, rfxId: string, rfqCode: string) {
-  const [rfx, vendors, lines] = await Promise.all([
-    db.from("rfx").select("title, terms").eq("id", rfxId).single(),
-    db.from("vendors").select("id, short_code, name, city, is_incumbent").order("short_code"),
-    db.from("rfx_lines").select("items(category)").eq("rfx_id", rfxId),
-  ]);
+async function context(db: SupabaseClient, focus: string | null) {
+  const [rfqs, vendors] = await Promise.all([allRfqs(db), db.from("vendors").select("short_code, name, city, is_incumbent").order("short_code")]);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   return P.contextBlock({
-    rfqCode,
-    title: rfx.data?.title ?? "",
+    focus,
+    rfqs: rfqs.map((r) => `${r.code} ${r.title} (${r.status.replace(/_/g, " ")})`),
     buyer: "Ananya Rao, Category Buyer",
     approver: "Vikram Shetty, VP Procurement",
-    vendors: onlyInvited(vendors.data ?? [], invitedFrom(rfx.data?.terms)).map((v) => `${v.short_code} ${v.name} (${v.city}${v.is_incumbent ? ", incumbent" : ""})`),
-    categories: [...new Set((lines.data ?? []).map((l) => (l.items as unknown as { category: string }).category))],
-    lines: lines.data?.length ?? 0,
+    vendors: (vendors.data ?? []).map((v) => `${v.short_code} ${v.name} (${v.city}${v.is_incumbent ? ", incumbent" : ""})`),
     today,
     quarter: fyQuarter(today),
     fx: `Current FX assumption ${process.env.FX_USD_INR ?? "84.5"} INR/USD as of ${process.env.FX_RATE_DATE ?? ""}.`,
   });
 }
 
+/** Data version across every RFQ: a cached answer is reused only while no RFQ's data has changed. */
+async function allVersion(ctx: ToolCtx, focus: string | null) {
+  const parts: string[] = [];
+  for (const r of await allRfqs(ctx.db)) {
+    await switchRfq(ctx, r.code);
+    parts.push(`${r.code}:${await dataVersion(ctx)}`);
+  }
+  if (focus) await switchRfq(ctx, focus);
+  return sha256(parts.join("|")).slice(0, 16);
+}
+
 export async function runAnalyst(a: {
   db: SupabaseClient;
-  rfxId: string;
-  rfqCode: string;
+  /** the RFQ the buyer opened chat from, if any: the default for RFQ tools */
+  focus?: string | null;
   question: string;
   history: Turn[];
   live?: boolean;
   onEvent?: (e: { type: "status"; text: string }) => void;
 }): Promise<AnalystAnswer> {
-  const ctx: ToolCtx = { db: a.db, rfxId: a.rfxId, rfqCode: a.rfqCode, states: new Map(), refs: new Map(), artifacts: [], n: 0 };
+  const focus = a.focus ?? null;
+  const ctx: ToolCtx = { db: a.db, rfxId: "", rfqCode: "", focus, states: new Map(), refs: new Map(), artifacts: [], n: 0 };
+  if (focus) ctx.focus = (await switchRfq(ctx, focus)).code;
   const model = modelFor("chat");
-  const version = await dataVersion(ctx);
-  const key = sha256(JSON.stringify({ v: P.PROMPT_VERSION, model, version, history: a.history.map((h) => [h.question, h.answer]), q: a.question.trim() }));
+  const version = await allVersion(ctx, ctx.focus ?? null);
+  const key = sha256(JSON.stringify({ v: P.PROMPT_VERSION, model, version, focus: ctx.focus ?? null, history: a.history.map((h) => [h.question, h.answer]), q: a.question.trim() }));
 
   if (!a.live && demoMode() === "cache_first") {
     const hit = (await getCached(a.db, key, P.PROMPT_VERSION, model)) as { text: string; trace: ToolTrace[] } | null;
@@ -86,7 +92,7 @@ export async function runAnalyst(a: {
     }
   }
 
-  const system = [P.SYSTEM, await context(a.db, a.rfxId, a.rfqCode)];
+  const system = [P.SYSTEM, await context(a.db, ctx.focus ?? null)];
   const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [];
   for (const h of a.history) {
     messages.push({ role: "user", content: h.question });

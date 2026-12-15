@@ -6,13 +6,13 @@ import { latestConversationId, loadConversation } from "@/lib/server/analyst";
 
 export const dynamic = "force-dynamic";
 
+/** One Analyst across all of AerQuote. Opened from an RFQ (?rfq=), that RFQ is the default for questions naming none. */
 export default async function AnalystPage({ searchParams }: { searchParams: Promise<{ rfq?: string; new?: string }> }) {
   const sp = await searchParams;
-  const code = sp.rfq ?? "RFQ-MRO-26-0142";
-  const rfx = await getRfxByCode(code);
-  if (!rfx) notFound();
-  const latest = sp.new ? null : await latestConversationId(rfx.id);
+  const focus = sp.rfq ? await getRfxByCode(sp.rfq) : null;
+  if (sp.rfq && !focus) notFound();
+  const latest = sp.new ? null : await latestConversationId();
   const conversationId = latest ?? randomUUID();
-  const initial = latest ? await loadConversation(rfx.id, latest) : [];
-  return <AnalystChat rfqCode={code} conversationId={conversationId} initial={initial} />;
+  const initial = latest ? await loadConversation(latest) : [];
+  return <AnalystChat rfqCode={focus?.code ?? null} conversationId={conversationId} initial={initial} />;
 }

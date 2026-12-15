@@ -72,7 +72,7 @@ export const QUESTIONS: { q: string; checks: Check[] }[] = [
   let pass = 0, total = 0, tokens = 0, cached = 0;
   for (const [i, item] of QUESTIONS.slice(0, upto).entries()) {
     const t0 = Date.now();
-    const r = await runAnalyst({ db, rfxId: rfx.id, rfqCode: rfx.code, question: item.q, history, live });
+    const r = await runAnalyst({ db, focus: rfx.code, question: item.q, history, live });
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
     tokens += r.usage.input + r.usage.output + r.usage.cacheWrite;
     if (r.cached) cached++;

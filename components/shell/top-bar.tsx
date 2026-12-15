@@ -10,7 +10,6 @@ export async function TopBar() {
   const used = await tokensUsedToday(db()).catch(() => 0);
   const over = used >= limit;
   const rfxRows = (await db().from("rfx").select("id, code").order("created_at")).data ?? [];
-  const rfxs = rfxRows.map((r) => r.code as string);
   // bell: open red exceptions across RFQs; it opens the RFQ with the most
   const reds = (await db().from("exceptions").select("rfx_id").eq("severity", "red").in("status", ["open", "sent_to_vendor"])).data ?? [];
   const perRfx = new Map<string, number>();
@@ -24,7 +23,7 @@ export async function TopBar() {
         Aer<span className="text-brand">Quote</span>
       </Link>
       <nav className="flex items-center gap-1 text-sm">
-        <ModulesMenu links={[["/", "Dashboard"], ...rfxs.map((c) => [`/rfq/${c}`, c] as [string, string]), ["/rfq/new", "RFx Studio"], ["/items", "Item master"]]} />
+        <ModulesMenu links={[["/", "Dashboard"], ["/rfq/new", "RFx Studio"], ["/items", "Item master"]]} />
         <Link href="/analyst" className="flex items-center gap-1.5 rounded-input px-3 py-2 text-ink hover:bg-page">
           <Sparkles className="h-4 w-4 text-brand" /> Analyst
         </Link>

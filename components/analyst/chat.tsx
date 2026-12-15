@@ -23,7 +23,7 @@ export const DEMO_QUESTIONS = [
 
 type Pair = { question: string; answer: AnalystAnswer | null; error?: string };
 
-export function AnalystChat({ rfqCode, conversationId: initialId, initial }: { rfqCode: string; conversationId: string; initial: Pair[] }) {
+export function AnalystChat({ rfqCode, conversationId: initialId, initial }: { rfqCode: string | null; conversationId: string; initial: Pair[] }) {
   const [conversationId, setConversationId] = useState(initialId);
   const [pairs, setPairs] = useState<Pair[]>(initial);
   const [input, setInput] = useState("");
@@ -76,7 +76,7 @@ export function AnalystChat({ rfqCode, conversationId: initialId, initial }: { r
   return (
     <div className="assistant-wash -mx-6 -my-6 flex min-h-[calc(100vh-64px)] flex-col items-center px-6 pb-6 pt-8">
       <div className="flex w-full max-w-3xl items-center justify-between">
-        <div className="text-xs text-muted">RFx {rfqCode}</div>
+        <div className="text-xs text-muted">All RFQs, items and vendors{rfqCode ? ` · opened from ${rfqCode}` : ""}</div>
         {!empty && (
           <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setConversationId(crypto.randomUUID()); setPairs([]); }}>
             <Plus className="h-3.5 w-3.5" /> New chat
@@ -90,7 +90,7 @@ export function AnalystChat({ rfqCode, conversationId: initialId, initial }: { r
             <Sparkles className="h-6 w-6" />
           </div>
           <h1 className="mt-4 text-3xl font-semibold">Hello Ananya, how can I help today?</h1>
-          <p className="mt-2 text-sm text-muted">Analyst answers from your RFQ data only, and shows how every number was calculated.</p>
+          <p className="mt-2 text-sm text-muted">Analyst answers across every RFQ, the item master, vendors and purchase history, and shows how every number was calculated.</p>
           <div className="mt-8 grid w-full max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
             {DEMO_QUESTIONS.map((p, i) => (
               <Card key={i} onClick={() => ask(p.text)} className="cursor-pointer p-4 transition-colors hover:border-brand">
@@ -146,7 +146,7 @@ export function AnalystChat({ rfqCode, conversationId: initialId, initial }: { r
         }}
       >
         <div className="flex items-center gap-3 rounded-card border border-line bg-white px-4 py-3 shadow-sm">
-          <input value={input} onChange={(e) => setInput(e.target.value)} disabled={busy} placeholder="Ask about quotes, scenarios, risks..." className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
+          <input value={input} onChange={(e) => setInput(e.target.value)} disabled={busy} placeholder="Ask about any RFQ, item or vendor..." className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
           <button type="submit" disabled={busy || !input.trim()} className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white disabled:opacity-50" aria-label="Send">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizontal className="h-4 w-4" />}
           </button>

@@ -4,6 +4,7 @@
  * Results return to the model compactly; full rows stay in a per-request registry (data_ref) for tables and charts.
  */
 import { createHash } from "node:crypto";
+import { invitedFrom } from "@/lib/rfx/invited";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeRfx, type RfxState } from "@/lib/pipeline/recompute";
 import type { NormalizeParams } from "@/lib/normalize/normalize";
@@ -29,6 +30,7 @@ export interface ToolTrace {
 
 export interface ToolCtx {
   db: SupabaseClient;
+  /** the RFQ the current tool call works on; executeTool switches it per call (see switchRfq) */
   rfxId: string;
   rfqCode: string;
   states: Map<string, RfxState>;
@@ -36,6 +38,35 @@ export interface ToolCtx {
   artifacts: Artifact[];
   n: number;
   exceptions?: ExRow[];
+  /** the RFQ the buyer opened chat from: the default when a tool call names none */
+  focus?: string | null;
+  /** per-RFQ caches, so switching between RFQs in one answer does not recompute */
+  slots?: Map<string, { rfxId: string; states: Map<string, RfxState>; exceptions?: ExRow[] }>;
+}
+
+export type RfqRow = { id: string; code: string; title: string; status: string };
+
+/** Every RFQ, newest first. */
+export async function allRfqs(db: SupabaseClient): Promise<RfqRow[]> {
+  const r = await db.from("rfx").select("id, code, title, status").order("created_at", { ascending: false });
+  if (r.error) throw new Error(r.error.message);
+  return (r.data ?? []) as RfqRow[];
+}
+
+/** Point the context at one RFQ (by code, any case, or its last digits); its caches come with it. */
+export async function switchRfq(ctx: ToolCtx, code: string) {
+  const rfqs = await allRfqs(ctx.db);
+  const t = code.trim().toUpperCase();
+  const hit = rfqs.find((r) => r.code.toUpperCase() === t) ?? rfqs.find((r) => t.length >= 3 && r.code.toUpperCase().endsWith(t.replace(/^RFQ-?/, "")));
+  if (!hit) throw new Error(`Unknown RFQ "${code}". RFQs: ${rfqs.map((r) => `${r.code} (${r.title})`).join(", ")}`);
+  ctx.slots ??= new Map();
+  if (ctx.rfqCode) ctx.slots.set(ctx.rfqCode, { rfxId: ctx.rfxId, states: ctx.states, exceptions: ctx.exceptions });
+  const slot = ctx.slots.get(hit.code) ?? { rfxId: hit.id, states: new Map<string, RfxState>(), exceptions: undefined };
+  ctx.rfxId = slot.rfxId;
+  ctx.rfqCode = hit.code;
+  ctx.states = slot.states;
+  ctx.exceptions = slot.exceptions;
+  return hit;
 }
 
 type ExRow = { id: string; vendor_id: string | null; rfx_line_id: string | null; type: ExceptionType; severity: string; message: string; suggested_action: string | null; status: string };
@@ -67,7 +98,7 @@ const scenarioProps = {
   name: { type: "string", description: "Short name for the saved scenario" },
 };
 
-export const TOOL_DEFS = [
+const RFQ_TOOL_DEFS = [
   {
     name: "get_comparison",
     description: "Normalized prices per RFx line and vendor (INR per RFx unit), with status, last PO price and L1. Use for any price question. Filter by lines (numbers, buyer codes) or a text query (part number, make, description, e.g. 'MCB').",
@@ -175,6 +206,34 @@ export const TOOL_DEFS = [
     description: "The open questions for one vendor, built only from that vendor's own open exceptions, as the basis of a clarification email.",
     input_schema: { type: "object", properties: { vendor: { type: "string" } }, required: ["vendor"], additionalProperties: false },
   },
+];
+
+/** Tools that read across AerQuote, not one RFQ. */
+const GLOBAL_TOOL_DEFS = [
+  {
+    name: "list_rfqs",
+    description: "Every RFQ in AerQuote: code, title, status, due date, lines, categories, invited vendors, which vendors have replied, open exceptions and the approved award (code and total) if any. Use for questions across RFQs or when the RFQ is not clear.",
+    input_schema: { type: "object", properties: { status: { type: "string", description: "Optional filter, e.g. sent, in_progress, awarded" } }, additionalProperties: false },
+  },
+  {
+    name: "search_items",
+    description: "Item master lookup by code, part number, make, description or category: unit, pack options, approved alternates, GST rate and the last PO (vendor, price, date). Also says which RFQs include the item.",
+    input_schema: { type: "object", properties: { query: { type: "string" }, category: { type: "string" } }, additionalProperties: false },
+  },
+  {
+    name: "list_vendors",
+    description: "Vendor directory: code, name, city and state, categories, GST status, rating, incumbent, MSME, active or blacklisted with the reason, and the RFQs each vendor was invited to.",
+    input_schema: { type: "object", properties: { query: { type: "string", description: "Optional: part of a name, code, city or category" } }, additionalProperties: false },
+  },
+];
+
+const RFQ_PROP = { rfq: { type: "string", description: "RFQ code, e.g. RFQ-MRO-26-0143. Leave out to use the RFQ the buyer opened chat from; with no such RFQ, name one (list_rfqs gives them)." } };
+const NO_RFQ = new Set(["show_table", "make_chart"]);
+export const RFQ_SCOPED = new Set(RFQ_TOOL_DEFS.map((t) => t.name).filter((n) => !NO_RFQ.has(n)));
+
+export const TOOL_DEFS = [
+  ...RFQ_TOOL_DEFS.map((t) => (NO_RFQ.has(t.name) ? t : { ...t, input_schema: { ...t.input_schema, properties: { ...RFQ_PROP, ...t.input_schema.properties } } })),
+  ...GLOBAL_TOOL_DEFS,
 ];
 
 // ---------------------------------------------------------------- helpers
@@ -335,6 +394,83 @@ async function loadScenario(ctx: ToolCtx, id: string) {
 type Exec = (ctx: ToolCtx, input: Record<string, unknown>) => Promise<{ result: unknown; summary: string; ref?: string }>;
 
 const EXEC: Record<string, Exec> = {
+  async list_rfqs(ctx, input) {
+    const [rfx, lines, files, ex, awards, vendors] = await Promise.all([
+      ctx.db.from("rfx").select("id, code, title, status, due_date, terms, created_at").order("created_at", { ascending: false }),
+      ctx.db.from("rfx_lines").select("rfx_id, items(category)"),
+      ctx.db.from("vendor_files").select("rfx_id, vendor_id"),
+      ctx.db.from("exceptions").select("rfx_id, severity").in("status", ["open", "sent_to_vendor"]),
+      ctx.db.from("awards").select("rfx_id, code, snapshot, approved_at").eq("status", "approved"),
+      ctx.db.from("vendors").select("id, short_code, name"),
+    ]);
+    const vName = new Map((vendors.data ?? []).map((v) => [v.id, `${v.short_code} ${v.name}`]));
+    const want = input.status ? String(input.status).toLowerCase() : null;
+    const rows = (rfx.data ?? []).filter((r) => !want || r.status.toLowerCase() === want).map((r) => {
+      const ls = (lines.data ?? []).filter((l) => l.rfx_id === r.id);
+      const invited = invitedFrom(r.terms);
+      const replied = [...new Set((files.data ?? []).filter((f) => f.rfx_id === r.id).map((f) => f.vendor_id))];
+      const open = (ex.data ?? []).filter((e) => e.rfx_id === r.id);
+      const aw = (awards.data ?? []).filter((a) => a.rfx_id === r.id).sort((a, b) => b.approved_at.localeCompare(a.approved_at))[0];
+      const total = aw ? Number((aw.snapshot as { total?: number }).total ?? NaN) : NaN;
+      return {
+        rfq: r.code, title: r.title, status: r.status, due_date: r.due_date, lines: ls.length,
+        categories: [...new Set(ls.map((l) => (l.items as unknown as { category: string }).category))].join("; "),
+        invited: invited ? [...invited].map((id) => vName.get(id) ?? id).join(", ") : "all vendors (seeded RFQ)",
+        replied: replied.map((id) => vName.get(id) ?? id).join(", ") || "none yet",
+        open_exceptions: open.length, open_red: open.filter((e) => e.severity === "red").length,
+        award: aw ? `${aw.code}${Number.isFinite(total) ? `, ${inr(total)}` : ""}` : "none",
+      };
+    });
+    const id = ref(ctx, rows);
+    return { summary: `${rows.length} RFQs`, ref: id, result: { data_ref: id, rfqs: rows } };
+  },
+
+  async search_items(ctx, input) {
+    const q = String(input.query ?? "").trim().toLowerCase();
+    const cat = String(input.category ?? "").trim().toLowerCase();
+    const items = (await ctx.db.from("items").select("id, buyer_item_code, manufacturer, mpn, description, category, uom_base, pack_options, approved_alternates, gst_rate")).data ?? [];
+    const hits = items.filter((i) => (!cat || i.category.toLowerCase().includes(cat)) && (!q || `${i.buyer_item_code} ${i.manufacturer ?? ""} ${i.mpn ?? ""} ${i.description} ${i.category}`.toLowerCase().includes(SYNONYMS[q] ?? q))).slice(0, 25);
+    const ids = hits.map((i) => i.id);
+    const [bp, rl] = ids.length
+      ? await Promise.all([
+          ctx.db.from("baseline_prices").select("item_id, vendor_name, unit_price_inr, uom, po_date").in("item_id", ids).order("po_date", { ascending: false }),
+          ctx.db.from("rfx_lines").select("item_id, rfx(code)").in("item_id", ids),
+        ])
+      : [{ data: [] }, { data: [] }];
+    const rows = hits.map((i) => {
+      const po = (bp.data ?? []).find((p) => p.item_id === i.id);
+      const alts = (i.approved_alternates as { manufacturer?: string; mpn?: string }[]) ?? [];
+      return {
+        code: i.buyer_item_code, description: i.description, make: [i.manufacturer, i.mpn].filter(Boolean).join(" ") || "any make", category: i.category, unit: i.uom_base,
+        packs: ((i.pack_options as { size?: number; uom?: string }[]) ?? []).map((p) => `${p.size ?? ""} ${p.uom ?? ""}`.trim()).join(", ") || "none",
+        approved_alternates: alts.map((a) => [a.manufacturer, a.mpn].filter(Boolean).join(" ")).join(", ") || "none",
+        gst_rate: i.gst_rate == null ? null : `${i.gst_rate}%`,
+        last_po: po ? `${inr(Number(po.unit_price_inr))} per ${po.uom}, ${po.vendor_name}, ${po.po_date}` : "no PO on record",
+        in_rfqs: [...new Set((rl.data ?? []).filter((x) => x.item_id === i.id).map((x) => (x.rfx as unknown as { code: string }).code))].join(", ") || "none",
+      };
+    });
+    const id = ref(ctx, rows);
+    return { summary: `${rows.length} items${hits.length === 25 ? " (first 25)" : ""}`, ref: id, result: { data_ref: id, items: rows, ...(rows.length ? {} : { note: "No item matches. Try a shorter word, a part number or a category." }) } };
+  },
+
+  async list_vendors(ctx, input) {
+    const q = String(input.query ?? "").trim().toLowerCase();
+    const [vs, rfx] = await Promise.all([
+      ctx.db.from("vendors").select("id, short_code, name, city, state, categories, gstin_status, rating, is_incumbent, msme, active, blacklisted, status_note").order("short_code"),
+      ctx.db.from("rfx").select("code, terms"),
+    ]);
+    const rows = (vs.data ?? [])
+      .filter((v) => !q || `${v.short_code} ${v.name} ${v.city ?? ""} ${v.state ?? ""} ${(v.categories ?? []).join(" ")}`.toLowerCase().includes(q))
+      .map((v) => ({
+        vendor: `${v.short_code} ${v.name}`, location: [v.city, v.state].filter(Boolean).join(", "), categories: (v.categories ?? []).join("; ") || "not set",
+        gst: v.gstin_status ?? "unknown", rating: v.rating, incumbent: v.is_incumbent, msme: v.msme,
+        status: v.blacklisted ? `blacklisted${v.status_note ? `: ${v.status_note}` : ""}` : v.active ? "active" : `inactive${v.status_note ? `: ${v.status_note}` : ""}`,
+        invited_to: (rfx.data ?? []).filter((r) => { const inv = invitedFrom(r.terms); return !inv || inv.has(v.id); }).map((r) => r.code).join(", ") || "none",
+      }));
+    const id = ref(ctx, rows);
+    return { summary: `${rows.length} vendors`, ref: id, result: { data_ref: id, vendors: rows } };
+  },
+
   async get_comparison(ctx, input) {
     const s = await state(ctx);
     const basis = input.basis === "landed" ? "landed" : "unit_ex_gst";
@@ -617,6 +753,14 @@ export async function executeTool(ctx: ToolCtx, name: string, input: Record<stri
   const exec = EXEC[name];
   if (!exec) return { content: JSON.stringify({ error: `Unknown tool ${name}` }), trace: { name, input, summary: "unknown tool", ok: false } };
   try {
+    if (RFQ_SCOPED.has(name)) {
+      const code = (input?.rfq as string | undefined) ?? ctx.focus ?? null;
+      if (!code) {
+        const rfqs = await allRfqs(ctx.db);
+        throw new Error(`Which RFQ? Pass rfq. RFQs: ${rfqs.map((r) => `${r.code} (${r.title}, ${r.status})`).join(", ")}`);
+      }
+      await switchRfq(ctx, code);
+    }
     const out = await exec(ctx, input ?? {});
     return { content: JSON.stringify(out.result), trace: { name, input, ref: out.ref, summary: out.summary, ok: true } };
   } catch (e) {
