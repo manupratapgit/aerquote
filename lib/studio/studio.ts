@@ -1,0 +1,166 @@
+/**
+ * RFx Studio: the template state and the rules around it. Pure TypeScript.
+ * The co-pilot model only proposes edit operations; applyOps() validates every one against the item master,
+ * so a line can never carry a part number the buyer's catalog does not have.
+ */
+
+export interface MasterItem {
+  id: string;
+  code: string;
+  category: string;
+  description: string;
+  manufacturer: string | null;
+  mpn: string | null;
+  uom_base: string;
+  pack_options: { qty: number; unit: string; label: string }[];
+  approved_alternates: { manufacturer: string; mpn: string }[];
+  last_qty: number | null; // annual quantity on the last RFx for this item, if any
+}
+
+export interface StudioLine {
+  item_code: string;
+  uom: string | null;
+  annual_qty: number | null;
+  notes: string | null;
+}
+
+export interface StudioQuestion {
+  q_no: number;
+  text: string;
+  type: "yes_no" | "text" | "number" | "file";
+  is_gate: boolean;
+  gate_rule: Record<string, unknown> | null;
+  applies_to_category: string[] | null;
+}
+
+export interface StudioState {
+  title: string;
+  categories: string[];
+  plant: string | null;
+  contract_type: string | null;
+  delivery_plan: string | null;
+  due_date: string | null;
+  lines: StudioLine[];
+  questionnaire: StudioQuestion[];
+  terms: Record<string, unknown>;
+  intake_done: string[]; // intake step keys answered or skipped
+}
+
+export interface IntakeStep {
+  key: "category" | "plant" | "contract_type" | "delivery_plan" | "lines" | "questionnaire";
+  ask: string;
+  chips: string[];
+  multi?: boolean;
+}
+
+export const CONTRACT_TYPES = ["Annual rate contract", "Spot buy", "Framework (2 years)"];
+export const DELIVERY_PLANS = ["Monthly call-offs", "Quarterly call-offs", "Single delivery"];
+export const PLANTS = ["Chakan (Pune)", "Hosur", "Chakan (Pune), Hosur"];
+
+export function intakeSteps(categories: string[]): IntakeStep[] {
+  return [
+    { key: "category", ask: "What are we sourcing? Pick one or more categories from the item master.", chips: categories, multi: true },
+    { key: "plant", ask: "Which plant should vendors deliver to?", chips: PLANTS },
+    { key: "contract_type", ask: "What kind of contract is this?", chips: CONTRACT_TYPES },
+    { key: "delivery_plan", ask: "How will you call off the material?", chips: DELIVERY_PLANS },
+    { key: "lines", ask: "", chips: ["Add all proposed lines", "Only items bought last year"] },
+    { key: "questionnaire", ask: "Shall I add the standard supplier questionnaire and commercial terms?", chips: ["Add questionnaire and terms"] },
+  ];
+}
+
+export function nextStep(s: StudioState, categories: string[]): IntakeStep | null {
+  return intakeSteps(categories).find((x) => !s.intake_done.includes(x.key)) ?? null;
+}
+
+/** Items from the master in the chosen categories, with last year's quantity where there is one. */
+export function proposeLines(items: MasterItem[], categories: string[], onlyBoughtBefore = false): StudioLine[] {
+  return items
+    .filter((i) => categories.includes(i.category) && (!onlyBoughtBefore || i.last_qty != null))
+    .sort((a, b) => a.code.localeCompare(b.code))
+    .map((i) => ({ item_code: i.code, uom: i.uom_base, annual_qty: i.last_qty, notes: null }));
+}
+
+export interface Missing {
+  line_no: number;
+  item_code: string;
+  fields: ("annual quantity" | "unit of measure")[];
+}
+
+/** Fields that normalization needs before vendors can be compared like for like. */
+export function missingFields(s: StudioState): Missing[] {
+  return s.lines
+    .map((l, i) => ({
+      line_no: i + 1,
+      item_code: l.item_code,
+      fields: [...(l.annual_qty == null || !(l.annual_qty > 0) ? (["annual quantity"] as const) : []), ...(!l.uom ? (["unit of measure"] as const) : [])],
+    }))
+    .filter((m) => m.fields.length > 0);
+}
+
+export function noAlternates(s: StudioState, items: MasterItem[]): number[] {
+  const byCode = new Map(items.map((i) => [i.code, i]));
+  return s.lines.map((l, i) => ({ n: i + 1, it: byCode.get(l.item_code) })).filter((x) => x.it && x.it.approved_alternates.length === 0).map((x) => x.n);
+}
+
+/** Valid units for an item: its base unit and its pack options. */
+export function unitsFor(it: MasterItem): string[] {
+  return [it.uom_base, ...it.pack_options.map((p) => p.label)];
+}
+
+export type Op =
+  | { op: "add"; item_code: string; annual_qty: number | null; uom: string | null; notes: string | null }
+  | { op: "update"; line_no: number; annual_qty: number | null; uom: string | null; notes: string | null }
+  | { op: "remove"; line_no: number };
+
+export interface OpResult {
+  state: StudioState;
+  applied: string[];
+  rejected: string[];
+}
+
+/** Applies co-pilot or buyer operations. Anything that does not check out against the item master is rejected, not guessed. */
+export function applyOps(s: StudioState, ops: Op[], items: MasterItem[]): OpResult {
+  const byCode = new Map(items.map((i) => [i.code.toUpperCase(), i]));
+  let lines = s.lines.map((l) => ({ ...l }));
+  const applied: string[] = [], rejected: string[] = [];
+  const removed = new Set<number>();
+  for (const o of ops) {
+    if (o.op === "add") {
+      const it = byCode.get(o.item_code.toUpperCase());
+      if (!it) { rejected.push(`${o.item_code} is not in the item master; nothing added.`); continue; }
+      if (lines.some((l) => l.item_code === it.code)) { rejected.push(`${it.code} is already on the RFx (line ${lines.findIndex((l) => l.item_code === it.code) + 1}).`); continue; }
+      const uom = o.uom && unitsFor(it).includes(o.uom) ? o.uom : it.uom_base;
+      if (o.uom && uom !== o.uom) rejected.push(`Unit "${o.uom}" is not a unit for ${it.code}; used ${it.uom_base}.`);
+      if (o.annual_qty != null && !(o.annual_qty > 0)) { rejected.push(`Quantity for ${it.code} must be above zero.`); continue; }
+      lines.push({ item_code: it.code, uom, annual_qty: o.annual_qty ?? it.last_qty, notes: o.notes });
+      applied.push(`Added ${it.code} ${it.description}${o.annual_qty != null ? `, ${o.annual_qty.toLocaleString("en-IN")} ${uom} a year` : it.last_qty != null ? `, last year's ${it.last_qty.toLocaleString("en-IN")} ${uom}` : ", quantity still needed"}.`);
+    } else {
+      const idx = o.line_no - 1;
+      if (idx < 0 || idx >= s.lines.length) { rejected.push(`There is no line ${o.line_no}.`); continue; }
+      const code = s.lines[idx].item_code;
+      const cur = lines.findIndex((l) => l.item_code === code);
+      if (cur < 0) { rejected.push(`Line ${o.line_no} was already removed.`); continue; }
+      if (o.op === "remove") {
+        lines = lines.filter((_, i) => i !== cur);
+        removed.add(o.line_no);
+        applied.push(`Removed line ${o.line_no} (${code}).`);
+        continue;
+      }
+      const it = byCode.get(code.toUpperCase())!;
+      const l = lines[cur];
+      const changes: string[] = [];
+      if (o.annual_qty != null) {
+        if (!(o.annual_qty > 0)) { rejected.push(`Quantity for line ${o.line_no} must be above zero.`); continue; }
+        l.annual_qty = o.annual_qty;
+        changes.push(`quantity ${o.annual_qty.toLocaleString("en-IN")}`);
+      }
+      if (o.uom != null) {
+        if (!unitsFor(it).includes(o.uom)) rejected.push(`Unit "${o.uom}" is not a unit for ${it.code} (use ${unitsFor(it).join(" or ")}).`);
+        else { l.uom = o.uom; changes.push(`unit ${o.uom}`); }
+      }
+      if (o.notes != null) { l.notes = o.notes || null; changes.push("note"); }
+      if (changes.length) applied.push(`Line ${o.line_no} (${code}): ${changes.join(", ")}.`);
+    }
+  }
+  return { state: { ...s, lines }, applied, rejected };
+}

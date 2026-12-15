@@ -111,6 +111,15 @@ describe("normalizeVendor", () => {
     expect(q.status).toBe("conflicting");
     expect(q.unit_price_inr_ex_gst).toBe(4.9);
   });
+  it("a clarification reply supersedes the earlier price instead of conflicting", () => {
+    const a = item({ id: "A", raw_price: 0.46, raw_uom: "pc", raw_pack_size: null });
+    const b = item({ id: "B", raw_price: 4.6, raw_uom: "pc", raw_pack_size: null, received_at: "2026-12-02T00:00:00Z", is_reply: true });
+    const [q] = one([a, b]);
+    expect(q.status).not.toBe("conflicting");
+    expect(q.unit_price_inr_ex_gst).toBe(4.6);
+    expect(q.flags.map((f) => f.type)).not.toContain("conflicting_values");
+    expect(q.conversion.notes.join(" ")).toMatch(/clarification reply; earlier value INR 0.46 replaced/);
+  });
   it("alternate not in the approved list", () => {
     const [q] = one([item({ is_alternate: true, offered_brand: "NBC", raw_price: 186, raw_uom: "each", raw_pack_size: null })]);
     expect(q.is_alternate).toBe(true);

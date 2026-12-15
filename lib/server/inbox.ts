@@ -27,7 +27,7 @@ export interface InboxVendor {
 }
 
 export async function getRfxByCode(code: string) {
-  const r = await db().from("rfx").select("id, code, title").eq("code", code).maybeSingle();
+  const r = await db().from("rfx").select("id, code, title, status, plant, buyer_org").eq("code", code).maybeSingle();
   if (r.error) throw new Error(r.error.message);
   return r.data;
 }

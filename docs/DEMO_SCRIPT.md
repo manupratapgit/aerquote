@@ -16,3 +16,12 @@ Ask these in order in one Analyst conversation (Analyst in the top bar, or Chat 
 | 10 | Draft the award note for Vikram and export the comparison. | A memo from tool results only, with risks and open items, plus a real Excel export (comparison, exceptions, method). |
 
 Also worth showing: the Scenarios tab (same engine; run a split with a cap, click the sensitivity chips, download CSV), and the Compare cell drawer for any number the Analyst mentions.
+
+## After the Analyst (Phase 5)
+
+1. **Exceptions, Clarification emails, V3 Deccan.** "Draft with Claude": one email built only from Deccan's own issues (lines not quoted, freight, lead time, NBC alternates, the 10x price on line 19 with Deccan's own figure). The green badge confirms no other vendor's name or price. Approve, Send (stub).
+2. **Simulate vendor reply.** Paste "Line 19: correct price is Rs 2,287 per piece, earlier figure was a typing error." It is read as Deccan's version 2; the outlier clears, the corrected price supersedes the old one with a note, and the exception shows resolved.
+3. **Award tab.** Pick the 60% cap split. Show risks (single source, concentration, V2's conditional discount). Override one line with a reason and watch totals and risks update; undo it. Approve award: the modal lists what will happen; confirm. Download the approved memo and open the source appendix.
+4. **RFx Studio.** Answer the chips (categories, plant, skip one), add proposed lines, add the questionnaire. Type "add 100 litres of gear oil" or "line 3 qty 400" to show a live edit checked against the item master. Send to vendors: status Sent, 5 invitations logged.
+
+Before recording again: `npm run demo:clean`.

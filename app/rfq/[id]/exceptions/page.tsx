@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TriangleAlert } from "lucide-react";
+import { Mail, TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
 import { ExceptionActions, STATUS_LABEL } from "@/components/exceptions/exception-actions";
@@ -60,6 +60,9 @@ export default async function ExceptionsPage({ params, searchParams }: { params:
             {v.short_code}
           </Link>
         ))}
+        <Link href={`/rfq/${id}/exceptions/clarify`} className="ml-auto inline-flex items-center gap-1.5 rounded-input border border-line bg-white px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">
+          <Mail className="h-4 w-4" /> Clarification emails
+        </Link>
       </div>
 
       {vendors

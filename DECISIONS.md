@@ -77,8 +77,25 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **Single-vendor options are ranked by lines covered, then total,** and the answer warns that totals covering different lines are not comparable.
 - **Spend trend uses PO history only.** "Savings this quarter vs last" = this quarter's quantities at last quarter's prices minus actual (negative when prices rose). Margin impact is savings as % of spend; INR margin is declined because company revenue is not in the data. Concentration is top-vendor share.
 - **`get_source` takes vendor and line, not a `normalized_quote_id`.** Normalized rows are rebuilt on every recompute, so their ids are not stable across a conversation; vendor plus line is.
-- **Award memo PDF and full clarification emails are Phase 5.** The export tool says so, and `draft_clarification` returns the vendor's own open questions grouped by issue, built only from that vendor's exceptions (an outlier is described without the other vendors' prices).
+- **Award memo PDF and full clarification emails came in Phase 5** (see below). In Phase 4 `draft_clarification` returned the vendor's own open questions grouped by issue, built only from that vendor's exceptions (an outlier is described without the other vendors' prices).
 - **Sensitivity deltas are relative** (FX +3% means 84.50 to 87.035; duty +25% means 8.25% to 10.31%), stated in every result.
+
+## Phase 5
+
+- **Confidentiality by construction, then checked.** Clarification questions never reuse exception messages; they are written from per-type wording, RFx line data and the vendor's own quoted values. The model sees only that payload. `findLeaks` then rejects any other vendor's name (full and distinctive short form), short code, quoted price (raw or normalized), PO price with another vendor, and words like median, L1, other vendors, benchmark. Numbers that appear in the RFx's own item text (bearing 6305, 230 V) are allowed, since every vendor has that text. Buyer edits are checked the same way before save and approve.
+- **Template fallback, said out loud.** If the model is unavailable, over budget, leaks, drops a line or uses an em dash, the deterministic template is used and the reason is shown on the draft. The email still gets sent; nothing is faked.
+- **Clarification drafts include "asked" exceptions** (marked from the Exceptions tab) as well as open ones, so marking an exception "Ask vendor" puts it in the next email. Sending marks the included open ones as asked.
+- **An asked outlier stays held out of totals.** Sending the question does not make a 10x price countable; the reply or a buyer decision does.
+- **Asked exceptions that stop firing after a recompute are marked resolved** ("cleared by the vendor's reply") and kept as a record. Open ones that stop firing are still removed; accepted and edited ones are still never touched.
+- **A reply supersedes, it does not conflict.** Files linked to a clarification (`vendor_files.reply_to_draft`) win over earlier files for the same line, with a note naming the replaced value. Two ordinary files that disagree are still a conflict.
+- **Award = scenario re-run on current data + overrides.** Overrides may only pick a vendor with a countable price on that line; a reason is required; picking a vendor outside the scenario's eligible set (for example a failed quality gate) is allowed but raised as a red risk. Approving freezes a snapshot so the approved memo never changes later; draft memos use current data.
+- **Single-source means only one vendor has a countable price for the line** (any make), measured on the award, and reported as count, value and share.
+- **The award memo is deterministic.** Every sentence is a template over computed values. Spending model tokens on prose here would add risk (numbers restated by a model) and no information.
+- **Award codes** are `AWD-26-1001` onward. Re-approving withdraws the previous approved award for that RFx.
+- **RFx Studio intake is scripted, edits are not.** The intake questions and line proposals are deterministic (item master by category, last RFx quantities). Only free-text edits call the model, and only to propose add/update/remove operations that `applyOps` validates: unknown item codes and units that are not the item's base unit or pack labels are rejected and reported.
+- **Studio state lives in the browser until "Send to vendors"**, which creates the RFx in one go. A half-built RFQ is not stored; acceptable for a prototype, noted.
+- **Sending is stubbed everywhere** (clarifications, invitations, award letters): rows in `outbox`, nothing leaves the app.
+- **Today's token budget ran out during the build** (401,189 of 400,000), so the live Haiku paths (clarification polish, co-pilot edits) and live reading of a pasted reply were verified only for their budget fallback. They need a live check after the daily reset or a higher `DAILY_TOKEN_BUDGET`.
 
 ## Out of scope (logged, not built)
 

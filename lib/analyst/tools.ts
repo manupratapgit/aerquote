@@ -9,6 +9,7 @@ import { computeRfx, type RfxState } from "@/lib/pipeline/recompute";
 import type { NormalizeParams } from "@/lib/normalize/normalize";
 import { isTrusted } from "@/lib/normalize/normalize";
 import type { CompareQuote } from "@/lib/compare/l1";
+import { loadClarifyInputs } from "@/lib/clarify/draft";
 import { runScenario, allocationChanges, type ScenarioParams, type ScenarioResult, type ScenarioVendor } from "@/lib/scenarios/engine";
 import { spendByGroup, spendByQuarter, fyQuarter, type PoRow } from "@/lib/scenarios/spend";
 import { LABEL, type ExceptionType } from "@/lib/exceptions/rules";
@@ -155,7 +156,7 @@ export const TOOL_DEFS = [
   },
   {
     name: "export",
-    description: "Create a download: comparison_xlsx (all lines and vendors with status and source), scenario_csv (needs scenario_id) or award_memo_pdf.",
+    description: "Create a download: comparison_xlsx (all lines and vendors with status and source), scenario_csv (needs scenario_id) or award_memo_pdf (the approved award's memo; with scenario_id and no approved award, a draft memo of that scenario).",
     input_schema: {
       type: "object",
       properties: { kind: { type: "string", enum: ["comparison_xlsx", "award_memo_pdf", "scenario_csv"] }, scenario_id: { type: "string" } },
@@ -181,13 +182,13 @@ export function inr(n: number | null | undefined): string | null {
   return `${sign}INR ${a.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 }
 
-async function state(ctx: ToolCtx, overrides: Partial<NormalizeParams> = {}) {
+export async function state(ctx: ToolCtx, overrides: Partial<NormalizeParams> = {}) {
   const k = JSON.stringify(overrides);
   if (!ctx.states.has(k)) ctx.states.set(k, await computeRfx(ctx.db, ctx.rfxId, overrides));
   return ctx.states.get(k)!;
 }
 
-async function exceptionsOf(ctx: ToolCtx) {
+export async function exceptionsOf(ctx: ToolCtx) {
   if (!ctx.exceptions) {
     const r = await ctx.db.from("exceptions").select("id, vendor_id, rfx_line_id, type, severity, message, suggested_action, status").eq("rfx_id", ctx.rfxId);
     if (r.error) throw new Error(r.error.message);
@@ -232,20 +233,20 @@ async function resolveLines(ctx: ToolCtx, s: RfxState, lines?: (string | number)
   return ls;
 }
 
-async function compareQuotes(ctx: ToolCtx, s: RfxState): Promise<CompareQuote[]> {
+export async function compareQuotes(ctx: ToolCtx, s: RfxState): Promise<CompareQuote[]> {
   const ex = await exceptionsOf(ctx);
-  const held = new Set(ex.filter((e) => e.type === "price_outlier" && e.status === "open").map((e) => `${e.vendor_id}|${e.rfx_line_id}`));
+  const held = new Set(ex.filter((e) => e.type === "price_outlier" && (e.status === "open" || e.status === "sent_to_vendor")).map((e) => `${e.vendor_id}|${e.rfx_line_id}`));
   return s.quotes.map((q) => ({
     vendor_id: q.vendor_id, rfx_line_id: q.rfx_line_id, is_alternate: q.is_alternate, unit_price_inr_ex_gst: q.unit_price_inr_ex_gst,
     landed_unit_price_inr: q.landed_unit_price_inr, status: q.status, held: !q.is_alternate && held.has(`${q.vendor_id}|${q.rfx_line_id}`),
   }));
 }
 
-function scenarioVendors(s: RfxState): ScenarioVendor[] {
+export function scenarioVendors(s: RfxState): ScenarioVendor[] {
   return s.vendors.map((v) => ({ id: v.id, short_code: v.short_code, name: v.name, gate: s.gates[v.id]?.overall ?? "unknown" }));
 }
 
-function scenarioLines(s: RfxState) {
+export function scenarioLines(s: RfxState) {
   return s.lines.map((l) => ({ id: l.id, line_no: l.line_no, code: l.code, category: l.category, annual_qty: l.annual_qty, last_po_price: l.last_po?.unit_price_inr ?? null }));
 }
 
@@ -551,7 +552,19 @@ const EXEC: Record<string, Exec> = {
 
   async export(ctx, input) {
     const kind = String(input.kind);
-    if (kind === "award_memo_pdf") return { summary: "award memo not yet available", result: { available: false, note: "The award memo PDF is built with the Award screen (next phase). Offer the comparison export and the note text instead." } };
+    if (kind === "award_memo_pdf") {
+      const aw = (await ctx.db.from("awards").select("id, code").eq("rfx_id", ctx.rfxId).eq("status", "approved").order("approved_at", { ascending: false }).limit(1).maybeSingle()).data;
+      if (aw) {
+        const href = `/api/export/award-memo?rfq=${encodeURIComponent(ctx.rfqCode)}&award=${aw.id}`;
+        ctx.artifacts.push({ kind: "export", label: `Award memo ${aw.code} (PDF)`, href });
+        return { summary: `approved memo ${aw.code}`, result: { ready: true, label: `Award memo ${aw.code} (PDF)`, status: "approved" } };
+      }
+      if (!input.scenario_id) return { summary: "no approved award", result: { ready: false, note: "No award is approved yet. Pass scenario_id for a draft memo of that scenario, or approve an award on the Award tab." } };
+      await loadScenario(ctx, String(input.scenario_id));
+      const href = `/api/export/award-memo?rfq=${encodeURIComponent(ctx.rfqCode)}&scenario=${encodeURIComponent(String(input.scenario_id))}`;
+      ctx.artifacts.push({ kind: "export", label: "Award memo, draft (PDF)", href });
+      return { summary: "draft memo", result: { ready: true, label: "Award memo, draft (PDF)", status: "draft, not approved", contents: "Recommendation, rationale, savings, assumptions, open risks, audit summary, value to each seller, source appendix." } };
+    }
     if (kind === "scenario_csv") {
       if (!input.scenario_id) throw new Error("scenario_csv needs scenario_id");
       await loadScenario(ctx, String(input.scenario_id));
@@ -568,22 +581,10 @@ const EXEC: Record<string, Exec> = {
     const s = await state(ctx);
     const v = resolveVendor(s, String(input.vendor));
     if (!v) throw new Error(`Unknown vendor "${input.vendor}"`);
-    const ex = (await exceptionsOf(ctx)).filter((e) => e.vendor_id === v.id && e.status === "open" && e.severity !== "info");
-    const lc = new Map(s.lines.map((l) => [l.id, l]));
-    // only this vendor's own facts: line codes and its own messages, never other vendors' names or prices
-    // One question per issue type; several lines with the same issue are listed together.
-    const byType = new Map<string, ExRow[]>();
-    for (const e of ex) byType.set(e.type, [...(byType.get(e.type) ?? []), e]);
-    const qs = [...byType.entries()].map(([type, list]) => {
-      const lineList = list.filter((e) => e.rfx_line_id).map((e) => lc.get(e.rfx_line_id!)!).sort((a, b) => a.line_no - b.line_no);
-      return {
-        issue: LABEL[type as ExceptionType],
-        lines: lineList.length ? lineList.map((l) => `${l.line_no} ${l.code}`) : ["whole quote"],
-        ask: list[0].suggested_action,
-        detail: type === "price_outlier" ? "The unit price looks out of line for this item; please confirm it." : list.length === 1 ? list[0].message : undefined,
-      };
-    });
-    return { summary: `${qs.length} questions for ${v.short_code}`, result: { vendor: `${v.short_code} ${v.name}`, open_questions: qs, note: "Built only from this vendor's own exceptions. Full email drafts with approve and send are on the Award screen (next phase)." } };
+    // Same builder as the Clarification emails screen: fixed wording, RFx line data and the vendor's own values only.
+    const { payload } = await loadClarifyInputs(ctx.db, ctx.rfxId, v.id);
+    const qs = payload.questions.map((q) => ({ issue: q.topic, ask: q.ask, lines: q.lines.length ? q.lines.map((l) => `${l.line_no}${l.you_quoted ? ` (you quoted ${l.you_quoted})` : ""}${l.you_offered ? ` (offered ${l.you_offered})` : ""}`) : ["whole quote"] }));
+    return { summary: `${qs.length} questions for ${v.short_code}`, result: { vendor: `${v.short_code} ${v.name}`, open_questions: qs, note: "Built only from this vendor's own exceptions. The full email, with approve and a stubbed send, is under Exceptions, Clarification emails." } };
   },
 };
 

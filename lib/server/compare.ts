@@ -100,6 +100,8 @@ export async function loadCompare(rfxId: string) {
     cellOpen.set(k, c);
     if (e.type === "price_outlier") outliers.add(k);
   }
+  // An outlier asked of the vendor stays held out until the reply clears it or the buyer decides.
+  for (const e of exceptions) if (e.type === "price_outlier" && e.status === "sent_to_vendor" && e.vendor_id && e.rfx_line_id) outliers.add(`${e.vendor_id}|${e.rfx_line_id}`);
 
   const quotes: CompareQuoteView[] = s.quotes.map((q) => {
     const k = `${q.vendor_id}|${q.rfx_line_id}`;

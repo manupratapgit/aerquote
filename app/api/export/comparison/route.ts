@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   const rfx = await getRfxByCode(code);
   if (!rfx) return new Response("RFx not found", { status: 404 });
   const [s, ex] = await Promise.all([computeRfx(db(), rfx.id), loadExceptions(rfx.id)]);
-  const held = new Set(ex.filter((e) => e.type === "price_outlier" && e.status === "open").map((e) => `${e.vendor_id}|${e.rfx_line_id}`));
+  const held = new Set(ex.filter((e) => e.type === "price_outlier" && (e.status === "open" || e.status === "sent_to_vendor")).map((e) => `${e.vendor_id}|${e.rfx_line_id}`));
   const vendors = s.vendors.filter((v) => s.quotes.some((q) => q.vendor_id === v.id));
 
   const wb = new ExcelJS.Workbook();

@@ -1,0 +1,100 @@
+"use server";
+
+import { z } from "zod";
+import { db } from "@/lib/server/db";
+import { callTool, modelFor, BudgetExceededError } from "@/lib/llm/client";
+import { getCached, putCached, sha256 } from "@/lib/llm/cache";
+import * as CP from "@/lib/llm/prompts/copilot.v1";
+import { loadStudioData, masterText } from "@/lib/studio/load";
+import { applyOps, missingFields, type Op, type StudioState } from "@/lib/studio/studio";
+
+const OpZ = z.object({
+  op: z.enum(["add", "update", "remove"]),
+  item_code: z.string().nullable(),
+  line_no: z.number().int().nullable(),
+  annual_qty: z.number().nullable(),
+  uom: z.string().nullable(),
+  notes: z.string().nullable(),
+});
+const ReplyZ = z.object({ reply: z.string(), ops: z.array(OpZ).max(40) });
+
+type CopilotResult = { ok: true; state: StudioState; reply: string; applied: string[]; rejected: string[]; cached: boolean } | { ok: false; error: string };
+
+/** Free-text line edits: one LLM_LIGHT call (cached by line table + message), then validated against the item master. */
+export async function copilotEdit(state: StudioState, message: string): Promise<CopilotResult> {
+  if (!message.trim()) return { ok: false, error: "Type what to change." };
+  const { master } = await loadStudioData(db());
+  const current = state.lines.map((l, i) => `${i + 1} | ${l.item_code} | qty ${l.annual_qty ?? "missing"} | ${l.uom ?? "unit missing"}${l.notes ? ` | note: ${l.notes}` : ""}`).join("\n") || "(no lines yet)";
+  const user = `Current RFQ lines (line | item code | annual qty | unit):\n${current}\n\nBuyer: ${message.trim()}`;
+  const model = modelFor("light");
+  const key = sha256(user);
+  let out: z.infer<typeof ReplyZ> | null = null, cached = false;
+  const hit = await getCached(db(), key, CP.PROMPT_VERSION, model);
+  const parsedHit = hit ? ReplyZ.safeParse(hit) : null;
+  if (parsedHit?.success) {
+    out = parsedHit.data;
+    cached = true;
+  } else {
+    try {
+      const res = await callTool({ db: db(), route: "copilot", role: "light", system: [CP.SYSTEM, masterText(master)], tool: CP.TOOL, user: [{ type: "text", text: user }], maxTokens: 1000, effort: "low" });
+      if (!res.ok) return { ok: false, error: `The co-pilot could not answer: ${res.error} Edit the table directly instead.` };
+      const p = ReplyZ.safeParse(res.input);
+      if (!p.success) return { ok: false, error: "The co-pilot's answer did not validate. Edit the table directly instead." };
+      out = p.data;
+      await putCached(db(), key, CP.PROMPT_VERSION, model, out);
+    } catch (e) {
+      if (e instanceof BudgetExceededError) return { ok: false, error: `${e.message} You can still add and edit lines in the table on the right.` };
+      return { ok: false, error: `Claude API error: ${e instanceof Error ? e.message : e}` };
+    }
+  }
+  const ops: Op[] = [];
+  const rejected: string[] = [];
+  for (const o of out.ops) {
+    if (o.op === "add" && o.item_code) ops.push({ op: "add", item_code: o.item_code, annual_qty: o.annual_qty, uom: o.uom, notes: o.notes });
+    else if (o.op === "update" && o.line_no != null) ops.push({ op: "update", line_no: o.line_no, annual_qty: o.annual_qty, uom: o.uom, notes: o.notes });
+    else if (o.op === "remove" && o.line_no != null) ops.push({ op: "remove", line_no: o.line_no });
+    else rejected.push(`Skipped an incomplete "${o.op}" operation.`);
+  }
+  const r = applyOps(state, ops, master);
+  return { ok: true, state: r.state, reply: out.reply, applied: r.applied, rejected: [...rejected, ...r.rejected], cached };
+}
+
+/** Buyer edits from the table go through the same validation. */
+export async function tableEdit(state: StudioState, ops: Op[]) {
+  const { master } = await loadStudioData(db());
+  return applyOps(state, ops, master);
+}
+
+/** Creates the RFx, its lines and questionnaire, sets status Sent, and logs one invite per vendor with its AerSell link. Nothing is emailed. */
+export async function sendToVendors(state: StudioState): Promise<{ ok: true; code: string; invites: { vendor: string; link: string }[] } | { ok: false; error: string }> {
+  if (!state.lines.length) return { ok: false, error: "Add at least one line." };
+  const miss = missingFields(state);
+  if (miss.length) return { ok: false, error: `Fill in ${miss.map((m) => `line ${m.line_no} ${m.fields.join(" and ")}`).join("; ")} first.` };
+  if (!state.questionnaire.length) return { ok: false, error: "Add the questionnaire before sending." };
+  const { master } = await loadStudioData(db());
+  const idOf = new Map(master.map((i) => [i.code, i.id]));
+  const codes = ((await db().from("rfx").select("code").like("code", "RFQ-MRO-26-%")).data ?? []).map((r) => Number(r.code.split("-").pop()));
+  const code = `RFQ-MRO-26-${String(Math.max(142, ...codes) + 1).padStart(4, "0")}`;
+  const due = state.due_date ?? new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+  const terms = { ...state.terms, contract_type: state.contract_type, delivery_plan: state.delivery_plan, issued_on: new Date().toISOString().slice(0, 10) };
+  const ins = await db()
+    .from("rfx")
+    .insert({ code, title: state.title, category: state.categories.join(", ") || null, buyer_org: "Narmada Auto Components Pvt Ltd", plant: state.plant, status: "sent", terms, due_date: due })
+    .select("id")
+    .single();
+  if (ins.error) return { ok: false, error: ins.error.message };
+  const rfxId = ins.data.id;
+  const l = await db().from("rfx_lines").insert(state.lines.map((x, i) => ({ rfx_id: rfxId, line_no: i + 1, item_id: idOf.get(x.item_code), uom_requested: x.uom, annual_qty: x.annual_qty, notes: x.notes })));
+  if (l.error) return { ok: false, error: l.error.message };
+  const q = await db().from("questionnaire_questions").insert(state.questionnaire.map((x) => ({ rfx_id: rfxId, ...x })));
+  if (q.error) return { ok: false, error: q.error.message };
+  const vendors = (await db().from("vendors").select("id, short_code, name, contact_email, sell_token").order("short_code")).data ?? [];
+  const invites = vendors.map((v) => ({ vendor: `${v.short_code} ${v.name}`, link: `/sell/${v.sell_token}?rfq=${code}` }));
+  await db().from("outbox").insert(vendors.map((v, i) => ({
+    rfx_id: rfxId, vendor_id: v.id, kind: "rfx_invite", to_email: v.contact_email,
+    subject: `${code}: request for quotation, ${state.title}`,
+    body: `Dear ${v.name} team,\n\nPlease quote for ${code} (${state.title}), ${state.lines.length} lines, by ${due}. Reply in your own format: a sheet, a PDF or an email is fine. Your link: ${invites[i].link}\n\nRegards,\nAnanya Rao\nCategory Buyer`,
+  })));
+  await db().from("audit_log").insert({ actor: "buyer", action: "rfx_sent", entity: "rfx", entity_id: rfxId, after: { code, lines: state.lines.length, questions: state.questionnaire.length, vendors: vendors.length } });
+  return { ok: true, code, invites };
+}

@@ -5,6 +5,14 @@ import { Pill } from "@/components/ui/pill";
 import { RecordTabs } from "@/components/rfq/record-tabs";
 import { getRfxByCode } from "@/lib/server/inbox";
 import { exceptionCounts } from "@/lib/server/compare";
+import { db } from "@/lib/server/db";
+
+const STATUS_PILL: Record<string, { label: string; tone: "brand" | "success" | "warning" | "info" | "neutral" }> = {
+  draft: { label: "Draft", tone: "neutral" },
+  sent: { label: "Sent", tone: "info" },
+  in_progress: { label: "In Progress", tone: "brand" },
+  awarded: { label: "Awarded", tone: "success" },
+};
 
 export default async function RfqLayout({
   children,
@@ -16,6 +24,10 @@ export default async function RfqLayout({
   const { id } = await params;
   const rfx = await getRfxByCode(id);
   const ex = rfx ? await exceptionCounts(rfx.id) : null;
+  const [lc, vc] = rfx
+    ? await Promise.all([db().from("rfx_lines").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id), db().from("vendors").select("id", { count: "exact", head: true })])
+    : [null, null];
+  const lineCount = lc?.count ?? 0, vendorCount = vc?.count ?? 0;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start gap-4">
@@ -30,11 +42,10 @@ export default async function RfqLayout({
         <div className="min-w-[320px] flex-1">
           <div className="flex items-center gap-3">
             <h1 className="whitespace-nowrap text-xl font-bold">{id}</h1>
-            <Pill>In Progress</Pill>
+            <Pill tone={STATUS_PILL[rfx?.status ?? ""]?.tone ?? "brand"}>{STATUS_PILL[rfx?.status ?? ""]?.label ?? "In Progress"}</Pill>
           </div>
           <p className="mt-1 text-sm text-muted">
-            MRO annual rate contract CY2027 · Narmada Auto Components Pvt Ltd · Chakan (Pune) and Hosur · 30 lines · 5
-            vendors
+            {rfx?.title} · {rfx?.buyer_org} · {rfx?.plant} · {lineCount} lines · {vendorCount} vendors
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

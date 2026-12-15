@@ -63,6 +63,8 @@ export interface ItemInput {
   printed_price_before_correction: number | null;
   condition: string | null;
   received_at: string; // of the file it came from; later files win when values agree
+  /** The file answers a clarification: its value supersedes earlier files instead of conflicting with them. */
+  is_reply?: boolean;
   mappings: MappingInput[];
 }
 
@@ -326,7 +328,11 @@ export function normalizeVendor(
       if (r.price != null) q.unit_price_inr_ex_gst = r2(r.price);
 
       const distinct = [...new Set(priced.map((x) => r2(x.r.price!)))];
-      if (distinct.length > 1 && (Math.max(...distinct) - Math.min(...distinct)) / Math.min(...distinct) > CONFLICT_TOLERANCE) {
+      const differs = distinct.length > 1 && (Math.max(...distinct) - Math.min(...distinct)) / Math.min(...distinct) > CONFLICT_TOLERANCE;
+      if (differs && priced[0].r.item.is_reply) {
+        const earlier = [...new Set(priced.slice(1).map((x) => r2(x.r.price!)))].filter((d) => d !== r2(priced[0].r.price!));
+        q.conversion.notes.push(`Vendor corrected the price in a clarification reply; earlier value${earlier.length > 1 ? "s" : ""} ${earlier.map((d) => `INR ${money(d)}`).join(", ")} replaced.`);
+      } else if (differs) {
         q.status = "conflicting";
         q.flags.push({ type: "conflicting_values", detail: `Files disagree: ${distinct.map((d) => `INR ${money(d)}`).join(" vs ")}. Latest file shown.` });
       }

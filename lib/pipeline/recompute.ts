@@ -71,10 +71,10 @@ export async function computeRfx(db: SupabaseClient, rfxId: string, overrides: P
   });
 
   const vendors = await must<VendorInput[]>(db.from("vendors").select("id, short_code, name").order("short_code"), "vendors");
-  type ItemRow = Omit<ItemInput, "received_at" | "mappings"> & { vendor_files: { received_at: string; rfx_id: string }; line_mappings: ItemInput["mappings"] };
+  type ItemRow = Omit<ItemInput, "received_at" | "mappings"> & { vendor_files: { received_at: string; rfx_id: string; reply_to_draft: string | null }; line_mappings: ItemInput["mappings"] };
   const itemRows = await must<ItemRow[]>(
     db.from("extracted_items")
-      .select("id, vendor_id, scope, group_text, raw_price, raw_currency, raw_uom, raw_pack_size, raw_gst_text, raw_lead_time, offered_brand, is_alternate, confidence, reason, bundle_components, printed_price_before_correction, condition, vendor_files!inner(received_at, rfx_id), line_mappings(rfx_line_id, status, approved_alternate)")
+      .select("id, vendor_id, scope, group_text, raw_price, raw_currency, raw_uom, raw_pack_size, raw_gst_text, raw_lead_time, offered_brand, is_alternate, confidence, reason, bundle_components, printed_price_before_correction, condition, vendor_files!inner(received_at, rfx_id, reply_to_draft), line_mappings(rfx_line_id, status, approved_alternate)")
       .eq("vendor_files.rfx_id", rfxId),
     "extracted_items",
   );
@@ -85,6 +85,7 @@ export async function computeRfx(db: SupabaseClient, rfxId: string, overrides: P
     printed_price_before_correction: r.printed_price_before_correction == null ? null : Number(r.printed_price_before_correction),
     bundle_components: r.bundle_components ?? [],
     received_at: vendor_files.received_at,
+    is_reply: !!vendor_files.reply_to_draft,
     mappings: line_mappings ?? [],
   }));
 
@@ -190,6 +191,12 @@ export async function recomputeRfx(db: SupabaseClient, rfxId: string): Promise<R
   const stale = existing.filter((e) => !want.has(exceptionKey(e)));
   const staleOpen = stale.filter((e) => e.status === "open").map((e) => e.id);
   if (staleOpen.length) await must(db.from("exceptions").delete().in("id", staleOpen), "remove stale exceptions");
+  // Asked of the vendor and no longer firing: the vendor's reply cleared it. Kept as a record, marked resolved.
+  const cleared = stale.filter((e) => e.status === "sent_to_vendor").map((e) => e.id);
+  if (cleared.length) {
+    await must(db.from("exceptions").update({ status: "resolved", resolution: { reason: "Cleared by the vendor's reply.", at: new Date().toISOString() } }).in("id", cleared), "resolve answered exceptions");
+    await must(db.from("audit_log").insert(cleared.map((id) => ({ actor: "system", action: "exception_cleared_by_reply", entity: "exceptions", entity_id: id, after: { status: "resolved" } }))), "audit");
+  }
   // Decided exceptions stay as the buyer left them, even when the rule no longer fires (an edited value clears its own
   // outlier): the decision is the record, and its resolution keeps applying on every recompute.
   removed = staleOpen.length;
