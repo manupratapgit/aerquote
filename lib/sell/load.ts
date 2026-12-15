@@ -6,6 +6,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClarifyLine, OwnQuote } from "@/lib/clarify/build";
+import { isInvited } from "@/lib/server/invited";
 import { buildSellerView, type AwardRow, type SellerException, type SellerView } from "./view";
 
 export interface SellerPage {
@@ -19,6 +20,7 @@ export async function loadSellerPage(db: SupabaseClient, token: string, rfqCode:
   if (!vendor) return null;
   const rfx = (await db.from("rfx").select("id, code, title, buyer_org, due_date, status").eq("code", rfqCode).maybeSingle()).data;
   if (!rfx) return null;
+  if (!(await isInvited(rfx.id, vendor.id))) return null; // not sent to this vendor: the page does not exist for them
 
   const [linesR, exR, nqR, filesR, awardR] = await Promise.all([
     db.from("rfx_lines").select("id, line_no, uom_requested, annual_qty, items(buyer_item_code, description, manufacturer, mpn)").eq("rfx_id", rfx.id).order("line_no"),

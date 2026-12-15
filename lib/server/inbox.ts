@@ -1,4 +1,5 @@
 import "server-only";
+import { invitedVendorIds, onlyInvited } from "@/lib/server/invited";
 import { db } from "./db";
 import { estimateUsd } from "@/lib/llm/pricing";
 import { tokensUsedToday, budgetDayStart, dailyBudget } from "@/lib/llm/client";
@@ -50,7 +51,7 @@ export async function loadInbox(rfxId: string): Promise<{ vendors: InboxVendor[]
   const fileIds = new Set((files.data ?? []).map((f) => f.id));
   const its = ((items.data ?? []) as It[]).filter((i) => fileIds.has(i.vendor_file_id));
 
-  const out = (vendors.data ?? []).map((v) => {
+  const out = onlyInvited(vendors.data ?? [], await invitedVendorIds(rfxId)).map((v) => {
     const mine = its.filter((i) => i.vendor_id === v.id);
     return {
       ...v,

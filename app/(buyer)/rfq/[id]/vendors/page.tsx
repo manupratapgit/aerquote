@@ -1,4 +1,5 @@
 import { CopySellLink } from "@/components/vendors/copy-sell-link";
+import { invitedVendorIds, onlyInvited } from "@/lib/server/invited";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Pill } from "@/components/ui/pill";
@@ -26,6 +27,7 @@ export default async function VendorsPage({ params }: { params: Promise<{ id: st
   const gates = new Map(scenarioVendors(s).map((v) => [v.id, v.gate]));
   const lines = s.lines.length;
   const invites = invitesR.data ?? [];
+  const vendorRows = onlyInvited(vendorsR.data ?? [], await invitedVendorIds(rfx.id));
 
   return (
     <Card className="overflow-hidden">
@@ -36,7 +38,7 @@ export default async function VendorsPage({ params }: { params: Promise<{ id: st
           </tr>
         </thead>
         <tbody>
-          {(vendorsR.data ?? []).map((v) => {
+          {vendorRows.map((v) => {
             const files = (filesR.data ?? []).filter((f) => f.vendor_id === v.id);
             const inv = invites.find((i) => i.vendor_id === v.id);
             const priced = new Set(quotes.filter((q) => q.vendor_id === v.id && countable(q, { basis: "ex_gst", includeAlternates: false })).map((q) => q.rfx_line_id)).size;

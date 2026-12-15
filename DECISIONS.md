@@ -138,6 +138,8 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **The gate is off under `next dev`.** It applies to production builds (Vercel, `next start`) when `DEMO_PASSWORD` is set, so local testing never asks for the password that the deployment needs.
 - **RFx Studio fix (found in deploy testing).** The co-pilot could only edit lines and the scope fields were read-only, so a buyer who typed instead of using the chips could not set the plant or add the questionnaire, and "send" got a reply claiming the RFQ was ready when it was not. Now: scope fields and the questionnaire can be set directly in the template; the co-pilot (prompt copilot.v2) can also set title, scope, due date and questionnaire, each value checked against the same option lists; the Send button is disabled with the missing items listed; and a request to send is answered by the app's own check, never by the model.
 
+- **The buyer picks the vendors when sending a Studio RFQ** (all five pre-selected). The choice is stored in `rfx.terms.invited_vendor_ids` rather than a new table, since a list of ids on the RFQ is all that is needed; the seeded demo RFQ has no list and counts as sent to everyone. The header count, Vendors tab, Quote Inbox and dashboard replies use the list, and AerSell returns not-found to a vendor who was not invited, checked with count-only queries so other vendors' ids never reach a vendor's page.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).

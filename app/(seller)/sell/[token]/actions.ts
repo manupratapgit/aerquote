@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/server/db";
+import { isInvited } from "@/lib/server/invited";
 import { submitVendorReply, type ReplyPart } from "@/lib/clarify/reply";
 
 /** Pre-check messages are written for the buyer ("ask the vendor..."); say it to the vendor directly. */
@@ -19,7 +20,7 @@ const VENDOR_FIXABLE = /photo|empty|not supported|password|not a valid|readable 
 export async function sellerReply(token: string, rfqCode: string, form: FormData): Promise<{ ok: boolean; message: string }> {
   const vendor = (await db().from("vendors").select("id").eq("sell_token", token).maybeSingle()).data;
   const rfx = (await db().from("rfx").select("id, status").eq("code", rfqCode).maybeSingle()).data;
-  if (!vendor || !rfx) return { ok: false, message: "This link is not valid any more. Ask the buyer for a new one." };
+  if (!vendor || !rfx || !(await isInvited(rfx.id, vendor.id))) return { ok: false, message: "This link is not valid any more. Ask the buyer for a new one." };
   if (rfx.status === "awarded") return { ok: false, message: "This RFQ has been awarded; replies are closed." };
   const text = String(form.get("text") ?? "").trim();
   const file = form.get("file");

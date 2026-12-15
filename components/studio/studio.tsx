@@ -15,7 +15,15 @@ const blank = (terms: Record<string, unknown>): StudioState => ({
   title: "New RFQ", categories: [], plant: null, contract_type: null, delivery_plan: null, due_date: null, lines: [], questionnaire: [], terms, intake_done: [],
 });
 
-export function Studio({ master, questionnaire, terms, templateCode }: { master: MasterItem[]; questionnaire: StudioQuestion[]; terms: Record<string, unknown>; templateCode: string }) {
+export interface StudioVendor {
+  id: string;
+  short_code: string;
+  name: string;
+  city: string | null;
+  is_incumbent: boolean;
+}
+
+export function Studio({ master, questionnaire, terms, templateCode, vendors }: { master: MasterItem[]; questionnaire: StudioQuestion[]; terms: Record<string, unknown>; templateCode: string; vendors: StudioVendor[] }) {
   const categories = useMemo(() => [...new Set(master.map((m) => m.category))], [master]);
   const steps = useMemo(() => intakeSteps(categories), [categories]);
   const byCode = useMemo(() => new Map(master.map((m) => [m.code, m])), [master]);
@@ -26,7 +34,8 @@ export function Studio({ master, questionnaire, terms, templateCode }: { master:
   ]);
   const [picked, setPicked] = useState<string[]>([]);
   const [input, setInput] = useState("");
-  const [sent, setSent] = useState<{ code: string; invites: { vendor: string; link: string }[] } | null>(null);
+  const [sent, setSent] = useState<{ code: string; title: string; invites: { vendor: string; link: string }[] } | null>(null);
+  const [chosen, setChosen] = useState<string[]>(() => vendors.map((v) => v.id));
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const endRef = useRef<HTMLDivElement>(null);
@@ -258,20 +267,39 @@ export function Studio({ master, questionnaire, terms, templateCode }: { master:
         <Card className="flex flex-wrap items-center gap-3 p-4">
           {sent ? (
             <div className="w-full space-y-2 text-sm">
-              <div className="font-semibold text-success">{sent.code} sent to {sent.invites.length} vendors (stub: logged, nothing emailed). Status: Sent.</div>
+              <div className="font-semibold text-success">{sent.code} &ldquo;{sent.title}&rdquo; sent to {sent.invites.length} vendor{sent.invites.length === 1 ? "" : "s"} (stub: logged, nothing emailed). Status: Sent.</div>
               <ul className="space-y-0.5 text-xs text-muted">{sent.invites.map((x) => <li key={x.vendor}>{x.vendor}: AerSell link {x.link}</li>)}</ul>
               <Link href={`/rfq/${sent.code}`} className="text-brand hover:underline">Open {sent.code}</Link>
             </div>
           ) : (
             <>
-              <div className="flex-1 text-xs text-muted">Sending creates the RFQ, sets its status to Sent and logs one invitation per vendor with their AerSell link. No email leaves the app.</div>
-              {block.length > 0 && (
+              <div className="w-full">
+                <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
+                  Send to <span className="text-xs font-normal text-muted">{chosen.length} of {vendors.length} vendors</span>
+                  <button onClick={() => setChosen(chosen.length === vendors.length ? [] : vendors.map((v) => v.id))} className="ml-auto text-xs font-medium text-brand hover:underline">{chosen.length === vendors.length ? "Clear all" : "Select all"}</button>
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {vendors.map((v) => {
+                    const on = chosen.includes(v.id);
+                    return (
+                      <label key={v.id} className={cn("flex cursor-pointer items-center gap-2 rounded-input border px-3 py-2 text-sm", on ? "border-brand bg-brand-soft" : "border-line bg-white")}>
+                        <input type="checkbox" checked={on} onChange={() => setChosen((c) => (on ? c.filter((x) => x !== v.id) : [...c, v.id]))} className="accent-[var(--color-brand)]" />
+                        <span className="text-xs text-muted">{v.short_code}</span>
+                        <span className="flex-1 truncate">{v.name}</span>
+                        <span className="text-xs text-muted">{v.city}{v.is_incumbent ? " · incumbent" : ""}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="flex-1 text-xs text-muted">Sending creates the RFQ, sets its status to Sent and logs one invitation per chosen vendor with their AerSell link. No email leaves the app.</div>
+              {(block.length > 0 || chosen.length === 0) && (
                 <ul className="w-full space-y-0.5 text-sm text-warning">
-                  {block.map((b) => <li key={b} className="flex items-start gap-1.5"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b}</li>)}
+                  {[...block, ...(chosen.length ? [] : ["Pick at least one vendor."])].map((b) => <li key={b} className="flex items-start gap-1.5"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b}</li>)}
                 </ul>
               )}
               {err && <div className="w-full text-sm text-danger">{err}</div>}
-              <Button disabled={pending || block.length > 0} onClick={() => start(async () => { setErr(null); const r = await sendToVendors(s); if (!r.ok) return setErr(r.error); setSent({ code: r.code, invites: r.invites }); say({ role: "copilot", tone: "ok", text: `Sent ${r.code} to ${r.invites.length} vendors.` }); })}>
+              <Button disabled={pending || block.length > 0 || chosen.length === 0} onClick={() => start(async () => { setErr(null); const r = await sendToVendors(s, chosen); if (!r.ok) return setErr(r.error); setSent({ code: r.code, title: r.title, invites: r.invites }); say({ role: "copilot", tone: "ok", text: `Sent ${r.code} "${r.title}" to ${r.invites.length} vendor${r.invites.length === 1 ? "" : "s"}.` }); })}>
                 <Send className="h-4 w-4" /> Send to vendors
               </Button>
             </>

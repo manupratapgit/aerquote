@@ -1,4 +1,5 @@
 import "server-only";
+import { invitedFrom, onlyInvited } from "@/lib/server/invited";
 import { db } from "@/lib/server/db";
 import { compareQuotes, exceptionsOf, scenarioLines, scenarioVendors, state, type ToolCtx } from "@/lib/analyst/tools";
 import { runScenario } from "@/lib/scenarios/engine";
@@ -25,7 +26,7 @@ export async function loadRfxSummary(rfx: { id: string; code: string }) {
   const terms = (full.data?.terms ?? {}) as Record<string, unknown>;
   return {
     linesTotal: lines.length,
-    vendorsTotal: vendors.length,
+    vendorsTotal: onlyInvited(vendors, invitedFrom(full.data?.terms)).length,
     vendorsReplied: new Set(fileRows.map((f) => f.vendor_id)).size,
     filesRead: fileRows.filter((f) => f.status === "extracted").length,
     filesTotal: fileRows.length,

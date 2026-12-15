@@ -88,18 +88,21 @@ export async function tableEdit(state: StudioState, ops: Op[]) {
 }
 
 /** Creates the RFx, its lines and questionnaire, sets status Sent, and logs one invite per vendor with its AerSell link. Nothing is emailed. */
-export async function sendToVendors(state: StudioState): Promise<{ ok: true; code: string; invites: { vendor: string; link: string }[] } | { ok: false; error: string }> {
+export async function sendToVendors(state: StudioState, vendorIds: string[]): Promise<{ ok: true; code: string; title: string; invites: { vendor: string; link: string }[] } | { ok: false; error: string }> {
   if (!state.lines.length) return { ok: false, error: "Add at least one line." };
   const miss = missingFields(state);
   if (miss.length) return { ok: false, error: `Fill in ${miss.map((m) => `line ${m.line_no} ${m.fields.join(" and ")}`).join("; ")} first.` };
   const block = blockers(state);
   if (block.length) return { ok: false, error: block.join(" ") };
+  const all = (await db().from("vendors").select("id, short_code, name, contact_email, sell_token").order("short_code")).data ?? [];
+  const vendors = all.filter((v) => vendorIds.includes(v.id));
+  if (!vendors.length) return { ok: false, error: "Pick at least one vendor to send the RFQ to." };
   const { master } = await loadStudioData(db());
   const idOf = new Map(master.map((i) => [i.code, i.id]));
   const codes = ((await db().from("rfx").select("code").like("code", "RFQ-MRO-26-%")).data ?? []).map((r) => Number(r.code.split("-").pop()));
   const code = `RFQ-MRO-26-${String(Math.max(142, ...codes) + 1).padStart(4, "0")}`;
   const due = state.due_date ?? new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
-  const terms = { ...state.terms, contract_type: state.contract_type, delivery_plan: state.delivery_plan, issued_on: new Date().toISOString().slice(0, 10) };
+  const terms = { ...state.terms, contract_type: state.contract_type, delivery_plan: state.delivery_plan, issued_on: new Date().toISOString().slice(0, 10), invited_vendor_ids: vendors.map((v) => v.id) };
   const ins = await db()
     .from("rfx")
     .insert({ code, title: state.title, category: state.categories.join(", ") || null, buyer_org: "Narmada Auto Components Pvt Ltd", plant: state.plant, status: "sent", terms, due_date: due })
@@ -111,13 +114,12 @@ export async function sendToVendors(state: StudioState): Promise<{ ok: true; cod
   if (l.error) return { ok: false, error: l.error.message };
   const q = await db().from("questionnaire_questions").insert(state.questionnaire.map((x) => ({ rfx_id: rfxId, ...x })));
   if (q.error) return { ok: false, error: q.error.message };
-  const vendors = (await db().from("vendors").select("id, short_code, name, contact_email, sell_token").order("short_code")).data ?? [];
   const invites = vendors.map((v) => ({ vendor: `${v.short_code} ${v.name}`, link: `/sell/${v.sell_token}?rfq=${code}` }));
   await db().from("outbox").insert(vendors.map((v, i) => ({
     rfx_id: rfxId, vendor_id: v.id, kind: "rfx_invite", to_email: v.contact_email,
     subject: `${code}: request for quotation, ${state.title}`,
     body: `Dear ${v.name} team,\n\nPlease quote for ${code} (${state.title}), ${state.lines.length} lines, by ${due}. Reply in your own format: a sheet, a PDF or an email is fine. Your link: ${invites[i].link}\n\nRegards,\nAnanya Rao\nCategory Buyer`,
   })));
-  await db().from("audit_log").insert({ actor: "buyer", action: "rfx_sent", entity: "rfx", entity_id: rfxId, after: { code, lines: state.lines.length, questions: state.questionnaire.length, vendors: vendors.length } });
-  return { ok: true, code, invites };
+  await db().from("audit_log").insert({ actor: "buyer", action: "rfx_sent", entity: "rfx", entity_id: rfxId, after: { code, title: state.title, lines: state.lines.length, questions: state.questionnaire.length, vendors: vendors.map((v) => v.short_code) } });
+  return { ok: true, code, title: state.title, invites };
 }

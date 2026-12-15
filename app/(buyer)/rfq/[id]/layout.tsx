@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { invitedVendorIds, onlyInvited } from "@/lib/server/invited";
 import { notFound } from "next/navigation";
 import { Award, ArrowLeft, ChevronLeft, ChevronRight, GitBranch, MessageSquare, MoreHorizontal, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,9 +28,9 @@ export default async function RfqLayout({
   if (!rfx) notFound();
   const ex = rfx ? await exceptionCounts(rfx.id) : null;
   const [lc, vc] = rfx
-    ? await Promise.all([db().from("rfx_lines").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id), db().from("vendors").select("id", { count: "exact", head: true })])
+    ? await Promise.all([db().from("rfx_lines").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id), db().from("vendors").select("id")])
     : [null, null];
-  const lineCount = lc?.count ?? 0, vendorCount = vc?.count ?? 0;
+  const lineCount = lc?.count ?? 0, vendorCount = onlyInvited((vc?.data ?? []) as { id: string }[], rfx ? await invitedVendorIds(rfx.id) : null).length;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start gap-4">
