@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check, MessageSquare, Pencil, EyeOff, RotateCcw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { acceptException, askVendor, editExceptionValue, ignoreException, reopenException } from "@/app/rfq/[id]/exceptions/actions";
+import { acceptException, askVendor, editExceptionValue, ignoreException, reopenException } from "@/app/(buyer)/rfq/[id]/exceptions/actions";
 
 /** Types where Accept or Edit changes which value counts; the rest are notes the buyer acknowledges. */
 const VALUE_TYPES = new Set([

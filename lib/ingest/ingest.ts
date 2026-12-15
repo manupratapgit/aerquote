@@ -5,7 +5,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toBlocks } from "./parse";
 import { loadRfxContext } from "./context";
-import { callTool, modelFor, BudgetExceededError } from "@/lib/llm/client";
+import { callTool, modelFor } from "@/lib/llm/client";
+import { friendlyError } from "@/lib/llm/errors";
+import { precheck } from "./precheck";
 import { getCached, putCached, sha256, demoMode } from "@/lib/llm/cache";
 import * as EX from "@/lib/llm/prompts/extract.v1";
 import { mapVendor, type MapSummary } from "@/lib/mapping/map";
@@ -27,14 +29,21 @@ export interface IngestResult {
 const MAX_TOKENS = 16000; // a 30-line spreadsheet with sources used ~11k; only tokens used are billed
 
 export async function ingestFile(db: SupabaseClient, fileId: string, opts: { live?: boolean } = {}): Promise<IngestResult> {
-  const f = await db.from("vendor_files").select("id, vendor_id, rfx_id, storage_path, file_name, mime, sha256").eq("id", fileId).single();
+  const f = await db.from("vendor_files").select("id, vendor_id, rfx_id, storage_path, file_name, mime, sha256, status").eq("id", fileId).single();
   if (f.error) throw new Error(`vendor file ${fileId}: ${f.error.message}`);
   const file = f.data;
   const base = { file_id: file.id, file_name: file.file_name };
   const model = modelFor("extract");
   const live = opts.live || demoMode() === "live";
 
-  const fail = async (status: "needs_review" | "failed", error: string, extra: Partial<IngestResult> = {}): Promise<IngestResult> => {
+  const wasExtracted = file.status === "extracted";
+  /** keepReading: a live re-read that failed for an outside reason (API down, budget) keeps the earlier reading in use. */
+  const fail = async (status: "needs_review" | "failed", error: string, extra: Partial<IngestResult> = {}, keepReading = false): Promise<IngestResult> => {
+    if (keepReading && wasExtracted) {
+      await db.from("vendor_files").update({ status: "extracted" }).eq("id", file.id);
+      await db.from("extraction_runs").insert({ vendor_file_id: file.id, model, prompt_version: EX.PROMPT_VERSION, status: "failed", error: `${error} The earlier reading is still in use.` });
+      return { ...base, status: "extracted", from_cache: true, items: 0, terms: 0, answers: 0, error: `${error} The earlier reading is still in use.`, ...extra };
+    }
     await db.from("vendor_files").update({ status }).eq("id", file.id);
     await db.from("extraction_runs").insert({ vendor_file_id: file.id, model, prompt_version: EX.PROMPT_VERSION, status, error, input_tokens: extra.tokens?.input, output_tokens: extra.tokens?.output });
     return { ...base, status, from_cache: false, items: 0, terms: 0, answers: 0, error, ...extra };
@@ -46,6 +55,12 @@ export async function ingestFile(db: SupabaseClient, fileId: string, opts: { liv
   if (dl.error || !dl.data) return fail("failed", `Could not read the stored file: ${dl.error?.message ?? "empty"}`);
   const bytes = Buffer.from(await dl.data.arrayBuffer());
   const fileHash = sha256(bytes);
+
+  const pc = await precheck(bytes, file.file_name, file.mime);
+  if (!pc.ok) {
+    await db.from("audit_log").insert({ actor: "system", action: "file_rejected_precheck", entity: "vendor_files", entity_id: file.id, after: { error: pc.error } });
+    return fail(pc.status, pc.error);
+  }
 
   let extraction: EX.Extraction | null = null;
   let fromCache = false;
@@ -80,8 +95,8 @@ export async function ingestFile(db: SupabaseClient, fileId: string, opts: { liv
         if (parsed.success) extraction = parsed.data;
         else lastError = parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
       } catch (e) {
-        if (e instanceof BudgetExceededError) return fail("needs_review", e.message, { tokens });
-        return fail("failed", `Claude API error: ${e instanceof Error ? e.message : e}`, { tokens });
+        const fe = friendlyError(e);
+        return fail(fe.kind === "budget" || fe.kind === "down" || fe.kind === "rate" ? "needs_review" : "failed", fe.message, { tokens }, fe.kind !== "bad_request");
       }
     }
     if (!extraction) return fail("needs_review", `Extraction did not validate after a retry: ${lastError}`, { tokens });
@@ -192,5 +207,26 @@ export async function ingestFile(db: SupabaseClient, fileId: string, opts: { liv
   const mapping = await mapVendor(db, file.rfx_id, file.vendor_id, { live: opts.live });
   // Deterministic, no LLM: rebuild normalized quotes, gates and exceptions for the whole RFx (outliers compare vendors).
   await recomputeRfx(db, file.rfx_id);
-  return { ...base, status: "extracted", from_cache: fromCache, items: extraction.items.length, terms: extraction.terms.length, answers, tokens, mapping };
+  const result = { ...base, from_cache: fromCache, items: extraction.items.length, terms: extraction.terms.length, answers, tokens, mapping };
+
+  // Read fine, but is it a quote for this RFx? Nothing priced and no terms, or nothing that maps to a line, goes to review.
+  const doubt = await notAQuote(db, file.id, extraction.items.length, extraction.terms.length, answers);
+  if (doubt) {
+    await db.from("vendor_files").update({ status: "needs_review" }).eq("id", file.id);
+    await db.from("extraction_runs").insert({ vendor_file_id: file.id, model, prompt_version: EX.PROMPT_VERSION, status: "needs_review", error: doubt, from_cache: fromCache });
+    return { ...result, status: "needs_review", error: doubt };
+  }
+  return { ...result, status: "extracted" };
+}
+
+/** The file was read, but nothing in it looks like a reply to this RFx. Deterministic; no model call. */
+export async function notAQuote(db: SupabaseClient, fileId: string, items: number, terms: number, answers: number): Promise<string | null> {
+  if (items + terms + answers === 0)
+    return "Nothing quote-like was found in this file: no prices, no commercial terms and no questionnaire answers. It may not be a quotation. Check the file, or ask the vendor.";
+  if (items > 0 && terms === 0 && answers === 0) {
+    const ids = ((await db.from("extracted_items").select("id").eq("vendor_file_id", fileId)).data ?? []).map((i) => i.id);
+    const mapped = ids.length ? ((await db.from("line_mappings").select("id", { count: "exact", head: true }).in("extracted_item_id", ids).neq("status", "rejected")).count ?? 0) : 0;
+    if (mapped === 0) return `${items} entries were read, but none matches a line on this RFx and there are no terms or questionnaire answers. This may be a quote for something else. Check the file before using it.`;
+  }
+  return null;
 }

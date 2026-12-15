@@ -1,7 +1,14 @@
 import Link from "next/link";
-import { Bell, ChevronDown, LayoutGrid, Search, Settings, Sparkles } from "lucide-react";
+import { Bell, ChevronDown, LayoutGrid, Search, Sparkles } from "lucide-react";
+import { db } from "@/lib/server/db";
+import { tokensUsedToday } from "@/lib/llm/client";
+import { SettingsMenu } from "./settings-menu";
 
-export function TopBar() {
+export async function TopBar() {
+  const limit = Number(process.env.DAILY_TOKEN_BUDGET ?? 400000);
+  const used = await tokensUsedToday(db()).catch(() => 0);
+  const over = used >= limit;
+  const rfxs = ((await db().from("rfx").select("code").order("created_at")).data ?? []).map((r) => r.code as string);
   return (
     <header className="sticky top-0 z-40 flex h-topbar items-center gap-6 border-b border-line bg-white px-6">
       <Link href="/" className="text-xl font-bold tracking-tight text-ink">
@@ -15,7 +22,7 @@ export function TopBar() {
           <div className="absolute left-0 mt-1 w-52 rounded-card border border-line bg-white p-1 shadow-sm">
             {[
               ["/", "Dashboard"],
-              ["/rfq/RFQ-MRO-26-0142", "RFQ-MRO-26-0142"],
+              ...rfxs.map((c) => [`/rfq/${c}`, c]),
               ["/rfq/new", "RFx Studio"],
               ["/items", "Item master"],
             ].map(([href, label]) => (
@@ -40,12 +47,16 @@ export function TopBar() {
             3
           </span>
         </button>
-        <button aria-label="Settings" className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-page">
-          <Settings className="h-[18px] w-[18px]" />
-        </button>
-        <span className="flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" /> Live
-        </span>
+        <SettingsMenu budget={{ used, limit }} />
+        {over ? (
+          <span title="Today's Claude token budget is used up. Cached results still work; live calls resume tomorrow." className="flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-xs font-medium text-warning">
+            <span className="h-1.5 w-1.5 rounded-full bg-warning" /> Cached only
+          </span>
+        ) : (
+          <span title={`${used.toLocaleString("en-IN")} of ${limit.toLocaleString("en-IN")} budget tokens used today`} className="flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" /> Live
+          </span>
+        )}
         <div className="ml-2 flex items-center gap-3 border-l border-line pl-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand">AR</div>
           <div className="leading-tight">

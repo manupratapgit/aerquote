@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { Check, X } from "lucide-react";
-import { assignLine, confirmAllForItem, confirmMapping, rejectMapping } from "@/app/rfq/[id]/inbox/actions";
+import { assignLine, confirmAllForItem, confirmMapping, rejectMapping } from "@/app/(buyer)/rfq/[id]/inbox/actions";
 
 export function MappingButtons({ rfq, vendor, mappingId }: { rfq: string; vendor: string; mappingId: string }) {
   const [pending, start] = useTransition();

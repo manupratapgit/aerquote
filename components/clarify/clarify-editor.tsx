@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check, FileText, Loader2, Send, ShieldCheck, Sparkles, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { approveDraft, draftClarification, saveDraft, sendDraft, simulateReply } from "@/app/rfq/[id]/exceptions/clarify/actions";
+import { approveDraft, draftClarification, saveDraft, sendDraft, simulateReply } from "@/app/(buyer)/rfq/[id]/exceptions/clarify/actions";
 
 export interface DraftView {
   id: string;

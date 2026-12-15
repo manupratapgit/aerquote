@@ -8,6 +8,7 @@ import { matchItem, REVIEW_THRESHOLD, type Alias, type MatchInput } from "./matc
 import { loadRfxContext } from "@/lib/ingest/context";
 import { callTool, modelFor } from "@/lib/llm/client";
 import { getCached, putCached, sha256 } from "@/lib/llm/cache";
+import { friendlyError } from "@/lib/llm/errors";
 import * as MAP from "@/lib/llm/prompts/map.v1";
 
 interface ItemRow extends MatchInput {
@@ -112,7 +113,7 @@ export async function mapVendor(db: SupabaseClient, rfxId: string, vendorId: str
         }
       } catch (e) {
         llm = "failed";
-        llmError = e instanceof Error ? e.message : String(e);
+        llmError = friendlyError(e).message;
       }
     }
     const byNo = new Map(ctx.lines.map((l) => [l.line_no, l.rfx_line_id]));

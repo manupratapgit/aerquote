@@ -41,9 +41,14 @@ export async function loadInbox(rfxId: string): Promise<{ vendors: InboxVendor[]
     db().from("llm_usage").select("model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens").gte("at", new Date(new Date().setHours(0, 0, 0, 0)).toISOString()),
   ]);
   const lastRun = new Map<string, { from_cache: boolean; error: string | null; status: string }>();
-  for (const r of runs.data ?? []) if (!lastRun.has(r.vendor_file_id)) lastRun.set(r.vendor_file_id, r);
+  const lastGood = new Map<string, { from_cache: boolean }>();
+  for (const r of runs.data ?? []) {
+    if (!lastRun.has(r.vendor_file_id)) lastRun.set(r.vendor_file_id, r);
+    if (r.status === "extracted" && !lastGood.has(r.vendor_file_id)) lastGood.set(r.vendor_file_id, r);
+  }
   type It = { id: string; vendor_id: string; vendor_file_id: string; line_mappings: { status: string; rfx_line_id: string }[] };
-  const its = (items.data ?? []) as It[];
+  const fileIds = new Set((files.data ?? []).map((f) => f.id));
+  const its = ((items.data ?? []) as It[]).filter((i) => fileIds.has(i.vendor_file_id));
 
   const out = (vendors.data ?? []).map((v) => {
     const mine = its.filter((i) => i.vendor_id === v.id);
@@ -55,9 +60,10 @@ export async function loadInbox(rfxId: string): Promise<{ vendors: InboxVendor[]
           const run = lastRun.get(f.id);
           return {
             ...f,
-            from_cache: run && f.status === "extracted" ? run.from_cache : null,
+            from_cache: f.status === "extracted" ? lastGood.get(f.id)?.from_cache ?? null : null,
             items: mine.filter((i) => i.vendor_file_id === f.id).length,
-            last_error: f.status === "extracted" ? null : run?.error ?? null,
+            // a failed live re-read keeps the earlier reading; its error still shows
+            last_error: run && run.status !== "extracted" ? run.error : null,
           };
         }),
       review: mine.filter((i) => i.line_mappings.some((m) => m.status === "needs_review")).length,

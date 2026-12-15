@@ -1,8 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // a separate build folder lets `npm run build` run while `npm run dev` is using .next
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // pdfkit reads its font metric files from node_modules at runtime; bundling it breaks those paths.
   serverExternalPackages: ["pdfkit"],
+  // vendor files are uploaded through a server action; the file limit itself (20 MB) is enforced in lib/ingest/precheck.ts
+  experimental: { serverActions: { bodySizeLimit: "21mb" } },
 };
 
 export default nextConfig;

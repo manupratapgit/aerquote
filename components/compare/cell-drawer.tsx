@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { X, Loader2, FileSpreadsheet, FileText, Mail, FileImage, Calculator, History, TriangleAlert } from "lucide-react";
 import { StatusPill } from "@/components/ui/pill";
 import { ExceptionActions } from "@/components/exceptions/exception-actions";
-import { getCellDetail } from "@/app/rfq/[id]/exceptions/actions";
+import { getCellDetail } from "@/app/(buyer)/rfq/[id]/exceptions/actions";
 import type { CellDetail } from "@/lib/server/compare";
 import type { SourceView } from "@/lib/server/source";
 import { cn } from "@/lib/utils";

@@ -74,6 +74,20 @@ Cost: about INR 1 to 2 per question (2 to 3 model calls, 10 to 25k input tokens 
 
 `npm run demo:clean` undoes Phase 5 buyer activity (awards, outbox, drafts, simulated replies, Studio RFxs, "asked" statuses) without re-reading any file.
 
+## Hardening and AerSell (Phase 6)
+
+**Bad files never reach the model.** `lib/ingest/precheck.ts` checks the bytes first, for free: empty, over 20 MB, unsupported or old formats (.xls, .doc, .exe), a PDF without a PDF header, password-protected or over 100 pages, an .xlsx or .docx that is not a zip, binary data posing as text, and photos that are too small, blank, too dark, overexposed or too blurred (sharpness measured with a Laplacian filter; the demo photo scores 35.5, a blurred copy 3.0, the threshold is 5). Each gives a reason the buyer can act on. After a successful read, a file with no prices, terms or answers, or whose entries match no RFx line, goes to "Needs review" as possibly not a quote. Tests: `tests/precheck.test.ts`, `tests/not-a-quote.test.ts`.
+
+**Claude down or over budget.** Every caller turns SDK errors into one plain sentence (`lib/llm/errors.ts`): unreachable, overloaded, rate limited, key rejected or budget reached. A failed live re-read keeps the earlier reading in use. Clarification emails fall back to the template, the co-pilot points to the table, and the Analyst says cached answers still work. The top bar shows "Live", or "Cached only" once the daily budget is used. Verified by pointing the SDK at a closed port.
+
+**Upload** (Quote Inbox): the buyer can add any vendor file; it becomes the vendor's next version and goes through the same pipeline. Uploaded files and simulated replies can be removed; original replies cannot.
+
+**Empty and loading states:** a data-driven dashboard (spend under evaluation, savings, open exceptions, days open or cycle days, every RFQ with replies and status), an Overview tab with qualified L1, savings, coverage, a computed summary (labelled as not written by a model) and the RFQ timeline, a Vendors tab (contact, invite, replies, lines priced, quality gate, AerSell link), skeleton loaders, an error page and a not-found page.
+
+**Reset demo** (Settings menu, or `npm run demo:clean`): removes Studio RFQs, awards, emails, uploads and simulated replies, reopens every exception decision, deletes buyer scenarios and chats, and restores the RFx status and landed estimates. Nothing is read again; zero tokens.
+
+**AerSell** (`/sell/<token>?rfq=CODE`, linked from the Vendors tab and Studio invitations): one vendor's page with only what the buyer sent that vendor (the RFQ lines and approved, sent clarification emails), a reply box for text and any file, and a plain confirmation. Replies go through the same ingestion as channel "aersell", linked to the latest sent clarification so a corrected price supersedes. File problems (blank photo, wrong format) are told to the vendor so they can resend; nothing else about the buyer's analysis is. Seller pages use their own layout, with no buyer navigation, names or data, and are not indexed.
+
 ## Demo dataset
 
 Buyer Narmada Auto Components (fictional), RFx `RFQ-MRO-26-0142`, 30 lines in 4 categories, about INR 3.7 Cr annual value at last PO prices. Generated deterministically by `scripts/dataset/` into `data/demo/`:

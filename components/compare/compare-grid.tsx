@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { CellDrawer, fmtPrice } from "./cell-drawer";
 import { l1ByLine, l1Summary, priceOf, vendorTotal, type CompareOptions } from "@/lib/compare/l1";
 import { formatINRCompact } from "@/lib/format";
-import { setLandedEstimates } from "@/app/rfq/[id]/exceptions/actions";
+import { setLandedEstimates } from "@/app/(buyer)/rfq/[id]/exceptions/actions";
 import type { CompareLineView, CompareQuoteView, CompareVendorView } from "@/lib/server/compare";
 import { cn } from "@/lib/utils";
 

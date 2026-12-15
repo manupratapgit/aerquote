@@ -4,9 +4,10 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildQuestions, findLeaks, numbersIn, renderTemplate, type ClarifyLine, type ClarifyPayload, type LeakContext, type OwnQuote, type Leak } from "./build";
-import { callTool, modelFor, BudgetExceededError } from "@/lib/llm/client";
+import { callTool, modelFor } from "@/lib/llm/client";
 import { getCached, putCached, sha256 } from "@/lib/llm/cache";
 import * as CL from "@/lib/llm/prompts/clarify.v1";
+import { friendlyError } from "@/lib/llm/errors";
 
 export const BUYER = { name: "Ananya Rao", role: "Category Buyer" };
 
@@ -116,8 +117,7 @@ export async function writeEmail(db: SupabaseClient, payload: ClarifyPayload, le
       email = parsed.data;
       await putCached(db, key, CL.PROMPT_VERSION, model, email);
     } catch (e) {
-      if (e instanceof BudgetExceededError) return fallback(e.message);
-      return fallback(`Claude API error: ${e instanceof Error ? e.message : e}`);
+      return fallback(friendlyError(e).message);
     }
   }
   // the reply-by date is not part of the cache key, so put today's into a cached draft

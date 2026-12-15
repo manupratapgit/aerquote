@@ -24,4 +24,7 @@ Also worth showing: the Scenarios tab (same engine; run a split with a cap, clic
 3. **Award tab.** Pick the 60% cap split. Show risks (single source, concentration, V2's conditional discount). Override one line with a reason and watch totals and risks update; undo it. Approve award: the modal lists what will happen; confirm. Download the approved memo and open the source appendix.
 4. **RFx Studio.** Answer the chips (categories, plant, skip one), add proposed lines, add the questionnaire. Type "add 100 litres of gear oil" or "line 3 qty 400" to show a live edit checked against the item master. Send to vendors: status Sent, 5 invitations logged.
 
-Before recording again: `npm run demo:clean`.
+5. **AerSell.** Vendors tab, V3 "AerSell" link: Deccan sees only its own questions and the RFQ lines. Reply with text or a file; it lands in the Quote Inbox as an AerSell version.
+6. **Graceful failure.** Quote Inbox, Upload reply: a blank photo or a non-quote PDF gets a plain reason and no tokens are spent on a file that cannot be read.
+
+Before recording again: Settings (gear icon), Reset demo, or `npm run demo:clean`.

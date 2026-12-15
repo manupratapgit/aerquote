@@ -97,6 +97,20 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **Sending is stubbed everywhere** (clarifications, invitations, award letters): rows in `outbox`, nothing leaves the app.
 - **Today's token budget ran out during the build** (401,189 of 400,000), so the live Haiku paths (clarification polish, co-pilot edits) and live reading of a pasted reply were verified only for their budget fallback. They need a live check after the daily reset or a higher `DAILY_TOKEN_BUDGET`.
 
+## Phase 6
+
+- **The extraction prompt was not touched.** Changing it bumps the prompt version and invalidates the cache, which would re-bill every demo file. Hardening sits around the model call: free byte checks before it, a deterministic "not a quote" check after it.
+- **Photo thresholds were set against the real demo photo,** not guessed: sharpness 35.5 for the phone photo, 3.0 for a 4 px blur, mean 10.7 for a dark copy. Thresholds (sharpness 5, mean 25, stdev 6) leave a wide margin on both sides. A borderline photo still goes to the model, whose own rule is to return null for any unclear digit.
+- **"Not a quote" is a review state, not a rejection.** A file with nothing priced, no terms and no answers, or whose entries map to no line, is kept and flagged; the buyer decides.
+- **A failed live re-read keeps the earlier reading.** API down, rate limit or budget: the file stays "Extracted" on its last good reading and the error is shown beside it.
+- **Overview summary is computed and says so.** The reference calls the card "AI Summary"; ours is a template over the qualified L1 scenario, labelled "Computed from normalized quotes, not written by a model", with a link to ask the Analyst. Paying for a model to restate four numbers adds risk and no information.
+- **Reset demo keeps what was read** (files, extracted items, mappings) and every cache, so a reset costs nothing and the Analyst's recorded answers replay again. Mapping decisions are kept too; re-running mapping is a separate step.
+- **Buyer and seller pages are separate route groups** (`app/(buyer)`, `app/(seller)`), so the seller page cannot render buyer navigation, names or the RFQ list.
+- **AerSell shows only what the buyer chose to send:** the RFQ lines (sent to every vendor anyway) and clarification emails in status "sent". Drafts and unapproved questions are never shown. The sell token is the only credential, as in a magic link; a production version would add expiry and per-RFQ tokens.
+- **Vendors are told about file problems only** (unreadable, wrong format), phrased for them. Budget, mapping or exception details stay with the buyer.
+- **Unknown RFQ codes show the not-found page with HTTP 200,** because the loading skeleton starts streaming before the check runs. Accepted for a prototype; the page itself is correct.
+- **`next build` can run beside `next dev`** by building into `NEXT_DIST_DIR=.next-build`.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).

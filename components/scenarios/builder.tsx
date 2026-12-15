@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { runScenarioAction } from "@/app/rfq/[id]/scenarios/actions";
+import { runScenarioAction } from "@/app/(buyer)/rfq/[id]/scenarios/actions";
 
 export function ScenarioBuilder({ rfqCode, vendors }: { rfqCode: string; vendors: { code: string; name: string }[] }) {
   const router = useRouter();

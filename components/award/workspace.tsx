@@ -10,7 +10,7 @@ import { formatINR, formatINRCompact } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AwardContext } from "@/lib/award/load";
 import type { Override } from "@/lib/award/award";
-import { approveAward, previewAward } from "@/app/rfq/[id]/award/actions";
+import { approveAward, previewAward } from "@/app/(buyer)/rfq/[id]/award/actions";
 
 const LEVEL = {
   red: { cls: "bg-danger-soft text-danger", dot: "bg-danger" },

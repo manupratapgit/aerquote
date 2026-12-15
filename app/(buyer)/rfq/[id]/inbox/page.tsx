@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Pill } from "@/components/ui/pill";
 import { EmptyState } from "@/components/ui/empty";
 import { ProcessAllButton, ProcessFileButton } from "@/components/inbox/process-buttons";
+import { UploadFile, RemoveFile } from "@/components/inbox/upload";
+import { db } from "@/lib/server/db";
 import { getRfxByCode, loadInbox, type InboxFile } from "@/lib/server/inbox";
 
 export const dynamic = "force-dynamic";
@@ -28,10 +30,10 @@ function FileIcon({ f }: { f: InboxFile }) {
 }
 
 function Channel({ c }: { c: string }) {
-  const Icon = c === "whatsapp" ? MessageCircle : c === "upload" ? Upload : Mail;
+  const Icon = c === "whatsapp" ? MessageCircle : c === "upload" || c === "aersell" ? Upload : Mail;
   return (
     <span className="inline-flex items-center gap-1 text-xs text-muted">
-      <Icon className="h-3.5 w-3.5" /> {c === "whatsapp" ? "WhatsApp" : c === "email" ? "Email" : c}
+      <Icon className="h-3.5 w-3.5" /> {c === "whatsapp" ? "WhatsApp" : c === "email" ? "Email" : c === "upload" ? "Upload" : c === "aersell" ? "AerSell" : c}
     </span>
   );
 }
@@ -43,9 +45,17 @@ export default async function InboxPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const rfx = await getRfxByCode(id);
   if (!rfx) notFound();
-  const { vendors, spend } = await loadInbox(rfx.id);
+  const [{ vendors, spend }, lc] = await Promise.all([loadInbox(rfx.id), db().from("rfx_lines").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id)]);
+  const lineCount = lc.count ?? 0;
   const all = vendors.flatMap((v) => v.files);
-  if (!all.length) return <EmptyState icon={<Inbox className="h-5 w-5" />} title="No replies yet" body="Run npm run db:seed to load the five demo vendor replies." />;
+  const upload = <UploadFile rfqCode={id} vendors={vendors.map((v) => ({ id: v.id, short_code: v.short_code, name: v.name }))} />;
+  if (!all.length)
+    return (
+      <div className="space-y-4">
+        <EmptyState icon={<Inbox className="h-5 w-5" />} title="No replies yet" body={rfx.status === "sent" ? "Vendors have been invited. Replies arrive here by email, WhatsApp or AerSell, or upload one a vendor sent you." : "Upload a vendor reply to start."} />
+        <div className="flex justify-center">{upload}</div>
+      </div>
+    );
   const pending = all.filter((f) => f.status !== "extracted").map((f) => f.id);
   const extracted = all.filter((f) => f.status === "extracted").length;
 
@@ -61,7 +71,10 @@ export default async function InboxPage({ params }: { params: Promise<{ id: stri
             Claude spend today ~${spend.usd.toFixed(2)} · {spend.tokens.toLocaleString("en-IN")} of {spend.budget.toLocaleString("en-IN")} budget tokens. Cached readings cost nothing.
           </div>
         </div>
-        <ProcessAllButton fileIds={pending} />
+        <div className="flex flex-col items-end gap-2">
+          <ProcessAllButton fileIds={pending} />
+          {upload}
+        </div>
       </div>
 
       {vendors.map((v) => (
@@ -74,7 +87,7 @@ export default async function InboxPage({ params }: { params: Promise<{ id: stri
             </div>
             {v.files.some((f) => f.status === "extracted") && (
               <>
-                <span className="text-xs text-muted">{v.mapped_lines} of 30 lines mapped</span>
+                <span className="text-xs text-muted">{v.mapped_lines} of {lineCount} lines mapped</span>
                 {v.review > 0 && <Pill tone="warning">{v.review} to review</Pill>}
                 {v.unmapped > 0 && <Pill tone="neutral">{v.unmapped} unmapped</Pill>}
                 <Link href={`/rfq/${id}/inbox/${v.short_code}`} className="inline-flex items-center gap-0.5 text-sm font-medium text-brand hover:underline">
@@ -94,7 +107,7 @@ export default async function InboxPage({ params }: { params: Promise<{ id: stri
                     </td>
                     <td className="px-3 py-3">
                       <div className="font-medium">{f.file_name}</div>
-                      {f.last_error && <div className="mt-0.5 max-w-xl text-xs text-danger">{f.last_error}</div>}
+                      {f.last_error && <div className={`mt-0.5 max-w-xl text-xs ${f.status === "failed" ? "text-danger" : "text-warning"}`}>{f.last_error}</div>}
                     </td>
                     <td className="whitespace-nowrap px-3">
                       <Channel c={f.channel} />
@@ -115,7 +128,10 @@ export default async function InboxPage({ params }: { params: Promise<{ id: stri
                     </td>
                     <td className="num whitespace-nowrap px-3 text-xs text-muted">{f.status === "extracted" ? `${f.items} ${f.items === 1 ? "entry" : "entries"}` : ""}</td>
                     <td className="whitespace-nowrap py-2 pr-5 text-right">
-                      {f.status === "extracted" ? <ProcessFileButton fileId={f.id} live label="Re-extract live" /> : <ProcessFileButton fileId={f.id} live={false} label="Read" />}
+                      <div className="flex items-center justify-end gap-1">
+                        {f.status === "extracted" ? <ProcessFileButton fileId={f.id} live label="Re-extract live" /> : <ProcessFileButton fileId={f.id} live={false} label="Read" />}
+                        {(f.channel === "upload" || f.channel === "aersell" || /_reply(_v\d+)?\.txt$/.test(f.file_name)) && <RemoveFile rfqCode={id} fileId={f.id} name={f.file_name} />}
+                      </div>
                     </td>
                   </tr>
                 );

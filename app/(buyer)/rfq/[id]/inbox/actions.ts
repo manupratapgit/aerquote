@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/server/db";
 import { recomputeRfx } from "@/lib/pipeline/recompute";
+import { storeAndIngest } from "@/lib/ingest/store";
+import { friendlyError } from "@/lib/llm/errors";
 
 /** Mapping changes move prices between lines: rebuild normalized quotes and exceptions, then refresh every tab. */
 async function refresh(rfqCode: string) {
@@ -65,4 +67,43 @@ export async function confirmAllForItem(rfqCode: string, vendor: string, extract
   await db().from("line_mappings").update({ status: "confirmed" }).in("id", open.map((o) => o.id));
   await db().from("audit_log").insert({ actor: "buyer", action: "mapping_confirmed_all", entity: "extracted_items", entity_id: extractedItemId, before: { status: "needs_review" }, after: { status: "confirmed", lines: open.length } });
   await refresh(rfqCode);
+}
+
+/**
+ * Buyer uploads a vendor file (channel "upload"). It becomes that vendor's next version and goes through the same
+ * pipeline: free pre-checks first, then cache or one Claude call. Bad files stay listed with the reason.
+ */
+export async function uploadVendorFile(rfqCode: string, form: FormData): Promise<{ ok: boolean; status?: string; message: string }> {
+  const vendorId = String(form.get("vendor_id") ?? "");
+  const file = form.get("file");
+  if (!vendorId) return { ok: false, message: "Pick the vendor this file is from." };
+  if (!(file instanceof File) || !file.name) return { ok: false, message: "Choose a file." };
+  const rfx = (await db().from("rfx").select("id").eq("code", rfqCode).single()).data;
+  if (!rfx) return { ok: false, message: "RFx not found." };
+  let r;
+  try {
+    r = await storeAndIngest(db(), { rfxId: rfx.id, vendorId, bytes: Buffer.from(await file.arrayBuffer()), fileName: file.name, mime: file.type || null, channel: "upload", actor: "buyer" });
+  } catch (e) {
+    revalidatePath(`/rfq/${rfqCode}`, "layout");
+    return { ok: false, status: "failed", message: `Saved, but reading failed: ${friendlyError(e).message}` };
+  }
+  revalidatePath(`/rfq/${rfqCode}`, "layout");
+  if (!r.ok) return { ok: false, message: r.error };
+  const res = r.result;
+  if (res.status === "extracted") return { ok: true, status: res.status, message: `Read ${file.name}${res.from_cache ? " (cached)" : ""}: ${res.items} entries, ${res.terms} terms, ${res.answers} answers.` };
+  return { ok: false, status: res.status, message: res.error ?? "The file needs review." };
+}
+
+/** Remove an uploaded or unreadable file and everything read from it. Seeded vendor replies cannot be removed here. */
+export async function removeVendorFile(rfqCode: string, fileId: string): Promise<{ ok: boolean; message: string }> {
+  const f = (await db().from("vendor_files").select("id, rfx_id, storage_path, file_name, channel, status, reply_to_draft").eq("id", fileId).single()).data;
+  if (!f) return { ok: false, message: "File not found." };
+  if (f.channel !== "upload" && f.channel !== "aersell" && !f.reply_to_draft) return { ok: false, message: "Original vendor replies can't be removed; use Reset demo instead." };
+  await db().storage.from("vendor-files").remove([f.storage_path]);
+  await db().from("questionnaire_answers").delete().eq("source->>vendor_file_id", f.id);
+  await db().from("vendor_files").delete().eq("id", f.id);
+  await db().from("audit_log").insert({ actor: "buyer", action: "file_removed", entity: "vendor_files", entity_id: f.id, before: { file: f.file_name, status: f.status } });
+  await recomputeRfx(db(), f.rfx_id);
+  revalidatePath(`/rfq/${rfqCode}`, "layout");
+  return { ok: true, message: `Removed ${f.file_name}.` };
 }

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
-import { sensitivityAction } from "@/app/rfq/[id]/scenarios/actions";
+import { sensitivityAction } from "@/app/(buyer)/rfq/[id]/scenarios/actions";
 
 const CASES = [
   { variable: "fx_usd_inr", delta: 3, label: "USD/INR +3%" },

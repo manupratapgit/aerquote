@@ -11,7 +11,7 @@ Result: 33 of 33 checks passed. 10 of 10 answers replayed from cache. Billable t
 - PASS: no tool errors
 - Tools: `get_questionnaire({})`
 - Artifacts: none
-- Replayed from cache, 0 tokens; 1.3s
+- Replayed from cache, 0 tokens; 0.9s
 
 Answer:
 
@@ -43,7 +43,7 @@ Answer:
 - PASS: no tool errors
 - Tools: `run_scenario({"name":"L1 per line, quality-cleared","basis":"unit_ex_gst","eligible":{"quality_gate_pass":true},"strategy":"l1_per_line"})`
 - Artifacts: none
-- Replayed from cache, 0 tokens; 0.9s
+- Replayed from cache, 0 tokens; 0.7s
 
 Answer:
 
@@ -70,7 +70,7 @@ Answer:
 - PASS: no tool errors
 - Tools: `run_scenario({"name":"Split, quality-cleared, 50% cap","basis":"unit_ex_gst","eligible":{"quality_gate_pass":true},"strategy":"split","constraints":{"like_for_like_only":true,"max_share_per_vendor":50},"compare_to_scenario_id":"32fc4f4e-0b48-4e88-a19f-59bad6eeb826"})`
 - Artifacts: none
-- Replayed from cache, 0 tokens; 0.9s
+- Replayed from cache, 0 tokens; 0.7s
 
 Answer:
 
@@ -102,7 +102,7 @@ Answer:
 - PASS: no tool errors
 - Tools: `sensitivity({"variable":"fx_usd_inr","delta_pct":3,"scenario_id":"f4818fa5-1dc2-4794-aa45-24f2d9a8b1f3"})`
 - Artifacts: none
-- Replayed from cache, 0 tokens; 2.2s
+- Replayed from cache, 0 tokens; 1.2s
 
 Answer:
 
@@ -121,7 +121,7 @@ Answer:
 - PASS: no tool errors
 - Tools: none
 - Artifacts: none
-- Replayed from cache, 0 tokens; 1.3s
+- Replayed from cache, 0 tokens; 0.6s
 
 Answer:
 
@@ -143,7 +143,7 @@ Answer:
 - PASS: no tool errors
 - Tools: `run_scenario({"name":"Single vendor ranking, landed, quality-cleared","basis":"landed","eligible":{"quality_gate_pass":true},"strategy":"single_vendor"})`, `make_chart({"x":"vendor","y":["total"],"type":"bar","title":"Single-vendor options, landed cost (quality-cleared)","data_ref":"t3"})`, `show_table({"title":"Top 2 single-vendor options, landed","columns":["vendor","name","lines_covered","total","baseline_same_lines","savings","savings_pct","not_covered"],"data_ref":"t3"})`
 - Artifacts: chart "Single-vendor options, landed cost (quality-cleared)", table "Top 2 single-vendor options, landed"
-- Replayed from cache, 0 tokens; 0.8s
+- Replayed from cache, 0 tokens; 0.7s
 
 Answer:
 

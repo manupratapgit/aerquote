@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { applyOps, intakeSteps, missingFields, noAlternates, proposeLines, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
-import { copilotEdit, sendToVendors } from "@/app/rfq/new/actions";
+import { copilotEdit, sendToVendors } from "@/app/(buyer)/rfq/new/actions";
 
 type Msg = { role: "copilot" | "buyer"; text: string; chips?: string[]; step?: string; multi?: boolean; tone?: "warn" | "ok" };
 

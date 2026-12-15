@@ -1,7 +1,7 @@
+import { friendlyError } from "@/lib/llm/errors";
 import { db } from "@/lib/server/db";
 import { getRfxByCode } from "@/lib/server/inbox";
 import { runAnalyst, toolsNote, type Turn } from "@/lib/analyst/run";
-import { BudgetExceededError } from "@/lib/llm/client";
 import { loadConversation } from "@/lib/server/analyst";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,8 @@ export async function POST(req: Request) {
         ]);
         send({ type: "answer", answer });
       } catch (e) {
-        const msg = e instanceof BudgetExceededError ? e.message : e instanceof Error ? `Analyst could not answer: ${e.message}` : "Analyst could not answer.";
+        const fe = friendlyError(e);
+        const msg = fe.kind === "other" ? `Analyst could not answer: ${fe.message}` : fe.message;
         send({ type: "error", error: msg });
       } finally {
         controller.close();

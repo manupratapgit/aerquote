@@ -2,7 +2,7 @@
 
 import { useActionState, useRef } from "react";
 import { Upload } from "lucide-react";
-import { importItemsCsv, type ImportResult } from "@/app/items/actions";
+import { importItemsCsv, type ImportResult } from "@/app/(buyer)/items/actions";
 
 export function CsvImport() {
   const [state, action, pending] = useActionState<ImportResult | null, FormData>(importItemsCsv, null);

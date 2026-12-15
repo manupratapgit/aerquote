@@ -2,9 +2,10 @@
 
 import { z } from "zod";
 import { db } from "@/lib/server/db";
-import { callTool, modelFor, BudgetExceededError } from "@/lib/llm/client";
+import { callTool, modelFor } from "@/lib/llm/client";
 import { getCached, putCached, sha256 } from "@/lib/llm/cache";
 import * as CP from "@/lib/llm/prompts/copilot.v1";
+import { friendlyError } from "@/lib/llm/errors";
 import { loadStudioData, masterText } from "@/lib/studio/load";
 import { applyOps, missingFields, type Op, type StudioState } from "@/lib/studio/studio";
 
@@ -43,8 +44,7 @@ export async function copilotEdit(state: StudioState, message: string): Promise<
       out = p.data;
       await putCached(db(), key, CP.PROMPT_VERSION, model, out);
     } catch (e) {
-      if (e instanceof BudgetExceededError) return { ok: false, error: `${e.message} You can still add and edit lines in the table on the right.` };
-      return { ok: false, error: `Claude API error: ${e instanceof Error ? e.message : e}` };
+      return { ok: false, error: `${friendlyError(e).message} You can still add and edit lines in the table on the right.` };
     }
   }
   const ops: Op[] = [];

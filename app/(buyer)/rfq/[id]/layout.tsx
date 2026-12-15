@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Award, ArrowLeft, ChevronLeft, ChevronRight, GitBranch, MessageSquare, MoreHorizontal, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
@@ -23,6 +24,7 @@ export default async function RfqLayout({
 }) {
   const { id } = await params;
   const rfx = await getRfxByCode(id);
+  if (!rfx) notFound();
   const ex = rfx ? await exceptionCounts(rfx.id) : null;
   const [lc, vc] = rfx
     ? await Promise.all([db().from("rfx_lines").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id), db().from("vendors").select("id", { count: "exact", head: true })])

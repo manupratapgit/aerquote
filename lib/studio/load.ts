@@ -23,6 +23,8 @@ export async function loadStudioData(db: SupabaseClient) {
   const terms = { ...((tpl.data?.terms as Record<string, unknown>) ?? {}) };
   delete terms.issued_on;
   delete terms.landed_estimates;
+  // the template's dates belong to its own contract year; a new RFQ starts from award
+  if (terms.contract_period) terms.contract_period = "12 months from award, call-off as needed";
   return { master, questionnaire: (qs.data ?? []) as StudioQuestion[], terms };
 }
 
