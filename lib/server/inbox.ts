@@ -118,7 +118,7 @@ export async function loadVendorReview(rfxId: string, shortCode: string) {
       .in("vendor_file_id", files.length ? files.map((f) => f.id) : ["00000000-0000-0000-0000-000000000000"])
       .order("created_at"),
     db().from("vendor_terms").select("id, vendor_file_id, term_type, value, condition, confidence, source").eq("vendor_id", v.id).eq("rfx_id", rfxId).order("term_type"),
-    db().from("questionnaire_answers").select("answer_text, status, evidence_file, source, questionnaire_questions!inner(q_no, text, rfx_id)").eq("vendor_id", v.id).eq("questionnaire_questions.rfx_id", rfxId),
+    db().from("questionnaire_answers").select("answer_text, status, evidence_file, source, questionnaire_questions!inner(q_no, text, type, is_gate, rfx_id)").eq("vendor_id", v.id).eq("questionnaire_questions.rfx_id", rfxId),
     db().from("rfx_lines").select("id, line_no, uom_requested, items(buyer_item_code, manufacturer, mpn, description, uom_base, pack_options, category)").eq("rfx_id", rfxId).order("line_no"),
     db().from("normalized_quotes").select("rfx_line_id, is_alternate, unit_price_inr_ex_gst, status, source_item_ids, flags:conversion->flags, rfx_lines!inner(rfx_id)").eq("vendor_id", v.id).eq("rfx_lines.rfx_id", rfxId),
   ]);
@@ -139,7 +139,7 @@ export async function loadVendorReview(rfxId: string, shortCode: string) {
     items: review,
     terms: terms.data ?? [],
     answers: (answers.data ?? [])
-      .map((a) => ({ ...a, q: a.questionnaire_questions as unknown as { q_no: number; text: string } }))
+      .map((a) => ({ ...a, q: a.questionnaire_questions as unknown as { q_no: number; text: string; type: string; is_gate: boolean } }))
       .sort((a, b) => a.q.q_no - b.q.q_no),
     lines: (lines.data ?? []).map((l) => {
       const it = l.items as unknown as L & { uom_base: string; pack_options: PackOption[] | null; category: string };

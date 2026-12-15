@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, PenLine } from "lucide-react";
+import { ArrowLeft, PenLine, Paperclip } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Pill, StatusPill } from "@/components/ui/pill";
 import { AssignLine, ConfirmAll, ConfirmExact, MappingButtons } from "@/components/inbox/mapping-actions";
@@ -8,6 +8,7 @@ import { SourceButton } from "@/components/inbox/source-view";
 import { compareFields, exactMatchIds, fileGst, groupItems, HARD_TO_READ, matchReason, primaryMapping, quoteDiffers } from "@/lib/inbox/review";
 import { getRfxByCode, loadVendorReview, type ReviewItem } from "@/lib/server/inbox";
 import { cn } from "@/lib/utils";
+import { unitHint } from "@/lib/sell/questionnaire";
 
 export const dynamic = "force-dynamic";
 
@@ -185,19 +186,41 @@ export default async function VendorReview({ params }: { params: Promise<{ id: s
           ))}
         </Card>
         <Card className="p-5">
-          <div className="mb-2 text-[15px] font-semibold">Questionnaire answers</div>
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <span className="text-[15px] font-semibold">Questionnaire answers</span>
+            <Link href={`/rfq/${id}/questionnaire`} className="text-xs text-brand hover:underline">Gate results in Questionnaire</Link>
+          </div>
           {answers.length === 0 && <p className="text-sm text-muted">No answers in any file from this vendor.</p>}
-          {answers.map((a) => (
-            <div key={a.q.q_no} className="flex gap-3 border-b border-line py-2 text-sm last:border-0">
-              <span className="w-8 shrink-0 text-muted">Q{a.q.q_no}</span>
-              <div className="min-w-0 flex-1">
-                <div className={cn(a.status === "unanswered" ? "text-muted" : "text-ink")}>{a.status === "unanswered" ? "Not answered" : a.answer_text}</div>
-                {a.evidence_file && <div className="text-xs text-muted">Evidence: {a.evidence_file}</div>}
+          {answers.map((a) => {
+            const unanswered = a.status === "unanswered";
+            // a bare number gets the question's unit: "7" for "Standard lead time (days)?" reads "7 days"
+            const unit = a.q.type === "number" ? unitHint(a.q.text) : null;
+            const bare = (a.answer_text ?? "").trim();
+            const shown = unit && /^-?[\d,]+(\.\d+)?$/.test(bare) ? `${Number(bare.replace(/,/g, "")).toLocaleString("en-IN")}${unit === "%" ? "%" : ` ${unit}`}` : a.answer_text;
+            return (
+              <div key={a.q.q_no} className="flex gap-3 border-b border-line py-2.5 text-sm last:border-0">
+                <span className="w-8 shrink-0 pt-px text-xs text-muted">Q{a.q.q_no}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs text-muted">
+                    {a.q.text}
+                    {a.q.is_gate && <span className="ml-1.5 rounded-full bg-brand-soft px-1.5 py-px text-[10px] font-semibold text-brand">GATE</span>}
+                  </div>
+                  <div className={cn("mt-0.5 font-medium", unanswered ? "text-muted" : "text-ink")}>{unanswered ? "Not answered" : shown}</div>
+                  {a.evidence_file && (
+                    <div className="mt-0.5 flex items-start gap-1 text-xs text-muted">
+                      <Paperclip className="mt-0.5 h-3 w-3 shrink-0" /> {a.evidence_file}
+                    </div>
+                  )}
+                  {a.status === "partial" && (
+                    <div className="mt-0.5 text-xs text-warning">
+                      {a.q.type === "file" ? "Partial: a document is named but not attached" : "Partial: only part of the question is answered"}
+                    </div>
+                  )}
+                </div>
+                {a.status === "conflicting" && <StatusPill status="conflicting" />}
               </div>
-              {a.status === "conflicting" && <StatusPill status="conflicting" />}
-              {a.status === "partial" && <Pill tone="warning" className="px-2 py-0 text-[10px]">PARTIAL</Pill>}
-            </div>
-          ))}
+            );
+          })}
         </Card>
       </div>
     </div>
