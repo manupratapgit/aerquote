@@ -59,11 +59,25 @@ export function parseInrAmount(text: string): number | null {
   return null;
 }
 
+const PER_UNIT: [RegExp, number][] = [[/^days?$|working days?/i, 1], [/^weeks?$|^wks?$/i, 7], [/^months?$/i, 30]];
+
+/** "21 days", "2 weeks" (14), "1 month" (30). Lead times and validity in any of these units, as days. */
+export function parseDuration(text: string | null | undefined): number | null {
+  if (text && /\bex[- ]?stock\b|\bfrom (ready )?stock\b|\bimmediate(ly)?\b|\bsame day\b/i.test(text) && !/\d+\s*(working\s+)?(days?|weeks?|wks?|months?)\b/i.test(text)) return 0;
+  const m = text?.match(/(\d+(?:\.\d+)?)\s*(working\s+days?|days?|weeks?|wks?|months?)\b/i);
+  if (!m) return null;
+  const f = PER_UNIT.find(([re]) => re.test(m[2].trim()))?.[1] ?? 1;
+  return Math.round(Number(m[1]) * f);
+}
+
 function days(t: TermInput): number | null {
   const v = t.value;
-  if (v?.amount != null && (!v.unit || /day/i.test(v.unit))) return Number(v.amount);
-  const m = `${v?.text ?? ""}`.match(/(\d+)\s*(working\s+)?days?/i);
-  return m ? Number(m[1]) : null;
+  if (v?.amount != null) {
+    if (!v.unit) return Number(v.amount);
+    const f = PER_UNIT.find(([re]) => re.test(v.unit!.trim()))?.[1];
+    if (f) return Math.round(Number(v.amount) * f);
+  }
+  return parseDuration(v?.text);
 }
 
 export function analyzeTerms(terms: TermInput[]): VendorTermFacts {
@@ -148,6 +162,38 @@ export function conflictingLeadTimes(f: VendorTermFacts): number[] {
   }
   const clash = [...byScope.values()].find((s) => s.size > 1);
   return clash ? [...clash].sort((a, b) => a - b) : [];
+}
+
+/** Words that tie a vendor's scope ("bearings and contactors", "the oil") to an item category. */
+const CATEGORY_WORDS: [RegExp, RegExp][] = [
+  [/bearing|transmission/i, /bearing|belt|coupling|chain|transmission|pulley/i],
+  [/electrical|switchgear/i, /contactor|mcb|mccb|breaker|relay|switch|electrical|cable|overload/i],
+  [/lubricant/i, /\boil|grease|lubricant|lube/i],
+  [/fastener/i, /bolt|nut|screw|washer|fastener|stud/i],
+  [/safety|ppe/i, /respirator|mask|glove|helmet|goggle|ppe|safety/i],
+];
+
+/**
+ * The lead time for one RFQ line: the one whose scope names the line ("lines 1 and 2", "line 4") or its kind of item
+ * ("bearings", "oil"); otherwise one with no scope; otherwise the first stated. Text after "except" is not a match.
+ */
+export function leadTimeForLine(leads: VendorTermFacts["leadTimes"], line: { line_no: number; category: string }): number | null {
+  if (!leads.length) return null;
+  const scopeOf = (l: (typeof leads)[number]) => (l.scope ?? "").split(/\bexcept\b|\bexcluding\b|\bother than\b/i)[0];
+  const namesLine = (s: string) => {
+    const m = s.match(/\blines?\s+([\d,\sand&-]+)/i);
+    if (!m) return false;
+    const nums = m[1].split(/[^\d-]+/).filter(Boolean).flatMap((p) => {
+      const [a, b] = p.split("-").map(Number);
+      return b ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [a];
+    });
+    return nums.includes(line.line_no);
+  };
+  const words = CATEGORY_WORDS.find(([cat]) => cat.test(line.category))?.[1];
+  const hit = leads.find((l) => namesLine(scopeOf(l))) ?? (words ? leads.find((l) => words.test(scopeOf(l))) : undefined);
+  if (hit) return hit.days;
+  const general = leads.find((l) => !l.scope || /\b(all|every|standard|general)\b/i.test(scopeOf(l)));
+  return (general ?? leads[0]).days;
 }
 
 /** Freight stated on an extracted item itself ("all fasteners Rs 4.20 per pc ... freight extra"). */

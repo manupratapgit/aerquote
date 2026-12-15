@@ -4,7 +4,7 @@
  * written out as a sentence in conversion.steps.
  */
 import { parseRfxUom, parseUnit, resolveUnit, type PackOption } from "./units";
-import { lineSaysFreightExtra, type VendorTermFacts } from "./terms";
+import { leadTimeForLine, lineSaysFreightExtra, parseDuration, type VendorTermFacts } from "./terms";
 
 export const TRUSTED_STATUSES = ["confirmed", "converted", "accepted_by_buyer"] as const;
 export type QuoteStatus =
@@ -130,10 +130,7 @@ function parseGstPct(text: string | null): number | null {
   return m ? Number(m[1]) : null;
 }
 
-function parseDays(text: string | null): number | null {
-  const m = text?.match(/(\d+)\s*(working\s+)?days?/i);
-  return m ? Number(m[1]) : null;
-}
+const parseDays = (text: string | null) => parseDuration(text);
 
 /** What a price-less group statement refers to. Keyword rules over the vendor's own words. */
 export function groupBasis(item: Pick<ItemInput, "condition" | "group_text">): "last_po" | "list_price" | "none" {
@@ -310,7 +307,6 @@ export function normalizeVendor(
   p: NormalizeParams,
 ): NormalizedQuote[] {
   const out: NormalizedQuote[] = [];
-  const vendorLead = terms.leadTimes[0]?.days ?? null;
 
   for (const line of lines) {
     const candidates = items.flatMap((it) =>
@@ -366,7 +362,7 @@ export function normalizeVendor(
           q.flags.push({ type: "alternate_not_approved", detail: `${r.item.offered_brand ?? "This make"} is not in the approved alternates for ${line.code}.` });
       }
 
-      q.lead_time_days = parseDays(r.item.raw_lead_time) ?? vendorLead;
+      q.lead_time_days = parseDays(r.item.raw_lead_time) ?? leadTimeForLine(terms.leadTimes, line);
       produced.push(q);
     }
 

@@ -208,3 +208,5 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - Lead times conflict only when two different values cover the same scope; "21 days for lines 1 and 2, 30 days for line 4" is not a conflict.
 - A discount's minimum order counts as stated in any currency (USD included); the threshold itself is only compared when it is in INR. A withdrawn discount is not a discount.
 - "Inclusive of customs duty" and DDP prices count as duty included.
+- Lead times and validity in weeks or months are read as days (1 week = 7, 1 month = 30). "Ex-stock" or "immediate" with no number is 0 days.
+- Each line gets the lead time whose scope names it (line numbers first, then the kind of item for its category); otherwise an unscoped one; otherwise the vendor's first. Text after "except" is not a match.

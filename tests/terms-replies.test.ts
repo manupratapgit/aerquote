@@ -28,3 +28,30 @@ describe("vendor terms read from replies", () => {
     expect(analyzeTerms([t("duty", "Customs duty to the buyer's account.")]).dutyExcluded).toBe(true);
   });
 });
+
+import { leadTimeForLine, parseDuration } from "@/lib/normalize/terms";
+
+describe("lead times per line", () => {
+  it("reads days, weeks and months", () => {
+    expect([parseDuration("21 days"), parseDuration("2 weeks from PO"), parseDuration("1 week"), parseDuration("1 month"), parseDuration("ex-stock"), parseDuration("subject to approval")]).toEqual([21, 14, 7, 30, 0, null]);
+    expect(analyzeTerms([t("lead_time", "Lead time: 2 weeks from PO", { amount: 2, unit: "weeks" })]).leadTimes[0].days).toBe(14);
+  });
+  it("gives each line the lead time whose scope names it", () => {
+    const f = analyzeTerms([
+      t("lead_time", "bearings and contactors 3 weeks", { amount: 3, unit: "weeks", applies_to: "bearings and contactors" }),
+      t("lead_time", "bolts, oil and respirators 1 week", { amount: 1, unit: "weeks", applies_to: "bolts, oil and respirators" }),
+    ]);
+    const at = (line_no: number, category: string) => leadTimeForLine(f.leadTimes, { line_no, category });
+    expect([at(1, "Bearings and power transmission"), at(2, "Electrical and switchgear"), at(3, "Fasteners"), at(4, "Lubricants"), at(5, "Safety and PPE")]).toEqual([21, 21, 7, 7, 7]);
+  });
+  it("line numbers win; 'except' is not a match; an unscoped lead time is the fallback", () => {
+    const f = analyzeTerms([
+      t("lead_time", "2 weeks", { amount: 2, unit: "weeks", applies_to: "all items except N95 respirators" }),
+      t("lead_time", "30 days for line 4", { amount: 30, unit: "days", applies_to: "line 4" }),
+    ]);
+    expect(leadTimeForLine(f.leadTimes, { line_no: 4, category: "Lubricants" })).toBe(30);
+    expect(leadTimeForLine(f.leadTimes, { line_no: 5, category: "Safety and PPE" })).toBe(14);
+    const g = analyzeTerms([...[t("lead_time", "2 weeks", { amount: 2, unit: "weeks", applies_to: "all items except N95 respirators" })], t("lead_time", "N95 respirators ex-stock", { applies_to: "N95 respirators" })]);
+    expect(leadTimeForLine(g.leadTimes, { line_no: 5, category: "Safety and PPE" })).toBe(0);
+  });
+});
