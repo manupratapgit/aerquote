@@ -26,6 +26,7 @@ export async function loadStudioData(db: SupabaseClient) {
   const terms = { ...((tpl.data?.terms as Record<string, unknown>) ?? {}) };
   delete terms.issued_on;
   delete terms.landed_estimates;
+  delete terms.invited_vendor_ids; // the template's own invite list; a new RFQ picks its vendors at Send
   // the template's dates belong to its own contract year; a new RFQ starts from award
   if (terms.contract_period) terms.contract_period = "12 months from award, call-off as needed";
   // the template's questions, tied to their library rows so suggestions do not offer them twice

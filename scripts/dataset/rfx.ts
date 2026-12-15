@@ -52,7 +52,21 @@ export const QUESTIONS: Question[] = [
   { q_no: 12, text: "Do you accept 60-day payment terms?", type: "yes_no", is_gate: false, gate_rule: null, applies_to_category: null },
 ];
 
-export interface Vendor {
+const BRG = "Bearings and power transmission", FST = "Fasteners", ELE = "Electrical and switchgear", LUB = "Lubricants", PPE = "Safety and PPE";
+
+/** Directory fields every vendor carries. GSTINs are fictional. */
+export interface DirectoryFields {
+  categories: string[];
+  state: string;
+  gstin: string | null;
+  gstin_status: "active" | "suspended" | "cancelled" | "not_applicable";
+  rating: number;
+  active: boolean;
+  blacklisted: boolean;
+  status_note: string | null;
+}
+
+export interface Vendor extends DirectoryFields {
   short_code: "V1" | "V2" | "V3" | "V4" | "V5";
   name: string;
   city: string;
@@ -62,13 +76,33 @@ export interface Vendor {
   msme: boolean;
 }
 
+const ok = { active: true, blacklisted: false, status_note: null, gstin_status: "active" as const };
+
+/** The five vendors invited to RFQ-MRO-26-0142, whose replies the demo reads. */
 export const VENDORS: Vendor[] = [
-  { short_code: "V1", name: "Kaveri Industrial Supplies", city: "Pune", contact_name: "Rohan Kulkarni", contact_email: "sales@kaveri-industrial.example", is_incumbent: true, msme: false },
-  { short_code: "V2", name: "Prakash Bearings & Transmission", city: "Hosur", contact_name: "S. Prakash", contact_email: "quotes@prakash-bearings.example", is_incumbent: false, msme: true },
-  { short_code: "V3", name: "Deccan Tools & Safety", city: "Bengaluru", contact_name: "Meera Iyer", contact_email: "meera@deccan-tools.example", is_incumbent: false, msme: true },
-  { short_code: "V4", name: "Lionsgate Trading FZE", city: "Jebel Ali, UAE", contact_name: "Faisal Khan", contact_email: "faisal@lionsgate-fze.example", is_incumbent: false, msme: false },
-  { short_code: "V5", name: "Shree Ganesh Hardware", city: "Chakan", contact_name: "Ganesh Patil", contact_email: "shreeganesh.hw@mail.example", is_incumbent: false, msme: true },
+  { short_code: "V1", name: "Kaveri Industrial Supplies", city: "Pune", contact_name: "Rohan Kulkarni", contact_email: "sales@kaveri-industrial.example", is_incumbent: true, msme: false, ...ok, categories: [BRG, FST, ELE, LUB], state: "Maharashtra", gstin: "27AAKCK4821M1Z3", rating: 4.2 },
+  { short_code: "V2", name: "Prakash Bearings & Transmission", city: "Hosur", contact_name: "S. Prakash", contact_email: "quotes@prakash-bearings.example", is_incumbent: false, msme: true, ...ok, categories: [BRG, FST, ELE, LUB], state: "Tamil Nadu", gstin: "33AAFFP7710Q1Z8", rating: 4.0 },
+  { short_code: "V3", name: "Deccan Tools & Safety", city: "Bengaluru", contact_name: "Meera Iyer", contact_email: "meera@deccan-tools.example", is_incumbent: false, msme: true, ...ok, categories: [BRG, ELE, LUB, PPE], state: "Karnataka", gstin: "29AAGCD3361H1Z2", rating: 3.4 },
+  { short_code: "V4", name: "Lionsgate Trading FZE", city: "Jebel Ali, UAE", contact_name: "Faisal Khan", contact_email: "faisal@lionsgate-fze.example", is_incumbent: false, msme: false, ...ok, gstin_status: "not_applicable", categories: [BRG, ELE, LUB], state: "Dubai (UAE)", gstin: null, rating: 3.6 },
+  { short_code: "V5", name: "Shree Ganesh Hardware", city: "Chakan", contact_name: "Ganesh Patil", contact_email: "shreeganesh.hw@mail.example", is_incumbent: false, msme: true, ...ok, categories: [FST, BRG], state: "Maharashtra", gstin: "27ABVPP2219K1Z6", rating: 3.1 },
 ];
 
-/** Fictional vendors that appear only in PO history */
-export const HISTORY_ONLY_VENDORS = ["Metro Industrial Traders"];
+export interface DirectoryVendor extends DirectoryFields {
+  short_code: string;
+  name: string;
+  city: string;
+  contact_email: string;
+  is_incumbent: boolean;
+  msme: boolean;
+}
+
+/** Five more fictional vendors for the directory: not invited to RFQ-0142. One inactive, one blacklisted. */
+export const EXTRA_VENDORS: DirectoryVendor[] = [
+  { short_code: "V6", name: "Metro Industrial Traders", city: "Pune", contact_email: "orders@metro-industrial.example", is_incumbent: false, msme: true, ...ok, categories: [LUB, FST], state: "Maharashtra", gstin: "27AADFM5508B1Z1", rating: 3.8 },
+  { short_code: "V7", name: "Sahyadri Electricals & Controls", city: "Nashik", contact_email: "sales@sahyadri-electricals.example", is_incumbent: false, msme: true, ...ok, categories: [ELE], state: "Maharashtra", gstin: "27AAJCS9043D1Z4", rating: 4.1 },
+  { short_code: "V8", name: "Kongu Power Transmission", city: "Coimbatore", contact_email: "enquiry@kongu-pt.example", is_incumbent: false, msme: true, ...ok, categories: [BRG], state: "Tamil Nadu", gstin: "33AAKFK6672L1Z9", rating: 3.9 },
+  { short_code: "V9", name: "Gujarat Fastener Works", city: "Ahmedabad", contact_email: "gfw.sales@mail.example", is_incumbent: false, msme: true, categories: [FST], state: "Gujarat", gstin: "24AAHFG3157N1Z7", rating: 3.5, active: false, blacklisted: false, gstin_status: "suspended", status_note: "Inactive: GST registration suspended since Sep 2026" },
+  { short_code: "V10", name: "Vidarbha Lubes & Chemicals", city: "Nagpur", contact_email: "vlc@vidarbha-lubes.example", is_incumbent: false, msme: true, categories: [LUB, PPE], state: "Maharashtra", gstin: "27AAMFV8820C1Z5", rating: 2.4, active: true, blacklisted: true, gstin_status: "active", status_note: "Blacklisted: failed batch quality audit and short supply on two POs, Aug 2026" },
+];
+
+

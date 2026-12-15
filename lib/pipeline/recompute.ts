@@ -3,6 +3,7 @@
  * All math lives in lib/normalize and lib/exceptions (pure); this file only loads and writes. No LLM calls.
  * Buyer decisions (exception status and resolution) survive every recompute.
  */
+import { invitedFrom, onlyInvited } from "@/lib/rfx/invited";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { analyzeTerms, type TermInput, type VendorTermFacts } from "@/lib/normalize/terms";
 import {
@@ -95,7 +96,9 @@ export async function computeRfx(db: SupabaseClient, rfxId: string, overrides: P
     };
   });
 
-  const vendors = await must<VendorInput[]>(db.from("vendors").select("id, short_code, name").order("short_code"), "vendors");
+  // only the vendors this RFQ was sent to (every vendor when it has no list)
+  const rfxTerms = (await db.from("rfx").select("terms").eq("id", rfxId).single()).data?.terms;
+  const vendors = onlyInvited(await must<VendorInput[]>(db.from("vendors").select("id, short_code, name").order("short_code"), "vendors"), invitedFrom(rfxTerms));
   type ItemRow = Omit<ItemInput, "received_at" | "mappings"> & { vendor_files: { received_at: string; rfx_id: string; reply_to_draft: string | null; channel: string | null }; line_mappings: ItemInput["mappings"] };
   const itemRows = await must<ItemRow[]>(
     db.from("extracted_items")

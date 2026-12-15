@@ -8,6 +8,7 @@ import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { addDays, addQuestions, applyOps, fromLibrary, questionnaireNote, suggestQuestions, type LibraryQuestion, blockers, MAX_DUE_DAYS, todayIST, CONTRACT_TYPES, DELIVERY_PLANS, intakeSteps, isSpot, missingFields, noAlternates, PLANTS, proposeLines, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
 import { QuestionnaireCard } from "./questionnaire-card";
+import { VendorPicker } from "./vendor-picker";
 import { attachLines, copilotEdit, sendToVendors } from "@/app/(buyer)/rfq/new/actions";
 
 type Msg = { role: "copilot" | "buyer"; text: string; chips?: string[]; step?: string; multi?: boolean; tone?: "warn" | "ok" };
@@ -24,7 +25,7 @@ export interface StudioVendor {
   is_incumbent: boolean;
 }
 
-export function Studio({ master: initialMaster, questionnaire, library, terms, templateCode, vendors }: { master: MasterItem[]; questionnaire: StudioQuestion[]; library: LibraryQuestion[]; terms: Record<string, unknown>; templateCode: string; vendors: StudioVendor[] }) {
+export function Studio({ master: initialMaster, questionnaire, library, terms, templateCode }: { master: MasterItem[]; questionnaire: StudioQuestion[]; library: LibraryQuestion[]; terms: Record<string, unknown>; templateCode: string }) {
   const [master, setMaster] = useState(initialMaster);
   const categories = useMemo(() => [...new Set(master.map((m) => m.category))], [master]);
   const steps = useMemo(() => intakeSteps(categories), [categories]);
@@ -37,7 +38,7 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
   const [picked, setPicked] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const [sent, setSent] = useState<{ code: string; title: string; invites: { vendor: string; link: string }[] } | null>(null);
-  const [chosen, setChosen] = useState<string[]>(() => vendors.map((v) => v.id));
+  const [chosen, setChosen] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const endRef = useRef<HTMLDivElement>(null);
@@ -285,23 +286,8 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
           ) : (
             <>
               <div className="w-full">
-                <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
-                  Send to <span className="text-xs font-normal text-muted">{chosen.length} of {vendors.length} vendors</span>
-                  <button onClick={() => setChosen(chosen.length === vendors.length ? [] : vendors.map((v) => v.id))} className="ml-auto text-xs font-medium text-brand hover:underline">{chosen.length === vendors.length ? "Clear all" : "Select all"}</button>
-                </div>
-                <div className="grid gap-1.5 sm:grid-cols-2">
-                  {vendors.map((v) => {
-                    const on = chosen.includes(v.id);
-                    return (
-                      <label key={v.id} className={cn("flex cursor-pointer items-center gap-2 rounded-input border px-3 py-2 text-sm", on ? "border-brand bg-brand-soft" : "border-line bg-white")}>
-                        <input type="checkbox" checked={on} onChange={() => setChosen((c) => (on ? c.filter((x) => x !== v.id) : [...c, v.id]))} className="accent-[var(--color-brand)]" />
-                        <span className="text-xs text-muted">{v.short_code}</span>
-                        <span className="flex-1 truncate">{v.name}</span>
-                        <span className="text-xs text-muted">{v.city}{v.is_incumbent ? " · incumbent" : ""}</span>
-                      </label>
-                    );
-                  })}
-                </div>
+                <div className="mb-2 text-sm font-semibold">Send to</div>
+                <VendorPicker lineCodes={s.lines.map((l) => l.item_code)} chosen={chosen} setChosen={setChosen} />
               </div>
               {questionnaireNote(s) && <div className="w-full rounded-input bg-brand-soft px-3 py-2 text-xs text-brand">{questionnaireNote(s)}</div>}
               <div className="flex-1 text-xs text-muted">Sending creates the RFQ, sets its status to Sent and logs one invitation per chosen vendor with their AerSell link. No email leaves the app.</div>

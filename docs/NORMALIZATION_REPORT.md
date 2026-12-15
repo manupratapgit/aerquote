@@ -6,10 +6,10 @@ Each vendor x line cell is compared with the answer key on value, status and exp
 
 | Result | Cells | Meaning |
 |---|---|---|
-| Exact | 145 | Value, status and exceptions all match |
+| Exact | 147 | Value, status and exceptions all match |
 | Extra flags | 0 | Value and status match; the app raised an extra exception the key does not list |
 | Value held out | 3 | Every expected exception raised; the value is null or kept out of totals pending the buyer |
-| Wrong | 2 | A wrong value counted in totals, or an expected exception missed |
+| Wrong | 0 | A wrong value counted in totals, or an expected exception missed |
 | Total | 150 | |
 
 Planted edges (expected exception types, line and vendor level): 104 of 104 raised.
@@ -28,8 +28,6 @@ Planted edges (expected exception types, line and vendor level): 104 of 104 rais
 
 | Vendor | Line | Key | App | Key exceptions | App exceptions | Result |
 |---|---|---|---|---|---|---|
-| V1 | NAC-FST-0204 | null low_confidence | 1.31 accepted_by_buyer | unit_ambiguous | unit_ambiguous | wrong |
 | V4 | NAC-BRG-0103 | 4322.18 low_confidence | null low_confidence | currency_converted, low_confidence_read | currency_converted, low_confidence_read | value held out |
 | V4 | NAC-BRG-0104 | 352.37 low_confidence | null low_confidence | currency_converted, low_confidence_read | currency_converted, low_confidence_read | value held out |
 | V4 | NAC-ELE-0304 | 2085.46 converted | 2085.46 low_confidence | currency_converted | currency_converted, low_confidence_read | value held out |
-| V5 | NAC-PTR-0107 | 305 inferred | 305 accepted_by_buyer | freight_excluded, inferred_from_baseline | freight_excluded, inferred_from_baseline | wrong |

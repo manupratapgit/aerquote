@@ -33,6 +33,9 @@ function vendorFor(item: CatalogItem, qi: number): string {
   if (V5_LAST_PO_LINES.includes(item.code)) return qi >= 2 ? "Shree Ganesh Hardware" : "Kaveri Industrial Supplies";
   if (["NAC-BRG-0103", "NAC-BRG-0104", "NAC-BRG-0106"].includes(item.code)) return qi % 2 === 0 ? "Kaveri Industrial Supplies" : "Prakash Bearings & Transmission";
   if (["NAC-LUB-0403", "NAC-LUB-0404"].includes(item.code)) return qi === 1 ? "Kaveri Industrial Supplies" : "Metro Industrial Traders";
+  // older quarters only, so every line's last PO (price and vendor) is unchanged: V3 and V4 have some history too
+  if (["NAC-ELE-0301", "NAC-ELE-0302", "NAC-ELE-0303"].includes(item.code) && qi === 0) return "Lionsgate Trading FZE";
+  if (["NAC-BRG-0101", "NAC-BRG-0102", "NAC-ELE-0305"].includes(item.code) && qi === 1) return "Deccan Tools & Safety";
   return "Kaveri Industrial Supplies";
 }
 

@@ -10,6 +10,7 @@ import { db } from "@/lib/server/db";
 import { formatINRCompact } from "@/lib/format";
 import type { ScenarioResult } from "@/lib/scenarios/engine";
 import { cn } from "@/lib/utils";
+import { invitedFrom, onlyInvited } from "@/lib/rfx/invited";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +32,9 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
   if (!rfx) notFound();
   const [list, vendors] = await Promise.all([
     db().from("scenarios").select("id, name, created_by, created_at, result").eq("rfx_id", rfx.id).order("created_at", { ascending: false }),
-    db().from("vendors").select("short_code, name").order("short_code"),
+    db().from("vendors").select("id, short_code, name").order("short_code"),
   ]);
+  const invited = invitedFrom((await db().from("rfx").select("terms").eq("id", rfx.id).single()).data?.terms);
   const scenarios = (list.data ?? []) as { id: string; name: string; created_by: string; created_at: string; result: ScenarioResult }[];
   const cur = scenarios.find((x) => x.id === s) ?? scenarios[0];
   const r = cur?.result;
@@ -41,7 +43,7 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
     <div className="space-y-4">
       <Card className="p-4">
         <div className="mb-3 text-sm font-semibold">New scenario</div>
-        <ScenarioBuilder rfqCode={id} vendors={(vendors.data ?? []).map((v) => ({ code: v.short_code, name: v.name }))} />
+        <ScenarioBuilder rfqCode={id} vendors={onlyInvited(vendors.data ?? [], invited).map((v) => ({ code: v.short_code, name: v.name }))} />
       </Card>
 
       {!cur ? (

@@ -9,7 +9,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { scriptDb, must, DERIVED_TABLES } from "./db";
 import { CATALOG } from "./dataset/catalog";
-import { RFX, BUYER, QUESTIONS, VENDORS } from "./dataset/rfx";
+import { RFX, BUYER, QUESTIONS, VENDORS, EXTRA_VENDORS } from "./dataset/rfx";
 import { buildBaseline } from "./dataset/baseline";
 import { seedLibrary } from "./seed-library";
 
@@ -38,7 +38,7 @@ async function main() {
   must(await db.from("rfx").delete().eq("code", RFX.code), "clear rfx");
   must(await db.from("baseline_prices").delete().not("id", "is", null), "clear baseline");
   must(await db.from("items").delete().in("buyer_item_code", CATALOG.map((c) => c.code)), "clear items");
-  must(await db.from("vendors").delete().in("short_code", VENDORS.map((v) => v.short_code)), "clear vendors");
+  must(await db.from("vendors").delete().in("short_code", [...VENDORS, ...EXTRA_VENDORS].map((v) => v.short_code)), "clear vendors");
 
   // ---- items ----
   const items = must(
@@ -68,7 +68,7 @@ async function main() {
   // ---- vendors ----
   const vendors = must(
     await db.from("vendors").insert(
-      VENDORS.map((v) => ({
+      [...VENDORS, ...EXTRA_VENDORS].map((v) => ({
         name: v.name,
         short_code: v.short_code,
         contact_email: v.contact_email,
@@ -76,11 +76,20 @@ async function main() {
         is_incumbent: v.is_incumbent,
         msme: v.msme,
         sell_token: crypto.randomBytes(12).toString("hex"),
+        categories: v.categories,
+        state: v.state,
+        gstin: v.gstin,
+        gstin_status: v.gstin_status,
+        rating: v.rating,
+        active: v.active,
+        blacklisted: v.blacklisted,
+        status_note: v.status_note,
       })),
     ).select("id, short_code"),
     "insert vendors",
   )!;
   const vendorId = new Map(vendors.map((v) => [v.short_code, v.id]));
+  const vendorByName = new Map([...VENDORS, ...EXTRA_VENDORS].map((v) => [v.name, vendorId.get(v.short_code)]));
 
   // ---- RFx, lines, questionnaire ----
   const rfx = must(
@@ -91,7 +100,8 @@ async function main() {
       buyer_org: BUYER.org,
       plant: RFX.plant,
       status: RFX.status,
-      terms: { ...RFX.terms, issued_on: RFX.issued_on },
+      // sent to V1 to V5 only; the directory's other vendors were not invited
+      terms: { ...RFX.terms, issued_on: RFX.issued_on, invited_vendor_ids: VENDORS.map((v) => vendorId.get(v.short_code)) },
       due_date: RFX.due_date,
     }).select("id").single(),
     "insert rfx",
@@ -113,7 +123,7 @@ async function main() {
   const pos = buildBaseline();
   must(
     await db.from("baseline_prices").insert(
-      pos.map((p) => ({ item_id: itemId.get(p.item_code), vendor_name: p.vendor_name, unit_price_inr: p.unit_price_inr, uom: p.uom, qty: p.qty, po_date: p.po_date, po_number: p.po_number })),
+      pos.map((p) => ({ item_id: itemId.get(p.item_code), vendor_name: p.vendor_name, vendor_id: vendorByName.get(p.vendor_name) ?? null, unit_price_inr: p.unit_price_inr, uom: p.uom, qty: p.qty, po_date: p.po_date, po_number: p.po_number })),
     ),
     "insert baseline",
   );

@@ -44,11 +44,60 @@ Note the case ID and what you saw for anything that fails. Fixes are made and te
 | C1 | Dashboard > New RFQ | The co-pilot asks for categories. Scope fields on the right can be edited |
 | C1b | Click the paperclip and attach `data/test-pack/AerQuote_TestRFQ_5_SKUs.xlsx` (a PDF instead should give a clear message) | New item codes are added to the item master. Each row becomes a line with its quantity, and the categories are filled in |
 | C2 | Type "add 200 V-belts" and "rename to Lubricants Q1 spot buy" | The line is added from the item master, with its unit. The title changes |
-| C3 | Before adding the questionnaire, look at the Send button | Send is disabled, with a list of what's missing |
-| C4 | Add standard questionnaire and terms, set the due date and plant | The blockers list clears |
-| C5 | Untick 2 vendors > Send | The confirmation shows the new title, code and "sent to 3 vendors" |
+| C3 | Before setting the scope, look at the Send button | Send is disabled, with a list of what's missing: categories, plant, contract type, delivery plan, a due date from tomorrow to 60 days out, and lines. The questionnaire is not on the list |
+| C4 | Set the scope and the due date; leave the questionnaire empty | The blockers clear. An info note says "No questionnaire: every vendor is treated as qualified" |
+| C5 | In Send to, click "Select suggested", then remove 3 chips > Send | The confirmation shows the new title, code and "sent to 3 vendors". View RFx opens the RFx tab |
 | C6 | Open the new RFQ | Header says 3 vendors. Vendors tab lists only those 3. The pager shows 2 / 2 |
 | C7 | Copy the AerSell link of an uninvited vendor, change the rfq= part to the new code, open it | "Not found": an uninvited vendor can't see the RFQ |
+
+## G. Questionnaire builder (Studio)
+
+| ID | Steps | Expected |
+|---|---|---|
+| G1 | Start from RFQ-MRO-26-0142, scroll to Questionnaire | 12 questions. "Suggested for this RFQ" lists the category questions for these lines (no Safety one: no PPE lines) |
+| G2 | Add a suggestion; write a custom question, tick Gate, click Add without "Qualifies on" | Refused: "For a yes/no gate, say which answer qualifies". With Yes chosen it is added as the last question |
+| G3 | Move a question up, edit one, delete one | Numbers stay 1, 2, 3... with no gaps |
+| G4 | Delete every Electrical line | The switchgear question shows an amber "No lines in Electrical and switchgear any more" with Remove. Nothing is deleted on its own |
+| G5 | Type in the co-pilot "add the MSDS question and remove question 10" | Both applied; an unknown library question is refused |
+| G6 | Open RFQ-0142's Questionnaire tab | "Sent to vendors on 24 Nov 2026; questions cannot change after sending" |
+
+## H. AerSell questionnaire
+
+| ID | Steps | Expected |
+|---|---|---|
+| H1 | Open a vendor's AerSell link on RFQ-0142 | A Questionnaire card above Reply. Gate questions say "Required to qualify"; nothing says what answer qualifies. Email answers are prefilled with "From your email of ..., please confirm" |
+| H2 | As a vendor with an open questionnaire question (V4 after a reset), answer, Save, reload | The draft is still there; the buyer side is unchanged |
+| H3 | Submit | The questionnaire question shows "Resolved by your reply". The buyer's Questionnaire tab shows "AerSell form" with the time. The form becomes read-only once nothing is open and the due date has passed |
+| H4 | Type "two weeks" in a number question and Save | "Enter a number" under that question |
+
+## I. Award letters
+
+| ID | Steps | Expected |
+|---|---|---|
+| I1 | Approve an award with notify ticked | The Award tab lists an award letter per awarded vendor and a regret letter per invited vendor that quoted and won nothing, each "Sent" |
+| I2 | View a letter; Download all | The PDF has only that vendor's lines, prices and total, the RFQ's terms and a signature block. The zip has every letter |
+| I3 | Open an awarded vendor's AerSell link | "You have been awarded N lines, INR X a year" with its lines only. Download the letter: the buyer side shows Viewed. Acknowledge with a name: Acknowledged by that name |
+| I4 | Open a regret vendor's link | "Not awarded this time" and Download letter; no prices or ranks |
+
+## J. Scenarios
+
+| ID | Steps | Expected |
+|---|---|---|
+| J1 | Scenarios tab, Strategy dropdown | Cost saving, Fastest delivery, Consolidation, Risk spread, Single vendor; each shows only its own inputs |
+| J2 | Fastest delivery, cap 10%, qualified only | Average and worst lead time, lines with no lead time stated, and the premium over Cost saving on the same lines |
+| J3 | Consolidation, max 2 vendors | Two vendors used, the vendor set and how many sets were tried, uncovered lines with the reason |
+| J4 | Compare saved scenarios table | Total, savings, coverage, vendors used, average lead time and max share for each |
+| J5 | Analyst: "Consolidate the award to 2 vendors" | It runs the consolidation scenario and quotes the tool's figures |
+
+## K. Vendor directory (Studio Send step)
+
+| ID | Steps | Expected |
+|---|---|---|
+| K1 | Start from RFQ-0142, scroll to Send to | 10 vendors, scored. Category chips default to the RFQ's 4 categories. SUGGESTED badges with up to 3 reasons each |
+| K2 | Look at V9 and V10 | Greyed out with the reason (GST suspended; blacklisted after an audit); their boxes cannot be ticked |
+| K3 | Search a GSTIN fragment, e.g. 27AAJCS | Only V7 |
+| K4 | Select suggested, then remove all but V1 and V5 | "Only 1 vendor covers Electrical and switchgear" and "Only 1 vendor covers Lubricants" |
+| K5 | Send | The audit log records what was suggested and what was selected |
 
 ## D. AerSell: the vendor side
 

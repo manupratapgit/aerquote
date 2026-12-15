@@ -5,6 +5,7 @@ import { db } from "@/lib/server/db";
 import { callTool, modelFor } from "@/lib/llm/client";
 import { getCached, putCached, sha256 } from "@/lib/llm/cache";
 import * as CP from "@/lib/llm/prompts/copilot.v3";
+import { searchDirectory, type DirectoryQuery } from "@/lib/server/vendor-directory";
 import { friendlyError } from "@/lib/llm/errors";
 import { loadStudioData, masterText } from "@/lib/studio/load";
 import { asObjects, readTable, upsertItems, validateItems } from "@/lib/items/import";
@@ -148,9 +149,13 @@ export async function sendToVendors(state: StudioState, vendorIds: string[]): Pr
   if (miss.length) return { ok: false, error: `Fill in ${miss.map((m) => `line ${m.line_no} ${m.fields.join(" and ")}`).join("; ")} first.` };
   const block = blockers(state);
   if (block.length) return { ok: false, error: block.join(" ") };
-  const all = (await db().from("vendors").select("id, short_code, name, contact_email, sell_token").order("short_code")).data ?? [];
+  const all = (await db().from("vendors").select("id, short_code, name, contact_email, sell_token, active, blacklisted, status_note").order("short_code")).data ?? [];
   const vendors = all.filter((v) => vendorIds.includes(v.id));
   if (!vendors.length) return { ok: false, error: "Pick at least one vendor to send the RFQ to." };
+  const barred = vendors.filter((v) => v.blacklisted || !v.active);
+  if (barred.length) return { ok: false, error: `${barred.map((v) => `${v.short_code} ${v.name}: ${v.status_note ?? (v.blacklisted ? "blacklisted" : "inactive")}`).join("; ")}. Remove ${barred.length === 1 ? "it" : "them"} to send.` };
+  // what the directory suggested for these lines, recorded next to what the buyer chose
+  const dir = await searchDirectory({ lineCodes: state.lines.map((x) => x.item_code), suggestedOnly: true });
   const { master } = await loadStudioData(db());
   const idOf = new Map(master.map((i) => [i.code, i.id]));
   const codes = ((await db().from("rfx").select("code").like("code", "RFQ-MRO-26-%")).data ?? []).map((r) => Number(r.code.split("-").pop()));
@@ -177,6 +182,22 @@ export async function sendToVendors(state: StudioState, vendorIds: string[]): Pr
     subject: `${code}: request for quotation, ${state.title}`,
     body: `Dear ${v.name} team,\n\nPlease quote for ${code} (${state.title}), ${state.lines.length} lines, by ${due}. Reply in your own format: a sheet, a PDF or an email is fine. Your link: ${invites[i].link}\n\nRegards,\nAnanya Rao\nCategory Buyer`,
   })));
-  await db().from("audit_log").insert({ actor: "buyer", action: "rfx_sent", entity: "rfx", entity_id: rfxId, after: { code, title: state.title, lines: state.lines.length, questions: state.questionnaire.length, vendors: vendors.map((v) => v.short_code) } });
+  await db().from("audit_log").insert([
+    { actor: "system", action: "vendors_suggested", entity: "rfx", entity_id: rfxId, after: { suggested: dir.top.map((v) => ({ vendor: v.short_code, score: v.suggestion.score, reasons: v.suggestion.reasons })) } },
+    {
+      actor: "buyer", action: "vendors_selected", entity: "rfx", entity_id: rfxId,
+      after: { selected: vendors.map((v) => v.short_code), from_suggestions: vendors.filter((v) => dir.top.some((t) => t.id === v.id)).map((v) => v.short_code), not_suggested: vendors.filter((v) => !dir.top.some((t) => t.id === v.id)).map((v) => v.short_code) },
+    },
+    { actor: "buyer", action: "rfx_sent", entity: "rfx", entity_id: rfxId, after: { code, title: state.title, lines: state.lines.length, questions: state.questionnaire.length, vendors: vendors.map((v) => v.short_code) } },
+  ]);
   return { ok: true, code, title: state.title, invites };
+}
+
+/** Vendor search for the Send step: scored and filtered on the server, one page at a time. */
+export async function searchVendors(query: DirectoryQuery) {
+  try {
+    return { ok: true as const, ...(await searchDirectory(query)) };
+  } catch (e) {
+    return { ok: false as const, error: e instanceof Error ? e.message : String(e) };
+  }
 }

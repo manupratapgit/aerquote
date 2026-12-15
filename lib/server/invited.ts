@@ -1,23 +1,16 @@
 /**
  * Which vendors an RFQ was sent to. A Studio RFQ stores the buyer's choice in rfx.terms.invited_vendor_ids; the seeded
- * demo RFQ has no list and was sent to every vendor. Used wherever an RFQ's vendors are listed or counted, and by
+ * demo RFQ lists V1 to V5. With no list (older data), every vendor counts as invited. Used wherever an RFQ's vendors are listed or counted, and by
  * AerSell, which refuses a vendor that was not invited.
  */
 import { db } from "./db";
+import { invitedFrom, onlyInvited } from "@/lib/rfx/invited";
 
-export function invitedFrom(terms: unknown): Set<string> | null {
-  const ids = (terms as { invited_vendor_ids?: unknown } | null)?.invited_vendor_ids;
-  return Array.isArray(ids) ? new Set(ids.filter((x): x is string => typeof x === "string")) : null;
-}
+export { invitedFrom, onlyInvited };
 
 export async function invitedVendorIds(rfxId: string): Promise<Set<string> | null> {
   const r = await db().from("rfx").select("terms").eq("id", rfxId).maybeSingle();
   return invitedFrom(r.data?.terms);
-}
-
-/** Keeps only invited vendors; with no list, keeps everyone. */
-export function onlyInvited<T extends { id: string }>(vendors: T[], invited: Set<string> | null): T[] {
-  return invited ? vendors.filter((v) => invited.has(v.id)) : vendors;
 }
 
 /**

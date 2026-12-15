@@ -5,6 +5,7 @@
  * the prompt version, model, conversation so far and a hash of the data. A cached answer re-runs its recorded tool
  * calls, so tables, charts and saved scenarios are rebuilt from the database, not replayed from storage.
  */
+import { invitedFrom, onlyInvited } from "@/lib/rfx/invited";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { callChat, modelFor } from "@/lib/llm/client";
@@ -42,8 +43,8 @@ export function toolsNote(trace: ToolTrace[]) {
 
 async function context(db: SupabaseClient, rfxId: string, rfqCode: string) {
   const [rfx, vendors, lines] = await Promise.all([
-    db.from("rfx").select("title").eq("id", rfxId).single(),
-    db.from("vendors").select("short_code, name, city, is_incumbent").order("short_code"),
+    db.from("rfx").select("title, terms").eq("id", rfxId).single(),
+    db.from("vendors").select("id, short_code, name, city, is_incumbent").order("short_code"),
     db.from("rfx_lines").select("items(category)").eq("rfx_id", rfxId),
   ]);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -52,7 +53,7 @@ async function context(db: SupabaseClient, rfxId: string, rfqCode: string) {
     title: rfx.data?.title ?? "",
     buyer: "Ananya Rao, Category Buyer",
     approver: "Vikram Shetty, VP Procurement",
-    vendors: (vendors.data ?? []).map((v) => `${v.short_code} ${v.name} (${v.city}${v.is_incumbent ? ", incumbent" : ""})`),
+    vendors: onlyInvited(vendors.data ?? [], invitedFrom(rfx.data?.terms)).map((v) => `${v.short_code} ${v.name} (${v.city}${v.is_incumbent ? ", incumbent" : ""})`),
     categories: [...new Set((lines.data ?? []).map((l) => (l.items as unknown as { category: string }).category))],
     lines: lines.data?.length ?? 0,
     today,

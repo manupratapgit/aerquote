@@ -188,3 +188,17 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - Average lead time is a simple mean over awarded lines with a stated lead time, not weighted by value; lines without one are listed apart.
 - Scenarios saved before lead times were tracked show "re-run" in the comparison strip rather than a guessed figure.
 - Analyst prompt bumped to analyst.v3; two eval checks added (fastest delivery within 10% of L1 among qualified vendors; consolidate to 2 vendors). The eval was not run: the prompt bump invalidates the answer cache, so a run spends tokens.
+
+## Vendor directory and suggestions (items 3 and 4)
+- The directory has 10 vendors: V1 to V5 (invited to RFQ-0142) and 5 more. A vendor can cover several categories. V9 is inactive (GST suspended) and V10 blacklisted; both are shown with the reason and cannot be selected, and Send refuses them on the server too.
+- "Metro Industrial Traders", which existed only as a name on old POs, became V6, so all PO rows link to a vendor.
+- V3 and V4 got a few POs in older quarters so all five test vendors have purchase history; every line's last PO (price and vendor) is unchanged, so the demo figures do not move.
+- RFQ-0142 now stores its invite list (V1 to V5). Recompute, the Analyst context and the scenario vendor list use the invite list, so the five new vendors never appear on 0142.
+- Suggestion score out of 100: category coverage 40, spend in the RFQ's categories over the last 4 quarters weighted 1, 0.75, 0.5, 0.25 by quarter and scaled to the highest (30), past RFQ replies and gates (20), last PO supplier share of the lines (10). No LLM.
+- "Past RFQ behaviour" uses whether the vendor replied and whether it failed a gate (stored gate results). Quote ranks are not used and never shown.
+- A vendor with no RFQ history gets 0 of the 20 behaviour points: the score counts evidence, not potential.
+- Excluded from suggestions: inactive, blacklisted, or failed the gates on both of its last two RFQs.
+- "Suggested" is the top 6 eligible vendors that cover at least one of the RFQ's categories; Select suggested adds them.
+- Search, scoring and paging run on the server; the browser gets one page of 20 and the vendors already selected.
+- The suggestion and the final selection (with which picks came from suggestions) are written to the audit log on Send.
+- db:reset now also sets awarded RFQs back to in progress, since it clears the awards.
