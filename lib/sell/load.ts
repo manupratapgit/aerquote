@@ -8,11 +8,27 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClarifyLine, OwnQuote } from "@/lib/clarify/build";
 import { isInvited } from "@/lib/server/invited";
 import { buildSellerView, questionnaireKeys, type AwardRow, type SellerException, type SellerView } from "./view";
+import { formProgress, formState, sellerQuestions, type SellQuestion, type StoredAnswer, type StoredQuestion } from "./questionnaire";
+import { todayIST } from "@/lib/studio/studio";
 
 export interface SellerPage {
   view: SellerView;
   lines: { line_no: number; description: string; make: string; uom: string; annual_qty: number }[];
   token: string;
+  questionnaire: { questions: SellQuestion[]; editable: boolean; note: string; submitted_at: string | null; draft_at: string | null };
+}
+
+/** The questionnaire as this vendor may see it: question text and type, never the gate rule or result. */
+export async function loadSellerQuestionnaire(db: SupabaseClient, rfx: { id: string; due_date: string | null; status: string }, vendorId: string, files: { id: string; received_at: string; channel: string }[]) {
+  const qs = ((await db.from("questionnaire_questions").select("id, q_no, text, type, is_gate").eq("rfx_id", rfx.id).order("q_no")).data ?? []) as StoredQuestion[];
+  const [ansR, askR] = await Promise.all([
+    qs.length ? db.from("questionnaire_answers").select("question_id, answer_text, answer_value, evidence_file, status, source").eq("vendor_id", vendorId).in("question_id", qs.map((q) => q.id)) : Promise.resolve({ data: [] }),
+    db.from("exceptions").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id).eq("vendor_id", vendorId).eq("type", "questionnaire_unanswered").in("status", ["open", "sent_to_vendor"]),
+  ]);
+  const answers = (ansR.data ?? []) as StoredAnswer[];
+  const fileMap = new Map(files.map((f) => [f.id, { received_at: f.received_at, channel: f.channel }]));
+  const state = formState({ today: todayIST(), due_date: rfx.due_date, status: rfx.status, askedQuestionnaire: (askR.count ?? 0) > 0 });
+  return { qs, answers, questions: sellerQuestions(qs, answers, fileMap), ...state, ...formProgress(answers) };
 }
 
 export async function loadSellerPage(db: SupabaseClient, token: string, rfqCode: string): Promise<SellerPage | null> {
@@ -82,9 +98,11 @@ export async function loadSellerPage(db: SupabaseClient, token: string, rfqCode:
     coverage: { termTypes, lineIds: replyLines, answeredQuestions: answered, at },
     awardRows,
   });
+  const qn = await loadSellerQuestionnaire(db, rfx, vendor.id, (filesR.data ?? []) as { id: string; received_at: string; channel: string }[]);
   return {
     view,
     token,
+    questionnaire: { questions: qn.questions, editable: qn.editable, note: qn.note, submitted_at: qn.submitted_at, draft_at: qn.draft_at },
     lines: rows.map((l) => ({ line_no: l.line_no, description: l.items.description, make: [l.items.manufacturer, l.items.mpn].filter(Boolean).join(" ") || "Any make", uom: l.uom_requested, annual_qty: Number(l.annual_qty) })),
   };
 }

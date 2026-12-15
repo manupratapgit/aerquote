@@ -40,6 +40,21 @@ export async function resetDemo(db: SupabaseClient) {
     }
     await must(db.from("vendor_files").delete().in("id", ids), "added files");
   }
+  // AerSell form answers and drafts: back to what the vendor's files said, or removed
+  const formRows = (await must(db.from("questionnaire_answers").select("id, source").or("source->>kind.eq.aersell,source->>kind.eq.aersell_draft,source->aersell_draft.not.is.null"), "AerSell answers")) ?? [];
+  for (const a of formRows) {
+    const src = (a.source ?? {}) as { kind?: string; supersedes?: Record<string, unknown>; aersell_draft?: unknown };
+    if (src.kind !== "aersell" && src.kind !== "aersell_draft") {
+      const { aersell_draft: _d, ...rest } = src;
+      void _d;
+      await must(db.from("questionnaire_answers").update({ source: rest }).eq("id", a.id), "drop draft");
+      continue;
+    }
+    let prev = src.supersedes;
+    while (prev && ["aersell", "aersell_draft"].includes(String((prev.source as { kind?: string } | null)?.kind))) prev = (prev.source as { supersedes?: Record<string, unknown> }).supersedes;
+    if (prev) await must(db.from("questionnaire_answers").update({ answer_text: prev.answer_text, answer_value: prev.answer_value, evidence_file: prev.evidence_file, status: prev.status, source: prev.source }).eq("id", a.id), "restore answer");
+    else await must(db.from("questionnaire_answers").delete().eq("id", a.id), "remove answer");
+  }
   if (extra.length) await must(db.from("rfx").delete().in("id", extra.map((r) => r.id)), "studio RFxs");
   await must(db.from("awards").delete().not("id", "is", null), "awards");
   await must(db.from("outbox").delete().not("id", "is", null), "outbox");

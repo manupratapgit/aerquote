@@ -4,6 +4,7 @@ import { Award, CheckCircle2, CircleDot, CircleHelp, Clock, ListChecks } from "l
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { db } from "@/lib/server/db";
 import { SellerReply } from "@/components/sell/reply";
+import { SellerQuestionnaire } from "@/components/sell/questionnaire";
 import { DEMO_RFX } from "@/lib/demo/reset";
 import { loadSellerPage } from "@/lib/sell/load";
 import { formatINR } from "@/lib/format";
@@ -86,6 +87,8 @@ export default async function SellPage({ params, searchParams }: { params: Promi
             </div>
           )}
         </GradientCard>
+
+        <SellerQuestionnaire token={token} rfqCode={view.rfx_code} {...page.questionnaire} />
 
         {!view.closed && (
           <Card className="p-5">

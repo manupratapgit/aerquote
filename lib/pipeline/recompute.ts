@@ -171,7 +171,7 @@ export interface RecomputeSummary {
 /** Compute and persist. Idempotent: the same inputs and buyer decisions always give the same rows. */
 export interface RecomputeOptions {
   /** Set when this recompute follows a vendor's reply: what the reply cleared is resolved, with an audit entry. */
-  reply?: { vendorId: string; version: number };
+  reply?: { vendorId: string; version?: number; label?: string };
 }
 
 export async function recomputeRfx(db: SupabaseClient, rfxId: string, opts: RecomputeOptions = {}): Promise<RecomputeSummary> {
@@ -237,7 +237,7 @@ export async function recomputeRfx(db: SupabaseClient, rfxId: string, opts: Reco
   // The vendor's reply answered these: close them as resolved and keep them as a record.
   const byReply = opts.reply ? stale.filter((e) => e.vendor_id === opts.reply!.vendorId && (e.status === "open" || e.status === "sent_to_vendor")) : [];
   if (byReply.length) {
-    const reason = `Resolved by vendor reply v${opts.reply!.version}`;
+    const reason = `Resolved by ${opts.reply!.label ?? `vendor reply v${opts.reply!.version}`}`;
     const at = new Date().toISOString();
     await must(db.from("exceptions").update({ status: "resolved", resolution: { reason, by: "vendor_reply", version: opts.reply!.version, at } }).in("id", byReply.map((e) => e.id)), "resolve by reply");
     await must(db.from("audit_log").insert(byReply.map((e) => ({ actor: "system", action: "exception_resolved_by_reply", entity: "exceptions", entity_id: e.id, before: { status: e.status, message: e.message }, after: { status: "resolved", reason: reason.toLowerCase() } }))), "audit");

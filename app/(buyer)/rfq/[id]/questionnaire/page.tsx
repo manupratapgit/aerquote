@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { BadgeCheck, CircleHelp, CircleX, ListChecks, Paperclip, Minus } from "lucide-react";
+import { BadgeCheck, CircleHelp, CircleX, Globe, ListChecks, Mail, MessageCircle, Paperclip, Minus, Upload } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
 import { getRfxByCode } from "@/lib/server/inbox";
 import { db } from "@/lib/server/db";
-import { formatDayIST } from "@/lib/format";
+import { formatDateTimeIST, formatDayIST } from "@/lib/format";
 import { checkGate, evaluateGates, type AnswerInput, type GateResult, type QuestionInput } from "@/lib/exceptions/gates";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +17,28 @@ function GateIcon({ r }: { r: GateResult | "pass" | "fail" | "unknown" }) {
   return <CircleHelp className="h-4 w-4 text-warning" />;
 }
 
+const CHANNEL = {
+  aersell: { label: "AerSell form", Icon: Globe },
+  email: { label: "Email", Icon: Mail },
+  whatsapp: { label: "WhatsApp", Icon: MessageCircle },
+  upload: { label: "Uploaded by buyer", Icon: Upload },
+} as const;
+
+/** Where an answer came from: the AerSell form, or the vendor file it was read from. */
+function AnswerSource({ source, files }: { source: Record<string, unknown> | null | undefined; files: Map<string, { channel: string; received_at: string; file_name: string }> }) {
+  if (!source) return null;
+  const f = source.kind === "aersell" ? null : files.get(String(source.vendor_file_id ?? ""));
+  const ch = source.kind === "aersell" ? "aersell" : f?.channel;
+  if (!ch) return null;
+  const c = CHANNEL[ch as keyof typeof CHANNEL] ?? CHANNEL.email;
+  const at = source.kind === "aersell" ? String(source.at) : f!.received_at;
+  return (
+    <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted" title={f ? f.file_name : "Submitted by the vendor on AerSell"}>
+      <c.Icon className="h-3 w-3" /> {c.label} · {formatDateTimeIST(at)}{source.supersedes ? " · replaces an earlier answer" : ""}
+    </div>
+  );
+}
+
 const OVERALL = {
   pass: { label: "Gates pass", cls: "bg-success-soft text-success" },
   fail: { label: "Gates fail", cls: "bg-danger-soft text-danger" },
@@ -27,13 +49,15 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
   const { id } = await params;
   const rfx = await getRfxByCode(id);
   if (!rfx) notFound();
-  const [qR, sR, vR, aR, nR] = await Promise.all([
+  const [qR, sR, vR, aR, nR, fR] = await Promise.all([
     db().from("questionnaire_questions").select("id, q_no, text, type, is_gate, gate_rule, applies_to_category").eq("rfx_id", rfx.id).order("q_no"),
     db().from("rfx").select("terms, created_at").eq("id", rfx.id).single(),
     db().from("vendors").select("id, short_code, name").order("short_code"),
     db().from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status, source"),
     db().from("normalized_quotes").select("vendor_id, is_alternate, status, rfx_lines!inner(rfx_id, items(category))").eq("rfx_lines.rfx_id", rfx.id),
+    db().from("vendor_files").select("id, channel, received_at, file_name").eq("rfx_id", rfx.id),
   ]);
+  const fileMap = new Map((fR.data ?? []).map((f) => [f.id as string, { channel: f.channel as string, received_at: f.received_at as string, file_name: f.file_name as string }]));
   const questions = (qR.data ?? []) as (QuestionInput & { type: string })[];
   const qIds = new Set(questions.map((q) => q.id));
   const answers = ((aR.data ?? []) as (AnswerInput & { vendor_id: string })[]).filter((a) => qIds.has(a.question_id));
@@ -114,6 +138,7 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
                         {g && <span title={g.reason}><GateIcon r={g.result} /></span>}
                         <div className="min-w-0">
                           <div className={cn(unanswered && "text-muted")}>{unanswered ? "Not answered" : a!.answer_text || String(a!.answer_value ?? "")}</div>
+                          {!unanswered && <AnswerSource source={a!.source as Record<string, unknown> | null} files={fileMap} />}
                           {a?.status === "conflicting" && <div className="text-[11px] font-medium text-danger">Conflicting across files</div>}
                           {a?.status === "partial" && <div className="text-[11px] text-warning">Partial</div>}
                           {a?.evidence_file && (

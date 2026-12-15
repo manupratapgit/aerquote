@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/server/db";
 import { isInvited } from "@/lib/server/invited";
+import crypto from "node:crypto";
 import { submitVendorReply, type ReplyPart } from "@/lib/clarify/reply";
+import { loadSellerQuestionnaire } from "@/lib/sell/load";
+import { EMPTY_ANSWER, requiredBlank, toAnswerRow, validateAnswers, type SellAnswer } from "@/lib/sell/questionnaire";
+import { recomputeRfx } from "@/lib/pipeline/recompute";
 
 /** Pre-check messages are written for the buyer ("ask the vendor..."); say it to the vendor directly. */
 const forVendor = (m: string) =>
@@ -38,4 +42,109 @@ export async function sellerReply(token: string, rfqCode: string, form: FormData
   const resolved = out.resolved ? ` ${out.resolved} question${out.resolved === 1 ? " is" : "s are"} now resolved.` : "";
   const left = out.stillOpen ? ` ${out.stillOpen} still need${out.stillOpen === 1 ? "s" : ""} an answer.` : " Nothing else is needed from you right now.";
   return { ok: true, message: `Thank you. Your reply was received${versions.length ? ` as version ${versions.join(" and ")}` : ""}.${resolved}${left}` };
+}
+
+const SAFE_NAME = (n: string) => n.replace(/[^\w.\- ]+/g, "_").slice(-100) || "evidence";
+
+/**
+ * The vendor's questionnaire form. "save" keeps their progress as a draft that the buyer's gates do not read;
+ * "submit" writes the answers (newest answer wins; the one it replaces goes to the audit log) and recomputes gates and
+ * exceptions without any model call. Uploaded documents are stored as AerSell files for the buyer to look at.
+ */
+export async function saveQuestionnaire(token: string, rfqCode: string, mode: "save" | "submit", form: FormData): Promise<{ ok: boolean; message: string; errors?: Record<string, string> }> {
+  const d = db();
+  const vendor = (await d.from("vendors").select("id, short_code").eq("sell_token", token).maybeSingle()).data;
+  const rfx = (await d.from("rfx").select("id, code, status, due_date").eq("code", rfqCode).maybeSingle()).data;
+  if (!vendor || !rfx || !(await isInvited(rfx.id, vendor.id))) return { ok: false, message: "This link is not valid any more. Ask the buyer for a new one." };
+  const files = ((await d.from("vendor_files").select("id, received_at, channel, version").eq("rfx_id", rfx.id).eq("vendor_id", vendor.id)).data ?? []) as { id: string; received_at: string; channel: string; version: number }[];
+  const qn = await loadSellerQuestionnaire(d, rfx, vendor.id, files);
+  if (!qn.editable) return { ok: false, message: qn.note };
+
+  let input: Record<string, SellAnswer>;
+  try {
+    input = JSON.parse(String(form.get("answers") ?? "{}"));
+  } catch {
+    return { ok: false, message: "The form could not be read. Reload the page and try again." };
+  }
+  const known = new Map(qn.questions.map((q) => [q.id, q]));
+  const answers: Record<string, SellAnswer> = {};
+  for (const [id, a] of Object.entries(input)) if (known.has(id)) answers[id] = { ...EMPTY_ANSWER, ...a, file_name: known.get(id)!.answer.file_name };
+
+  // documents first, so the answer can name the file
+  let version = files.length ? Math.max(...files.map((f) => f.version)) : 0;
+  for (const q of qn.questions.filter((x) => x.type === "file")) {
+    const f = form.get(`file_${q.id}`);
+    if (!(f instanceof File) || f.size === 0) continue;
+    if (f.size > 10 * 1024 * 1024) return { ok: false, message: `Q${q.q_no}: the file is larger than 10 MB.`, errors: { [q.id]: "The file is larger than 10 MB." } };
+    const bytes = Buffer.from(await f.arrayBuffer());
+    const name = SAFE_NAME(f.name);
+    version += 1;
+    const storage_path = `${rfx.code}/${vendor.short_code}/aersell_evidence_q${q.q_no}_v${version}_${name}`;
+    const up = await d.storage.from("vendor-files").upload(storage_path, bytes, { contentType: f.type || "application/octet-stream", upsert: true });
+    if (up.error) return { ok: false, message: `Q${q.q_no}: upload failed (${up.error.message}).` };
+    // a certificate for the buyer to look at, not a quote: it is not sent for reading
+    const ins = await d.from("vendor_files").insert({ vendor_id: vendor.id, rfx_id: rfx.id, storage_path, file_name: name, mime: f.type || null, sha256: crypto.createHash("sha256").update(bytes).digest("hex"), version, channel: "aersell", status: "needs_review" }).select("id").single();
+    if (ins.error) return { ok: false, message: ins.error.message };
+    await d.from("audit_log").insert({ actor: "vendor", action: "questionnaire_evidence_uploaded", entity: "vendor_files", entity_id: ins.data.id, after: { q_no: q.q_no, file: name, bytes: bytes.length } });
+    answers[q.id] = { ...(answers[q.id] ?? EMPTY_ANSWER), file_name: name };
+  }
+
+  const errors = validateAnswers(qn.questions, answers);
+  if (Object.keys(errors).length) return { ok: false, message: "Some answers need attention.", errors };
+
+  const at = new Date().toISOString();
+  const rowOf = new Map(qn.answers.map((a) => [a.question_id, a]));
+  const stripDraft = (s: Record<string, unknown> | null) => {
+    if (!s) return s;
+    const { aersell_draft: _drop, ...rest } = s;
+    void _drop;
+    return rest;
+  };
+
+  if (mode === "save") {
+    for (const [qid, a] of Object.entries(answers)) {
+      const row = rowOf.get(qid);
+      const draft = { at, answer: a };
+      const res = row
+        ? await d.from("questionnaire_answers").update({ source: { ...(row.source ?? {}), aersell_draft: draft } }).eq("vendor_id", vendor.id).eq("question_id", qid)
+        : await d.from("questionnaire_answers").insert({ vendor_id: vendor.id, question_id: qid, status: "unanswered", answer_text: null, answer_value: null, evidence_file: null, source: { kind: "aersell_draft", aersell_draft: draft } });
+      if (res.error) return { ok: false, message: res.error.message };
+    }
+    await d.from("audit_log").insert({ actor: "vendor", action: "questionnaire_saved_aersell", entity: "vendors", entity_id: vendor.id, after: { rfx: rfx.code, questions: Object.keys(answers).length } });
+    revalidatePath(`/sell/${token}`);
+    return { ok: true, message: "Saved. Your answers are kept here; the buyer sees them once you submit." };
+  }
+
+  // submit: write every filled answer; a blank one leaves what the buyer already has
+  const openBefore = (await d.from("exceptions").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).eq("type", "questionnaire_unanswered").in("status", ["open", "sent_to_vendor"])).count ?? 0;
+  let written = 0;
+  for (const q of qn.questions) {
+    const a = answers[q.id] ?? q.answer;
+    const next = toAnswerRow(q, a);
+    const row = rowOf.get(q.id);
+    if (next.status === "unanswered") {
+      if (row?.source?.aersell_draft) await d.from("questionnaire_answers").update({ source: stripDraft(row.source) }).eq("vendor_id", vendor.id).eq("question_id", q.id);
+      continue;
+    }
+    const prev = row && row.status !== "unanswered" ? { answer_text: row.answer_text, answer_value: row.answer_value, evidence_file: row.evidence_file, status: row.status, source: stripDraft(row.source) } : null;
+    const res = await d.from("questionnaire_answers").upsert(
+      { vendor_id: vendor.id, question_id: q.id, ...next, gate_result: "unknown", source: { kind: "aersell", channel: "aersell", at, submitted: true, form: a, ...(prev ? { supersedes: prev } : {}) } },
+      { onConflict: "vendor_id,question_id" },
+    );
+    if (res.error) return { ok: false, message: res.error.message };
+    written++;
+    if (prev) await d.from("audit_log").insert({ actor: "vendor", action: "questionnaire_answer_replaced", entity: "questionnaire_answers", entity_id: q.id, before: prev, after: { ...next, source: "aersell" } });
+  }
+  await d.from("audit_log").insert({ actor: "vendor", action: "questionnaire_submitted_aersell", entity: "vendors", entity_id: vendor.id, after: { rfx: rfx.code, answers: written } });
+  // deterministic: gates and exceptions only, no model call
+  await recomputeRfx(d, rfx.id, { reply: { vendorId: vendor.id, label: "vendor reply (AerSell form)" } });
+  const openAfter = (await d.from("exceptions").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).eq("type", "questionnaire_unanswered").in("status", ["open", "sent_to_vendor"])).count ?? 0;
+  revalidatePath(`/rfq/${rfqCode}`, "layout");
+  revalidatePath(`/sell/${token}`);
+  const full = Object.fromEntries(qn.questions.map((q) => [q.id, answers[q.id] ?? q.answer]));
+  const blank = requiredBlank(qn.questions, full);
+  const tail = blank.length
+    ? ` Left blank: ${blank.map((n) => `Q${n}`).join(", ")} (required to qualify, if it applies to what you quoted).`
+    : openAfter ? " Some answers still need a document or a clearer answer; the buyer may ask you about them." : openBefore ? " Nothing else is needed on the questionnaire." : "";
+  return { ok: true, message: `Thank you. ${written} answer${written === 1 ? "" : "s"} submitted.${tail}` };
 }

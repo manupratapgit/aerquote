@@ -29,7 +29,7 @@ export interface IngestResult {
 const MAX_TOKENS = 16000; // a 30-line spreadsheet with sources used ~11k; only tokens used are billed
 
 export async function ingestFile(db: SupabaseClient, fileId: string, opts: { live?: boolean } = {}): Promise<IngestResult> {
-  const f = await db.from("vendor_files").select("id, vendor_id, rfx_id, storage_path, file_name, mime, sha256, status, version, channel, reply_to_draft").eq("id", fileId).single();
+  const f = await db.from("vendor_files").select("id, vendor_id, rfx_id, storage_path, file_name, mime, sha256, status, version, channel, reply_to_draft, received_at").eq("id", fileId).single();
   if (f.error) throw new Error(`vendor file ${fileId}: ${f.error.message}`);
   const file = f.data;
   const reply = isReplyFile(file);
@@ -181,6 +181,8 @@ export async function ingestFile(db: SupabaseClient, fileId: string, opts: { liv
     const merged = rows.map((r) => {
       const p = prior.find((x) => x.question_id === r.question_id && x.source?.vendor_file_id !== file.id);
       if (!p || r.status === "unanswered") return p && r.status === "unanswered" ? null : r;
+      // an answer the vendor submitted on AerSell after this file arrived is newer: it stands
+      if (p.source?.kind === "aersell" && String(p.source.at) > String(file.received_at)) return null;
       if (reply) return { ...r, source: { ...r.source, supersedes: { answer_text: p.answer_text, answer_value: p.answer_value, evidence_file: p.evidence_file, status: p.status, source: p.source } } };
       if (p.answer_value && r.answer_value && String(p.answer_value).trim().toLowerCase() !== String(r.answer_value).trim().toLowerCase())
         return {

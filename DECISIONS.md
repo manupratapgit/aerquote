@@ -161,3 +161,12 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - The questionnaire is optional. With no gate questions every vendor that replies passes the gate, so scenarios, Overview and the Analyst need no special case.
 - The questionnaire is frozen once sent: the record only shows it, with the send date.
 - Co-pilot prompt bumped to copilot.v3 with add/edit/remove question operations, checked by the same validation as the form; library keys must exist.
+
+## AerSell questionnaire (item 2)
+- A saved draft lives inside the answer row's source (`aersell_draft`), so the buyer's gates never read it and the email answer stays in force until the vendor submits. No new table.
+- Submit allows blanks: a gate may not apply to what the vendor quoted (category or "only if alternates"), and the vendor cannot see that rule. The reply names the required questions left blank instead.
+- A blank on submit leaves the buyer's existing answer alone; only filled answers are written.
+- Newest answer wins. The replaced answer goes to the audit log and into the new row's `supersedes`, which Reset demo restores from. An email file read later only overrides an AerSell answer if the file arrived after it.
+- Answers are open until the due date, and after it only while the buyer has a questionnaire question open to that vendor (the way a late answer is asked for). Never after award.
+- A file question is Yes/No plus a document or a certificate number and date; a Yes without either is stored as partial.
+- Uploaded certificates are stored as AerSell vendor files with status needs_review: for the buyer to look at, never sent to the model, and not requeued by db:reset.
