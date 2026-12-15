@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_ANSWER, isFilled, sellerQuestions, toAnswerRow, type SellerContext, type StoredAnswer, type StoredQuestion } from "@/lib/sell/questionnaire";
-import { brandsMissing, effortSummary, profileState, profileUpdate, vendorScope, type LibraryRef, type ProfileRow } from "@/lib/sell/profile";
+import { brandsMissing, effortSummary, profileAnswer, profileState, profileUpdate, vendorScope, type LibraryRef, type ProfileRow } from "@/lib/sell/profile";
 import { evaluateGates, type QuestionInput } from "@/lib/exceptions/gates";
 import { answerSource } from "@/lib/sell/answer-source";
 import { LIBRARY, COMPANY_KEYS } from "@/scripts/dataset/library";
-import { PROFILE_SEED } from "@/lib/sell/profile-seed";
+import { brandsNamed, fileAnswer, PROFILE_DEMO_EXPIRED, PROFILE_VENDORS, profileFromFile } from "@/lib/sell/profile-seed";
 
 const BRG = "Bearings and power transmission", ELE = "Electrical and switchgear", FST = "Fasteners";
 const TEXT = Object.fromEntries(LIBRARY.map((l) => [l.key, l.text]));
@@ -37,6 +37,7 @@ const ctx = (vendorId: string, profile: ProfileRow[], quotes: Parameters<typeof 
   vendorId, today: "2026-12-16", scope: vendorScope(lines, quotes), library, profile,
 });
 const files = new Map([["f1", { received_at: "2026-12-05T10:00:00Z", channel: "email" }]]);
+const profileAnswerOf = (r: ProfileRow) => profileAnswer(r, EMPTY_ANSWER);
 const byId = <T extends { id: string }>(xs: T[]) => Object.fromEntries(xs.map((x) => [x.id, x]));
 
 describe("question library scope", () => {
@@ -45,10 +46,43 @@ describe("question library scope", () => {
     expect(company).toEqual([...COMPANY_KEYS].sort());
     for (const k of ["lead_time", "fastener_capacity", "payment_60", "datasheets"]) expect(LIBRARY.find((l) => l.key === k)!.scope).toBe("rfq");
   });
-  it("seeds V1 and V2 only, with an expired ISO for V2", () => {
-    expect(Object.keys(PROFILE_SEED).sort()).toEqual(["V1", "V2"]);
-    expect(PROFILE_SEED.V2.find((a) => a.key === "iso_9001")!.valid_until < "2026-12-16").toBe(true);
-    expect(PROFILE_SEED.V1.every((a) => a.valid_until >= "2026-12-16")).toBe(true);
+});
+
+describe("demo profiles are read from the vendors' own files", () => {
+  const isoQ: StoredQuestion = { id: "q4", q_no: 4, text: TEXT.iso_9001, type: "file", is_gate: true };
+  const dealerQ: StoredQuestion = { id: "q5", q_no: 5, text: TEXT.authorized_dealer, type: "file", is_gate: true };
+  const fromPdf: StoredAnswer = { question_id: "q4", answer_text: "Yes (ISO 9001:2015 certificate no. QMS/PB/2291 (attached))", answer_value: "yes", evidence_file: "ISO 9001:2015 certificate no. QMS/PB/2291", status: "answered", source: { kind: "pdf", file_name: "V2_Prakash_Quotation.pdf", vendor_file_id: "f2" } };
+  it("only V1 and V2, and the one expired answer is V2's ISO", () => {
+    expect(PROFILE_VENDORS).toEqual(["V1", "V2"]);
+    expect(PROFILE_DEMO_EXPIRED).toMatchObject({ vendor: "V2", key: "iso_9001" });
+  });
+  it("keeps the file's answer and evidence, valid a year from the day the file arrived", () => {
+    const answer: StoredAnswer = { ...fromPdf, answer_text: "Yes", evidence_file: "ISO9001_Kaveri_2025.pdf", source: { kind: "xlsx", file_name: "V1_Kaveri_Quote.xlsx", vendor_file_id: "f1" } };
+    const r = profileFromFile({ vendor_id: "v1", vendor_code: "V1", library_id: "lib_iso", key: "iso_9001", question: isoQ, answer, received_at: "2026-12-05T10:50:00Z", makes: [] });
+    expect(r.answer_value).toMatchObject({ choice: "yes", cert_no: "ISO9001_Kaveri_2025.pdf" });
+    expect(r.valid_until).toBe("2027-12-05");
+    expect(r.source).toBe("V1_Kaveri_Quote.xlsx (RFQ-MRO-26-0142)");
+    // sent on as written, not relabelled as a certificate number
+    expect(toAnswerRow({ type: "file", unit: null }, profileAnswerOf(r)).evidence_file).toBe("ISO9001_Kaveri_2025.pdf");
+  });
+  it("marks V2's ISO answer expired, as the demo setting says", () => {
+    const r = profileFromFile({ vendor_id: "v2", vendor_code: "V2", library_id: "lib_iso", key: "iso_9001", question: isoQ, answer: fromPdf, received_at: "2026-12-04T06:32:00Z", makes: [] });
+    expect(r.valid_until).toBe(PROFILE_DEMO_EXPIRED.valid_until);
+    expect(r.answer_value!.cert_no).toBe("ISO 9001:2015 certificate no. QMS/PB/2291");
+  });
+  it("a dealer answer covers only the makes it names", () => {
+    const makes = ["SKF", "Schaeffler FAG", "NTN", "Fenner", "Schneider Electric", "L&T (Lauritz Knudsen)", "ABB", "Siemens"];
+    expect(brandsNamed("Yes Authorization letters SKF, Schneider, L&T on file", makes)).toEqual(["L&T (Lauritz Knudsen)", "SKF", "Schneider Electric"]);
+    expect(brandsNamed("SKF authorized distributor letter dated 02-Apr-2026", makes)).toEqual(["SKF"]);
+    const answer: StoredAnswer = { ...fromPdf, question_id: "q5", answer_text: "Yes", evidence_file: "SKF authorized distributor letter dated 02-Apr-2026" };
+    const r = profileFromFile({ vendor_id: "v2", vendor_code: "V2", library_id: "lib_ad", key: "authorized_dealer", question: dealerQ, answer, received_at: "2026-12-04T06:32:00Z", makes });
+    expect(r.answer_value!.brands).toEqual(["SKF"]);
+  });
+  it("walks an AerSell answer back to what the original file said, and skips unanswered ones", () => {
+    const aersell: StoredAnswer = { ...fromPdf, answer_text: "No", source: { kind: "aersell", at: "2026-12-15T00:00:00Z", supersedes: fromPdf } };
+    expect(fileAnswer(aersell, (id) => id === "f2")!.answer_text).toBe(fromPdf.answer_text);
+    expect(fileAnswer({ ...fromPdf, status: "unanswered" }, () => true)).toBeNull();
+    expect(fileAnswer(fromPdf, () => false)).toBeNull(); // a buyer upload or simulated reply is not the vendor's file
   });
 });
 

@@ -187,7 +187,9 @@ export function toAnswerRow(q: Pick<SellQuestion, "type" | "unit">, a: SellAnswe
   }
   if (q.type === "text") return { answer_text: withRemark(a.value.trim()), answer_value: a.value.trim(), evidence_file: null, status: "answered" };
   // file question: a yes needs a document or a certificate reference; without one the answer is partial
-  const cert = a.cert_no.trim() ? `Certificate number ${a.cert_no.trim()}${a.cert_date ? `, dated ${formatDayIST(a.cert_date)}` : ""}` : null;
+  // a bare reference gets a label; a sentence or a file name read from the vendor's own document is kept as written
+  const ref = a.cert_no.trim();
+  const cert = ref ? `${/\s|\.(pdf|jpe?g|png)$/i.test(ref) ? ref : `Certificate number ${ref}`}${a.cert_date ? `, dated ${formatDayIST(a.cert_date)}` : ""}` : null;
   const evidence = a.file_name ? `${a.file_name} (uploaded on AerSell)${cert ? `; ${cert}` : ""}` : cert;
   return {
     answer_text: withRemark(a.choice === "yes" ? "Yes" : "No"),

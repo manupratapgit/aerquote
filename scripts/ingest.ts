@@ -3,6 +3,7 @@
  * Ingests the demo RFx's vendor files (all, or the named vendors) through the same pipeline the Quote Inbox uses.
  * cache_first by default: a file already read costs zero tokens. --live forces a fresh Claude call.
  */
+import { seedProfiles } from "../lib/sell/profile-seed";
 import { scriptDb } from "./db";
 import { ingestFile } from "@/lib/ingest/ingest";
 import { estimateUsd } from "@/lib/llm/pricing";
@@ -33,6 +34,8 @@ async function main() {
     );
   }
   console.log(`Extraction spend this run ~$${totalUsd.toFixed(3)} (mapping calls are logged in npm run usage).`);
+  // the demo vendor profiles are read from V1's and V2's files on the demo RFQ
+  console.log(`Vendor profiles: ${await seedProfiles(db)} answers from V1 and V2 files.`);
 }
 
 main().catch((e) => {

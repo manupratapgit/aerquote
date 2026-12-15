@@ -153,7 +153,8 @@ async function main() {
 
   const lib = await seedLibrary();
   console.log(`Question library: ${lib} questions.`);
-  console.log(`Vendor profiles: ${await seedProfiles(db)} answers (V1, V2).`);
+  // profiles are read from V1's and V2's files, so npm run ingest builds them once the files are read
+  console.log(`Vendor profiles: ${await seedProfiles(db)} answers (built from the files by npm run ingest).`);
   console.log(`Seeded ${RFX.code}: ${items.length} items, ${vendors.length} vendors, ${CATALOG.length} lines, ${QUESTIONS.length} questions, ${pos.length} POs, ${INBOX.length} vendor files.`);
 }
 

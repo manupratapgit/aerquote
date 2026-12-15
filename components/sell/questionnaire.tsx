@@ -48,7 +48,7 @@ export function SellerQuestionnaire({ token, rfqCode, questions, editable, note,
   const answerText = (q: SellQuestion) => {
     const a = answers[q.id];
     const main = q.type === "yes_no" || q.type === "file" ? (a.choice === "yes" ? "Yes" : a.choice === "no" ? "No" : "") : `${a.value}${q.unit ? (q.unit === "%" ? "%" : ` ${q.unit}`) : ""}`;
-    const doc = q.type === "file" ? a.file_name ?? (a.cert_no ? `Certificate ${a.cert_no}${a.cert_date ? `, ${formatDayIST(a.cert_date)}` : ""}` : "") : "";
+    const doc = q.type === "file" ? a.file_name ?? (a.cert_no ? `${/\s|\.(pdf|jpe?g|png)$/i.test(a.cert_no.trim()) ? "" : "Certificate "}${a.cert_no}${a.cert_date ? `, ${formatDayIST(a.cert_date)}` : ""}` : "") : "";
     return [main, doc, a.remark].filter(Boolean).join(" · ");
   };
 
