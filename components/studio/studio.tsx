@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { FileText, Loader2, Paperclip, Plus, Send, ShoppingCart, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { CircleCheck, FileText, Loader2, Lock, Paperclip, Plus, Send, ShoppingCart, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -69,6 +69,7 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
   };
 
   const answer = (step: string, value: string | string[] | null) => {
+    if (sent) return;
     let st = { ...s, intake_done: [...s.intake_done, step] };
     const label = value == null ? "Skip" : Array.isArray(value) ? value.join(", ") : value;
     const extra: Msg[] = [];
@@ -93,6 +94,7 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
   };
 
   const loadTemplate = () => {
+    if (sent) return;
     const st: StudioState = {
       ...blank(terms), title: "MRO annual rate contract CY2028", categories, plant: "Chakan (Pune), Hosur", contract_type: "Annual rate contract", delivery_plan: "Monthly call-offs",
       lines: proposeLines(master, categories, true), questionnaire, terms, intake_done: steps.map((x) => x.key),
@@ -101,8 +103,10 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
     say({ role: "buyer", text: `Start from ${templateCode}` }, { role: "copilot", tone: "ok", text: `Loaded ${st.lines.length} lines, ${questionnaire.length} questions and the terms from ${templateCode}. Change anything by typing, or edit the table.` }, ...checks(st));
   };
 
-  const edit = (fn: (st: StudioState) => StudioState) => setS((x) => fn(x));
+  // once sent, the RFQ is stored and out with vendors: nothing here changes it any more
+  const edit = (fn: (st: StudioState) => StudioState) => { if (!sent) setS((x) => fn(x)); };
   const send = () => {
+    if (sent) return;
     if (!input.trim()) return;
     const text = input.trim();
     setInput("");
@@ -122,6 +126,7 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
   // a line list attached in the chat: Excel or CSV with an item code and a quantity per row
   const fileRef = useRef<HTMLInputElement>(null);
   const attach = (file: File | undefined) => {
+    if (sent) return;
     if (!file) return;
     say({ role: "buyer", text: `Attached ${file.name}` });
     const fd = new FormData();
@@ -156,7 +161,7 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
         <div className="section-gradient flex items-center gap-3 px-4 py-3">
           <IconTile><Sparkles className="h-5 w-5" /></IconTile>
           <div className="flex-1 font-semibold">Co-pilot</div>
-          {!s.lines.length && <Button size="sm" variant="outline" onClick={loadTemplate}>Start from {templateCode}</Button>}
+          {!s.lines.length && !sent && <Button size="sm" variant="outline" onClick={loadTemplate}>Start from {templateCode}</Button>}
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {msgs.map((m, i) => (
@@ -164,7 +169,7 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
               {m.role === "copilot" && <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Sparkles className="h-3.5 w-3.5" /></span>}
               <div className={cn("max-w-[85%] rounded-card px-3 py-2 text-sm", m.role === "buyer" ? "bg-brand-soft" : m.tone === "warn" ? "bg-warning-soft" : m.tone === "ok" ? "bg-success-soft" : "bg-page")}>
                 {m.text}
-                {m.chips && i === msgs.length - 1 && m.step && (
+                {m.chips && i === msgs.length - 1 && m.step && !sent && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {m.chips.map((c) => (
                       <button
@@ -193,17 +198,27 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
-              placeholder={current?.chips ? "Or type a change, e.g. add 200 V-belts..." : "What's on your mind..."}
+              placeholder={sent ? `${sent.code} is sent; start a new RFQ to make another` : current?.chips ? "Or type a change, e.g. add 200 V-belts..." : "What's on your mind..."}
               className="flex-1 bg-transparent text-sm outline-none"
               disabled={pending || !!sent}
             />
-            <button onClick={send} disabled={pending || !input.trim()} className="text-brand disabled:text-muted" aria-label="Send"><Send className="h-4 w-4" /></button>
+            <button onClick={send} disabled={pending || !input.trim() || !!sent} className="text-brand disabled:text-muted" aria-label="Send"><Send className="h-4 w-4" /></button>
           </div>
         </div>
       </Card>
 
       {/* ---------------- template */}
       <div className="min-w-0 space-y-4">
+        {sent && (
+          <div className="flex flex-wrap items-center gap-2 rounded-card border border-success/30 bg-success-soft px-4 py-3 text-sm">
+            <Lock className="h-4 w-4 text-success" />
+            <span className="flex-1 text-ink"><span className="font-semibold">{sent.code} is sent.</span> This template is now read-only; an RFQ cannot be changed after sending.</span>
+            <Link href={`/rfq/${sent.code}`} className="font-medium text-brand hover:underline">Open {sent.code}</Link>
+            {/* a full load, so the Studio starts empty */}
+            <button type="button" onClick={() => window.location.assign("/rfq/new")} className="font-medium text-brand hover:underline">Start a new RFQ</button>
+          </div>
+        )}
+        <fieldset disabled={!!sent} aria-label={sent ? `${sent.code}, sent, read-only` : undefined} className={cn("min-w-0 space-y-4", sent && "pointer-events-none select-text opacity-70")}>
         <GradientCard title="Scope" icon={<IconTile><FileText className="h-5 w-5" /></IconTile>} right={<span className="text-xs text-muted">{[s.categories.length, s.plant, s.contract_type, s.delivery_plan].filter(Boolean).length} of 4 set</span>}>
           <div className="grid gap-3 md:grid-cols-2">
             <label className="text-xs font-medium text-muted md:col-span-2">Title<input value={s.title} onChange={(e) => edit((x) => ({ ...x, title: e.target.value }))} className="mt-1 w-full rounded-input border border-line px-3 py-2 text-sm text-ink" /></label>
@@ -233,7 +248,7 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
                 <option value="">Add from item master...</option>
                 {master.filter((m) => !s.lines.some((l) => l.item_code === m.code)).map((m) => <option key={m.code} value={m.code}>{m.code} · {m.description.slice(0, 40)}</option>)}
               </select>
-              <Button size="sm" disabled={!addCode} onClick={() => { const r = applyOps(s, [{ op: "add", item_code: addCode, annual_qty: null, uom: null, notes: null }], master); setS(r.state); setAddCode(""); }}><Plus className="h-4 w-4" /> Add Item</Button>
+              <Button size="sm" disabled={!addCode} onClick={() => { const r = applyOps(s, [{ op: "add", item_code: addCode, annual_qty: null, uom: null, notes: null }], master); edit(() => r.state); setAddCode(""); }}><Plus className="h-4 w-4" /> Add Item</Button>
             </div>
           }>
           {s.lines.length === 0 ? <p className="text-sm text-muted">No lines yet. Answer the co-pilot, add from the item master, or start from {templateCode}.</p> : (
@@ -272,11 +287,12 @@ export function Studio({ master: initialMaster, questionnaire, library, terms, t
         </GradientCard>
 
         <QuestionnaireCard s={s} master={master} library={library} edit={edit} />
+        </fieldset>
 
         <Card className="flex flex-wrap items-center gap-3 p-4">
           {sent ? (
             <div className="w-full space-y-2 text-sm">
-              <div className="font-semibold text-success">{sent.code} &ldquo;{sent.title}&rdquo; sent to {sent.invites.length} vendor{sent.invites.length === 1 ? "" : "s"} (stub: logged, nothing emailed). Status: Sent.</div>
+              <div className="flex items-center gap-1.5 font-semibold text-success"><CircleCheck className="h-4 w-4" /> {sent.code} &ldquo;{sent.title}&rdquo; sent to {sent.invites.length} vendor{sent.invites.length === 1 ? "" : "s"} (stub: logged, nothing emailed). Status: Sent.</div>
               <ul className="space-y-0.5 text-xs text-muted">{sent.invites.map((x) => <li key={x.vendor}>{x.vendor}: AerSell link {x.link}</li>)}</ul>
               <div className="flex flex-wrap gap-4">
                 <Link href={`/rfq/${sent.code}/rfx`} className="font-medium text-brand hover:underline">View RFx</Link>
