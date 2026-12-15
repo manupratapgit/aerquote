@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { RowLink } from "@/components/ui/row-link";
 import { useMemo, useState } from "react";
 import { Search, BadgeCheck, CircleHelp } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -87,7 +88,7 @@ export function ItemsTable({ items }: { items: ItemListRow[] }) {
           </thead>
           <tbody>
             {shown.map((i) => (
-              <tr key={i.id} className="relative h-row border-b border-line last:border-0 hover:bg-page">
+              <RowLink key={i.id} href={`/items/${i.buyer_item_code}`} className="h-row border-b border-line last:border-0 hover:bg-page">
                 <td className="w-14 min-w-14 px-4">
                   {i.image_path && (
                     // generic category icon, never a product photo
@@ -96,7 +97,7 @@ export function ItemsTable({ items }: { items: ItemListRow[] }) {
                   )}
                 </td>
                 <td className="whitespace-nowrap px-4 font-medium">
-                  <Link href={`/items/${i.buyer_item_code}`} className="text-brand after:absolute after:inset-0 after:content-[''] hover:underline">
+                  <Link href={`/items/${i.buyer_item_code}`} className="text-brand hover:underline">
                     {i.buyer_item_code}
                   </Link>
                 </td>
@@ -127,7 +128,7 @@ export function ItemsTable({ items }: { items: ItemListRow[] }) {
                     </span>
                   )}
                 </td>
-              </tr>
+              </RowLink>
             ))}
             {shown.length === 0 && (
               <tr>
