@@ -79,9 +79,20 @@ export function validateItems(objs: Record<string, string | undefined>[]): { goo
   return { good, errors };
 }
 
+/** A generic category icon (never a product photo); null when no icon fits the category. */
+export function genericImage(category: string): string | null {
+  const c = category.toLowerCase();
+  if (/bearing|transmission|belt|pulley/.test(c)) return "/catalog/generic/bearing.svg";
+  if (/electric|switchgear|cable/.test(c)) return "/catalog/generic/breaker.svg";
+  if (/fastener|bolt|screw|nut/.test(c)) return "/catalog/generic/bolt.svg";
+  if (/lubric|oil|grease/.test(c)) return "/catalog/generic/oilcan.svg";
+  if (/safety|ppe/.test(c)) return "/catalog/generic/ppe.svg";
+  return null;
+}
+
 /** Adds or updates items by buyer code. Imported MPNs are unverified until a buyer checks them against a public source. */
 export async function upsertItems(db: SupabaseClient, good: ItemRow[]): Promise<string | null> {
   if (!good.length) return null;
-  const res = await db.from("items").upsert(good.map((g) => ({ ...g, mpn_verified: false, image_source: "generic" })), { onConflict: "buyer_item_code" });
+  const res = await db.from("items").upsert(good.map((g) => ({ ...g, mpn_verified: false, image_source: "generic", image_path: genericImage(g.category) })), { onConflict: "buyer_item_code" });
   return res.error?.message ?? null;
 }

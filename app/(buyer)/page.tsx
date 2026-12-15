@@ -61,8 +61,8 @@ export default async function Dashboard() {
               {rows.map((r) => {
                 const st = STATUS[r.status] ?? STATUS.draft;
                 return (
-                  <tr key={r.id} className="h-row border-b border-line last:border-0 hover:bg-page">
-                    <td className="whitespace-nowrap px-5 font-semibold"><Link href={`/rfq/${r.code}`} className="text-brand hover:underline">{r.code}</Link></td>
+                  <tr key={r.id} className="relative h-row border-b border-line last:border-0 hover:bg-page">
+                    <td className="whitespace-nowrap px-5 font-semibold"><Link href={`/rfq/${r.code}`} className="text-brand after:absolute after:inset-0 after:content-[''] hover:underline">{r.code}</Link></td>
                     <td className="px-5">{r.title}</td>
                     <td className="px-5 text-xs text-muted">{r.category ?? "n/a"}</td>
                     <td className="px-5">{r.plant ?? "n/a"}</td>

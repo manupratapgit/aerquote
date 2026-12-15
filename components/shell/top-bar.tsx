@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { Bell, ChevronDown, LayoutGrid, Search, Sparkles } from "lucide-react";
+import { Bell, Search, Sparkles } from "lucide-react";
 import { db } from "@/lib/server/db";
 import { dailyBudget, tokensUsedToday } from "@/lib/llm/client";
 import { SettingsMenu } from "./settings-menu";
+import { ModulesMenu } from "./modules-menu";
 
 export async function TopBar() {
   const limit = dailyBudget();
@@ -23,23 +24,7 @@ export async function TopBar() {
         Aer<span className="text-brand">Quote</span>
       </Link>
       <nav className="flex items-center gap-1 text-sm">
-        <details className="group relative">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-input px-3 py-2 text-ink hover:bg-page">
-            <LayoutGrid className="h-4 w-4 text-muted" /> Modules <ChevronDown className="h-3.5 w-3.5 text-muted" />
-          </summary>
-          <div className="absolute left-0 mt-1 w-52 rounded-card border border-line bg-white p-1 shadow-sm">
-            {[
-              ["/", "Dashboard"],
-              ...rfxs.map((c) => [`/rfq/${c}`, c]),
-              ["/rfq/new", "RFx Studio"],
-              ["/items", "Item master"],
-            ].map(([href, label]) => (
-              <Link key={href} href={href} className="block rounded-[8px] px-3 py-2 hover:bg-brand-soft hover:text-brand">
-                {label}
-              </Link>
-            ))}
-          </div>
-        </details>
+        <ModulesMenu links={[["/", "Dashboard"], ...rfxs.map((c) => [`/rfq/${c}`, c] as [string, string]), ["/rfq/new", "RFx Studio"], ["/items", "Item master"]]} />
         <Link href="/analyst" className="flex items-center gap-1.5 rounded-input px-3 py-2 text-ink hover:bg-page">
           <Sparkles className="h-4 w-4 text-brand" /> Analyst
         </Link>

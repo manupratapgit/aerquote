@@ -198,7 +198,7 @@ export const CATALOG: CatalogItem[] = [
     specs: { poles: "3", rating: "32 A", curve: "C", breaking_capacity: "10 kA (IEC 60898-1)", range: "Acti9 iC60H" },
     uom_base: "piece", pack_options: [], rfx_uom: "piece", rfx_pack_qty: 1,
     annual_qty: 750, approved_alternates: [],
-    hsn: "85362030", gst_rate: 18, source_url: "https://www.se.com/in/en/product/A9F54332/",
+    hsn: "85362030", gst_rate: 18, source_url: "https://www.se.com/uk/en/product/A9F54332/",
     last_po_price: 2950, icon: "breaker",
   },
   {
@@ -234,7 +234,7 @@ export const CATALOG: CatalogItem[] = [
     specs: { range: "11 to 16 A", size: "S0", trip_class: "10", aux: "1 NO + 1 NC" },
     uom_base: "piece", pack_options: [], rfx_uom: "piece", rfx_pack_qty: 1,
     annual_qty: 450, approved_alternates: [],
-    hsn: "85364900", gst_rate: 18, source_url: "https://mall.industry.siemens.com/mall/en/in/Catalog/Product/3RU2126-4AB0",
+    hsn: "85364900", gst_rate: 18, source_url: "https://sieportal.siemens.com/en-in/products-services/detail/3RU2126-4AB0",
     last_po_price: 2150, icon: "breaker",
   },
   {
@@ -243,7 +243,7 @@ export const CATALOG: CatalogItem[] = [
     specs: { poles: "3", rating: "25 A AC-3, 11 kW", coil: "230 V AC 50 Hz", aux: "1 NO + 1 NC", size: "S0" },
     uom_base: "piece", pack_options: [], rfx_uom: "piece", rfx_pack_qty: 1,
     annual_qty: 400, approved_alternates: [{ manufacturer: "Schneider Electric", mpn: "LC1D25M7" }],
-    hsn: "85364900", gst_rate: 18, source_url: "https://mall.industry.siemens.com/mall/en/vn/Catalog/Product/3RT2026-1AP00",
+    hsn: "85364900", gst_rate: 18, source_url: "https://sieportal.siemens.com/en-in/products-services/detail/3RT2026-1AP00",
     last_po_price: 3400, icon: "breaker",
   },
   {

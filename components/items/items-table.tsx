@@ -87,7 +87,7 @@ export function ItemsTable({ items }: { items: ItemListRow[] }) {
           </thead>
           <tbody>
             {shown.map((i) => (
-              <tr key={i.id} className="h-row border-b border-line last:border-0 hover:bg-page">
+              <tr key={i.id} className="relative h-row border-b border-line last:border-0 hover:bg-page">
                 <td className="w-14 min-w-14 px-4">
                   {i.image_path && (
                     // generic category icon, never a product photo
@@ -96,7 +96,7 @@ export function ItemsTable({ items }: { items: ItemListRow[] }) {
                   )}
                 </td>
                 <td className="whitespace-nowrap px-4 font-medium">
-                  <Link href={`/items/${i.buyer_item_code}`} className="text-brand hover:underline">
+                  <Link href={`/items/${i.buyer_item_code}`} className="text-brand after:absolute after:inset-0 after:content-[''] hover:underline">
                     {i.buyer_item_code}
                   </Link>
                 </td>
@@ -116,6 +116,10 @@ export function ItemsTable({ items }: { items: ItemListRow[] }) {
                   {i.mpn_verified ? (
                     <span className="inline-flex items-center gap-1 text-xs text-success">
                       <BadgeCheck className="h-3.5 w-3.5" /> Verified
+                    </span>
+                  ) : i.mpn ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-warning" title="Imported part number, not yet checked against a public source">
+                      <CircleHelp className="h-3.5 w-3.5" /> Not verified
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-xs text-muted">

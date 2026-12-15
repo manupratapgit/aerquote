@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export default async function ItemsPage() {
   const items = await listItems();
-  const unverified = items.filter((i) => !i.mpn_verified).length;
+  const bySpec = items.filter((i) => !i.mpn).length;
+  const unchecked = items.filter((i) => i.mpn && !i.mpn_verified).length;
 
   return (
     <div className="space-y-5">
@@ -16,7 +17,7 @@ export default async function ItemsPage() {
         <div>
           <h1 className="text-2xl font-bold">Item master</h1>
           <p className="mt-1 text-sm text-muted">
-            {items.length} items for Narmada Auto Components. {unverified} have no public manufacturer part number and are bought by spec.
+            {items.length} items for Narmada Auto Components. {bySpec} have no manufacturer part number and are bought by spec.{unchecked > 0 && ` ${unchecked} imported part ${unchecked === 1 ? "number is" : "numbers are"} not verified yet.`}
           </p>
         </div>
         <CsvImport />

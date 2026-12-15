@@ -49,6 +49,10 @@ export default async function ItemDetail({ params }: { params: Promise<{ code: s
             <Pill tone="success">
               <BadgeCheck className="h-3.5 w-3.5" /> Part number verified
             </Pill>
+          ) : item.mpn ? (
+            <Pill tone="warning">
+              <CircleHelp className="h-3.5 w-3.5" /> Part number not verified
+            </Pill>
           ) : (
             <Pill tone="warning">
               <CircleHelp className="h-3.5 w-3.5" /> No public part number
