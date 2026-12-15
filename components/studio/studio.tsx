@@ -6,7 +6,7 @@ import { ClipboardList, FileText, Loader2, Mic, Paperclip, Plus, Send, ShoppingC
 import { Button } from "@/components/ui/button";
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { applyOps, intakeSteps, missingFields, noAlternates, proposeLines, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
+import { applyOps, blockers, CONTRACT_TYPES, DELIVERY_PLANS, intakeSteps, missingFields, noAlternates, PLANTS, proposeLines, standardQuestionnaire, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
 import { copilotEdit, sendToVendors } from "@/app/(buyer)/rfq/new/actions";
 
 type Msg = { role: "copilot" | "buyer"; text: string; chips?: string[]; step?: string; multi?: boolean; tone?: "warn" | "ok" };
@@ -21,7 +21,7 @@ export function Studio({ master, questionnaire, terms, templateCode }: { master:
   const byCode = useMemo(() => new Map(master.map((m) => [m.code, m])), [master]);
   const [s, setS] = useState<StudioState>(() => blank(terms));
   const [msgs, setMsgs] = useState<Msg[]>([
-    { role: "copilot", text: `Hello Ananya. Let's build the RFQ. I will ask a few questions; you can skip any of them, edit the template on the right, or type a change like "add 200 V-belts" at any time.` },
+    { role: "copilot", text: `Hello Ananya. Let's build the RFQ. I will ask a few questions; you can skip any of them, fill in the template on the right yourself, or type a change at any time, like "add 200 V-belts", "rename to Lubricants Q1 spot buy", "deliver to Hosur" or "add the questionnaire".` },
     { role: "copilot", text: steps[0].ask, chips: steps[0].chips, step: steps[0].key, multi: true },
   ]);
   const [picked, setPicked] = useState<string[]>([]);
@@ -70,7 +70,7 @@ export function Studio({ master, questionnaire, terms, templateCode }: { master:
         extra.push({ role: "copilot", tone: "ok", text: `Added ${st.lines.length} lines.` }, ...checks(st));
       }
       if (step === "questionnaire") {
-        const qs = questionnaire.filter((q) => !q.applies_to_category || q.applies_to_category.some((c) => st.categories.includes(c))).map((q, i) => ({ ...q, q_no: i + 1 }));
+        const qs = standardQuestionnaire(questionnaire, st.categories);
         st = { ...st, questionnaire: qs, terms };
         extra.push({ role: "copilot", tone: "ok", text: `Added ${qs.length} questions (${qs.filter((q) => q.is_gate).length} are pass/fail gates) and the standard terms: price basis, validity, payment and delivery. Review the template, then Send to vendors.` });
       }
@@ -100,12 +100,18 @@ export function Studio({ master, questionnaire, terms, templateCode }: { master:
       const r = await copilotEdit(s, text);
       if (!r.ok) return say({ role: "copilot", tone: "warn", text: r.error });
       setS(r.state);
-      say({ role: "copilot", text: `${r.reply}${r.cached ? " (cached)" : ""}` }, ...(r.applied.length ? [{ role: "copilot" as const, tone: "ok" as const, text: r.applied.join(" ") }] : []), ...(r.rejected.length ? [{ role: "copilot" as const, tone: "warn" as const, text: r.rejected.join(" ") }] : []), ...checks(r.state));
+      const ready: Msg[] = r.blockers == null ? [] : r.blockers.length
+        ? [{ role: "copilot", tone: "warn", text: `Not ready to send yet. ${r.blockers.join(" ")}` }]
+        : [{ role: "copilot", tone: "ok", text: "Everything needed is in place. Review the template, then click Send to vendors below it." }];
+      say(...(r.reply ? [{ role: "copilot" as const, text: `${r.reply}${r.cached ? " (cached)" : ""}` }] : []), ...(r.applied.length ? [{ role: "copilot" as const, tone: "ok" as const, text: r.applied.join(" ") }] : []), ...(r.rejected.length ? [{ role: "copilot" as const, tone: "warn" as const, text: r.rejected.join(" ") }] : []), ...checks(r.state), ...askNext(r.state).filter(() => r.blockers == null), ...ready);
     });
   };
 
   const current = msgs[msgs.length - 1];
   const miss = missingFields(s);
+  const block = blockers(s);
+  const setField = (field: "plant" | "contract_type" | "delivery_plan", key: string, v: string) =>
+    edit((x) => ({ ...x, [field]: v || null, intake_done: v && !x.intake_done.includes(key) ? [...x.intake_done, key] : x.intake_done }));
   const [addCode, setAddCode] = useState("");
 
   return (
@@ -166,10 +172,21 @@ export function Studio({ master, questionnaire, terms, templateCode }: { master:
         <GradientCard title="Scope" icon={<IconTile><FileText className="h-5 w-5" /></IconTile>} right={<span className="text-xs text-muted">{[s.categories.length, s.plant, s.contract_type, s.delivery_plan].filter(Boolean).length} of 4 set</span>}>
           <div className="grid gap-3 md:grid-cols-2">
             <label className="text-xs font-medium text-muted md:col-span-2">Title<input value={s.title} onChange={(e) => edit((x) => ({ ...x, title: e.target.value }))} className="mt-1 w-full rounded-input border border-line px-3 py-2 text-sm text-ink" /></label>
-            <Field label="Categories" value={s.categories.join(", ")} />
-            <Field label="Plant" value={s.plant} />
-            <Field label="Contract type" value={s.contract_type} />
-            <Field label="Delivery plan" value={s.delivery_plan} />
+            <div className="text-xs font-medium text-muted md:col-span-2">
+              Categories
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {categories.map((c) => {
+                  const on = s.categories.includes(c);
+                  return (
+                    <button key={c} onClick={() => edit((x) => ({ ...x, categories: on ? x.categories.filter((y) => y !== c) : [...x.categories, c], intake_done: x.intake_done.includes("category") ? x.intake_done : [...x.intake_done, "category"] }))}
+                      className={cn("rounded-full border px-3 py-1 text-xs", on ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:border-brand")}>{c}</button>
+                  );
+                })}
+              </div>
+            </div>
+            <Select label="Plant" value={s.plant} options={PLANTS} onChange={(v) => setField("plant", "plant", v)} />
+            <Select label="Contract type" value={s.contract_type} options={CONTRACT_TYPES} onChange={(v) => setField("contract_type", "contract_type", v)} />
+            <Select label="Delivery plan" value={s.delivery_plan} options={DELIVERY_PLANS} onChange={(v) => setField("delivery_plan", "delivery_plan", v)} />
             <label className="text-xs font-medium text-muted">Quote due<input type="date" value={s.due_date ?? ""} onChange={(e) => edit((x) => ({ ...x, due_date: e.target.value || null }))} className="mt-1 w-full rounded-input border border-line px-3 py-2 text-sm text-ink" /></label>
           </div>
         </GradientCard>
@@ -220,7 +237,12 @@ export function Studio({ master, questionnaire, terms, templateCode }: { master:
         </GradientCard>
 
         <GradientCard title={<span>Questionnaire <span className="ml-1 text-xs font-normal text-muted">{s.questionnaire.length} questions · {s.questionnaire.filter((q) => q.is_gate).length} gates</span></span>} icon={<IconTile><ClipboardList className="h-5 w-5" /></IconTile>}>
-          {s.questionnaire.length === 0 ? <p className="text-sm text-muted">Not added yet. The co-pilot offers the standard supplier questionnaire.</p> : (
+          {s.questionnaire.length === 0 ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="flex-1 text-sm text-muted">Not added yet. Vendors answer it in their own format; the gates (GST, ISO 9001, authorised dealer) decide who qualifies.</p>
+              <Button size="sm" variant="outline" onClick={() => edit((x) => ({ ...x, questionnaire: standardQuestionnaire(questionnaire, x.categories), terms, intake_done: x.intake_done.includes("questionnaire") ? x.intake_done : [...x.intake_done, "questionnaire"] }))}><Plus className="h-4 w-4" /> Add standard questionnaire and terms</Button>
+            </div>
+          ) : (
             <ol className="space-y-1.5 text-sm">
               {s.questionnaire.map((q) => <li key={q.q_no} className="flex gap-2"><span className="w-6 text-muted">Q{q.q_no}</span><span className="flex-1">{q.text}</span>{q.is_gate && <span className="h-fit rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand">GATE</span>}</li>)}
             </ol>
@@ -243,8 +265,13 @@ export function Studio({ master, questionnaire, terms, templateCode }: { master:
           ) : (
             <>
               <div className="flex-1 text-xs text-muted">Sending creates the RFQ, sets its status to Sent and logs one invitation per vendor with their AerSell link. No email leaves the app.</div>
+              {block.length > 0 && (
+                <ul className="w-full space-y-0.5 text-sm text-warning">
+                  {block.map((b) => <li key={b} className="flex items-start gap-1.5"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b}</li>)}
+                </ul>
+              )}
               {err && <div className="w-full text-sm text-danger">{err}</div>}
-              <Button disabled={pending} onClick={() => start(async () => { setErr(null); const r = await sendToVendors(s); if (!r.ok) return setErr(r.error); setSent({ code: r.code, invites: r.invites }); say({ role: "copilot", tone: "ok", text: `Sent ${r.code} to ${r.invites.length} vendors.` }); })}>
+              <Button disabled={pending || block.length > 0} onClick={() => start(async () => { setErr(null); const r = await sendToVendors(s); if (!r.ok) return setErr(r.error); setSent({ code: r.code, invites: r.invites }); say({ role: "copilot", tone: "ok", text: `Sent ${r.code} to ${r.invites.length} vendors.` }); })}>
                 <Send className="h-4 w-4" /> Send to vendors
               </Button>
             </>
@@ -255,11 +282,14 @@ export function Studio({ master, questionnaire, terms, templateCode }: { master:
   );
 }
 
-function Field({ label, value }: { label: string; value: string | null }) {
+function Select({ label, value, options, onChange }: { label: string; value: string | null; options: string[]; onChange: (v: string) => void }) {
   return (
-    <div className="text-xs font-medium text-muted">
+    <label className="text-xs font-medium text-muted">
       {label}
-      <div className={cn("mt-1 rounded-input border border-line px-3 py-2 text-sm", value ? "text-ink" : "text-muted")}>{value || "Ask the co-pilot"}</div>
-    </div>
+      <select value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={cn("mt-1 w-full rounded-input border border-line bg-white px-3 py-2 text-sm", value ? "text-ink" : "text-muted")}>
+        <option value="">Choose, or ask the co-pilot</option>
+        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </label>
   );
 }

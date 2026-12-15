@@ -164,3 +164,77 @@ export function applyOps(s: StudioState, ops: Op[], items: MasterItem[]): OpResu
   }
   return { state: { ...s, lines }, applied, rejected };
 }
+
+/** The standard supplier questionnaire, narrowed to the chosen categories and renumbered. */
+export function standardQuestionnaire(all: StudioQuestion[], categories: string[]): StudioQuestion[] {
+  return all
+    .filter((q) => !q.applies_to_category || !categories.length || q.applies_to_category.some((c) => categories.includes(c)))
+    .map((q, i) => ({ ...q, q_no: i + 1 }));
+}
+
+/** What still stops this RFQ from being sent. Empty means ready. Checked again on the server when sending. */
+export function blockers(s: StudioState): string[] {
+  const out: string[] = [];
+  if (!s.title.trim()) out.push("Give the RFQ a title.");
+  if (!s.lines.length) out.push("Add at least one line.");
+  const miss = missingFields(s);
+  if (miss.length) out.push(`Fill in ${miss.map((m) => `line ${m.line_no} ${m.fields.join(" and ")}`).join("; ")}.`);
+  if (!s.questionnaire.length) out.push("Add the supplier questionnaire.");
+  return out;
+}
+
+export interface ScopeChange {
+  title?: string | null;
+  categories?: string[] | null;
+  plant?: string | null;
+  contract_type?: string | null;
+  delivery_plan?: string | null;
+  due_date?: string | null;
+  add_questionnaire?: boolean | null;
+}
+
+/**
+ * Applies scope changes from the co-pilot. Values must come from the same lists the form offers; anything else is
+ * rejected with the allowed values, never guessed. Setting a field also marks its intake question as answered.
+ */
+export function applyScope(s: StudioState, c: ScopeChange, ctx: { categories: string[]; questionnaire: StudioQuestion[]; today: string }): OpResult {
+  let st: StudioState = { ...s, intake_done: [...s.intake_done] };
+  const applied: string[] = [], rejected: string[] = [];
+  const done = (k: string) => { if (!st.intake_done.includes(k)) st.intake_done.push(k); };
+  const pick = (v: string, list: string[]) => list.find((x) => x.toLowerCase() === v.trim().toLowerCase());
+
+  if (c.title != null && c.title.trim()) {
+    const t = c.title.trim().slice(0, 120);
+    st.title = t;
+    applied.push(`Title set to "${t}".`);
+  }
+  if (c.categories?.length) {
+    const ok = c.categories.map((x) => pick(x, ctx.categories)).filter((x): x is string => !!x);
+    const bad = c.categories.filter((x) => !pick(x, ctx.categories));
+    if (ok.length) { st.categories = [...new Set(ok)]; done("category"); applied.push(`Categories: ${st.categories.join(", ")}.`); }
+    if (bad.length) rejected.push(`${bad.join(", ")} is not a category in the item master (${ctx.categories.join(", ")}).`);
+  }
+  const one = (field: "plant" | "contract_type" | "delivery_plan", key: string, list: string[], label: string) => {
+    const v = c[field];
+    if (v == null || !v.trim()) return;
+    const hit = pick(v, list);
+    if (!hit) { rejected.push(`"${v}" is not a ${label} option (${list.join(", ")}).`); return; }
+    st = { ...st, [field]: hit };
+    done(key);
+    applied.push(`${label[0].toUpperCase()}${label.slice(1)}: ${hit}.`);
+  };
+  one("plant", "plant", PLANTS, "plant");
+  one("contract_type", "contract_type", CONTRACT_TYPES, "contract type");
+  one("delivery_plan", "delivery_plan", DELIVERY_PLANS, "delivery plan");
+  if (c.due_date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.due_date) || Number.isNaN(Date.parse(c.due_date))) rejected.push(`"${c.due_date}" is not a date.`);
+    else if (c.due_date <= ctx.today) rejected.push("The quote due date must be after today.");
+    else { st.due_date = c.due_date; applied.push(`Quotes due ${c.due_date}.`); }
+  }
+  if (c.add_questionnaire) {
+    st.questionnaire = standardQuestionnaire(ctx.questionnaire, st.categories);
+    done("questionnaire");
+    applied.push(`Added the standard questionnaire: ${st.questionnaire.length} questions, ${st.questionnaire.filter((q) => q.is_gate).length} of them pass/fail gates.`);
+  }
+  return { state: st, applied, rejected };
+}

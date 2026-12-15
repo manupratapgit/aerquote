@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, missingFields, proposeLines, type MasterItem, type StudioState } from "@/lib/studio/studio";
+import { applyOps, applyScope, blockers, missingFields, proposeLines, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
 
 const items: MasterItem[] = [
   { id: "1", code: "NAC-BRG-0101", category: "Bearings", description: "Ball bearing 6205", manufacturer: "SKF", mpn: "6205-2RSH/C3", uom_base: "piece", pack_options: [{ qty: 10, unit: "pack", label: "pack of 10" }], approved_alternates: [], last_qty: 6000 },
@@ -29,5 +29,29 @@ describe("RFx Studio rules", () => {
     r = applyOps(r.state, [{ op: "add", item_code: "NAC-BRG-0101", annual_qty: null, uom: null, notes: null }, { op: "remove", line_no: 1 }], items);
     expect(r.state.lines.map((l) => l.item_code)).toEqual(["NAC-BRG-0101"]);
     expect(r.state.lines[0].annual_qty).toBe(6000);
+  });
+
+  it("sets scope only from the form's own option lists, and marks those intake questions answered", () => {
+    const qs: StudioQuestion[] = [
+      { q_no: 1, text: "GST?", type: "yes_no", is_gate: true, gate_rule: null, applies_to_category: null },
+      { q_no: 2, text: "Authorised dealer?", type: "file", is_gate: true, gate_rule: null, applies_to_category: ["Bearings"] },
+    ];
+    const ctx = { categories: ["Bearings", "Lubricants"], questionnaire: qs, today: "2026-12-15" };
+    const r = applyScope(empty, { title: "  Test RFQ ", categories: ["lubricants", "Paint"], plant: "hosur", contract_type: "Rental", delivery_plan: null, due_date: "2026-12-01", add_questionnaire: true }, ctx);
+    expect(r.state).toMatchObject({ title: "Test RFQ", categories: ["Lubricants"], plant: "Hosur", contract_type: null });
+    expect(r.state.questionnaire.map((q) => q.text)).toEqual(["GST?"]); // the dealer question applies to bearings only
+    expect(r.state.intake_done.sort()).toEqual(["category", "plant", "questionnaire"]);
+    expect(r.rejected.join(" ")).toMatch(/Paint is not a category/);
+    expect(r.rejected.join(" ")).toMatch(/"Rental" is not a contract type option/);
+    expect(r.rejected.join(" ")).toMatch(/must be after today/);
+  });
+
+  it("says what still stops sending, and nothing once it is ready", () => {
+    expect(blockers(empty)).toEqual(["Add at least one line.", "Add the supplier questionnaire."]);
+    const lines = proposeLines(items, ["Lubricants"]);
+    expect(blockers({ ...empty, lines })).toEqual(["Fill in line 1 annual quantity.", "Add the supplier questionnaire."]);
+    const ready = { ...empty, lines: [{ ...lines[0], annual_qty: 90 }], questionnaire: [{ q_no: 1, text: "GST?", type: "yes_no" as const, is_gate: true, gate_rule: null, applies_to_category: null }] };
+    expect(blockers(ready)).toEqual([]);
+    expect(blockers({ ...ready, title: " " })).toEqual(["Give the RFQ a title."]);
   });
 });

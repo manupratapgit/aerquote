@@ -135,6 +135,9 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **4 MB browser upload limit on Vercel.** The platform rejects request bodies over 4.5 MB before the app sees them; saying so in the browser beats an opaque platform error. The demo files are all well under it.
 - **Region bom1 (Mumbai),** next to the Supabase project, to keep the many small queries per page fast.
 
+- **The gate is off under `next dev`.** It applies to production builds (Vercel, `next start`) when `DEMO_PASSWORD` is set, so local testing never asks for the password that the deployment needs.
+- **RFx Studio fix (found in deploy testing).** The co-pilot could only edit lines and the scope fields were read-only, so a buyer who typed instead of using the chips could not set the plant or add the questionnaire, and "send" got a reply claiming the RFQ was ready when it was not. Now: scope fields and the questionnaire can be set directly in the template; the co-pilot (prompt copilot.v2) can also set title, scope, due date and questionnaire, each value checked against the same option lists; the Send button is disabled with the missing items listed; and a request to send is answered by the app's own check, never by the model.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).

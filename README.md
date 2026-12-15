@@ -137,7 +137,7 @@ npx vercel deploy --prod
 
 `scripts/vercel-env.sh` refuses to run without `DEMO_PASSWORD`, skips CLI-only secrets (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`), and sets `DAILY_TOKEN_BUDGET=300000` and `NEXT_PUBLIC_UPLOAD_LIMIT_MB=4` for the demo.
 
-**Password gate** (`middleware.ts`): every page, API route and server action, AerSell included, redirects to `/gate` until the demo password is entered. The cookie holds a SHA-256 of the password, never the password, is httpOnly, and lasts 14 days; changing `DEMO_PASSWORD` signs everyone out.
+**Password gate** (`middleware.ts`, production builds only; `npm run dev` stays open): every page, API route and server action, AerSell included, redirects to `/gate` until the demo password is entered. The cookie holds a SHA-256 of the password, never the password, is httpOnly, and lasts 14 days; changing `DEMO_PASSWORD` signs everyone out.
 
 **Limits on Vercel:** reading a file or answering an Analyst question can take up to 120 s (`maxDuration` on the routes and on pages whose server actions call Claude); uploads are capped at 4 MB by the browser because Vercel rejects request bodies over 4.5 MB.
 

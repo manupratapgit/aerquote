@@ -4,10 +4,10 @@ import { z } from "zod";
 import { db } from "@/lib/server/db";
 import { callTool, modelFor } from "@/lib/llm/client";
 import { getCached, putCached, sha256 } from "@/lib/llm/cache";
-import * as CP from "@/lib/llm/prompts/copilot.v1";
+import * as CP from "@/lib/llm/prompts/copilot.v2";
 import { friendlyError } from "@/lib/llm/errors";
 import { loadStudioData, masterText } from "@/lib/studio/load";
-import { applyOps, missingFields, type Op, type StudioState } from "@/lib/studio/studio";
+import { applyOps, applyScope, blockers, CONTRACT_TYPES, DELIVERY_PLANS, missingFields, PLANTS, type Op, type StudioState } from "@/lib/studio/studio";
 
 const OpZ = z.object({
   op: z.enum(["add", "update", "remove"]),
@@ -17,16 +17,31 @@ const OpZ = z.object({
   uom: z.string().nullable(),
   notes: z.string().nullable(),
 });
-const ReplyZ = z.object({ reply: z.string(), ops: z.array(OpZ).max(40) });
+const ScopeZ = z.object({
+  title: z.string().nullable(),
+  categories: z.array(z.string()).nullable(),
+  plant: z.string().nullable(),
+  contract_type: z.string().nullable(),
+  delivery_plan: z.string().nullable(),
+  due_date: z.string().nullable(),
+  add_questionnaire: z.boolean().nullable(),
+});
+const ReplyZ = z.object({ reply: z.string(), ops: z.array(OpZ).max(40), scope: ScopeZ, wants_send: z.boolean() });
 
-type CopilotResult = { ok: true; state: StudioState; reply: string; applied: string[]; rejected: string[]; cached: boolean } | { ok: false; error: string };
+type CopilotResult = { ok: true; state: StudioState; reply: string; applied: string[]; rejected: string[]; cached: boolean; blockers: string[] | null } | { ok: false; error: string };
 
-/** Free-text line edits: one LLM_LIGHT call (cached by line table + message), then validated against the item master. */
+/**
+ * Free-text edits to the lines, scope and questionnaire: one LLM_LIGHT call (cached by RFQ state + message), then every
+ * value is validated in code. When the buyer asks to send, the answer comes from blockers(), not from the model.
+ */
 export async function copilotEdit(state: StudioState, message: string): Promise<CopilotResult> {
   if (!message.trim()) return { ok: false, error: "Type what to change." };
-  const { master } = await loadStudioData(db());
+  const { master, questionnaire } = await loadStudioData(db());
+  const categories = [...new Set(master.map((m) => m.category))];
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const scopeNow = `Title: ${state.title} | Categories: ${state.categories.join(", ") || "not set"} | Plant: ${state.plant ?? "not set"} | Contract type: ${state.contract_type ?? "not set"} | Delivery plan: ${state.delivery_plan ?? "not set"} | Quote due: ${state.due_date ?? "not set"} | Questionnaire: ${state.questionnaire.length ? `${state.questionnaire.length} questions` : "not added"}`;
   const current = state.lines.map((l, i) => `${i + 1} | ${l.item_code} | qty ${l.annual_qty ?? "missing"} | ${l.uom ?? "unit missing"}${l.notes ? ` | note: ${l.notes}` : ""}`).join("\n") || "(no lines yet)";
-  const user = `Current RFQ lines (line | item code | annual qty | unit):\n${current}\n\nBuyer: ${message.trim()}`;
+  const user = `Today: ${today}\nCurrent scope: ${scopeNow}\nCurrent RFQ lines (line | item code | annual qty | unit):\n${current}\n\nBuyer: ${message.trim()}`;
   const model = modelFor("light");
   const key = sha256(user);
   let out: z.infer<typeof ReplyZ> | null = null, cached = false;
@@ -37,7 +52,7 @@ export async function copilotEdit(state: StudioState, message: string): Promise<
     cached = true;
   } else {
     try {
-      const res = await callTool({ db: db(), route: "copilot", role: "light", system: [CP.SYSTEM, masterText(master)], tool: CP.TOOL, user: [{ type: "text", text: user }], maxTokens: 1000, effort: "low" });
+      const res = await callTool({ db: db(), route: "copilot", role: "light", system: [CP.SYSTEM, CP.optionsText({ categories, plants: PLANTS, contractTypes: CONTRACT_TYPES, deliveryPlans: DELIVERY_PLANS }) + "\n" + masterText(master)], tool: CP.TOOL, user: [{ type: "text", text: user }], maxTokens: 1000, effort: "low" });
       if (!res.ok) return { ok: false, error: `The co-pilot could not answer: ${res.error} Edit the table directly instead.` };
       const p = ReplyZ.safeParse(res.input);
       if (!p.success) return { ok: false, error: "The co-pilot's answer did not validate. Edit the table directly instead." };
@@ -56,7 +71,14 @@ export async function copilotEdit(state: StudioState, message: string): Promise<
     else rejected.push(`Skipped an incomplete "${o.op}" operation.`);
   }
   const r = applyOps(state, ops, master);
-  return { ok: true, state: r.state, reply: out.reply, applied: r.applied, rejected: [...rejected, ...r.rejected], cached };
+  const sc = applyScope(r.state, out.scope, { categories, questionnaire, today });
+  const changed = r.applied.length + sc.applied.length + r.rejected.length + sc.rejected.length + rejected.length > 0;
+  return {
+    // a bare "send" gets only the app's own readiness check; the model cannot know what the server will accept
+    ok: true, state: sc.state, reply: out.wants_send && !changed ? "" : out.reply, cached,
+    applied: [...r.applied, ...sc.applied], rejected: [...rejected, ...r.rejected, ...sc.rejected],
+    blockers: out.wants_send ? blockers(sc.state) : null,
+  };
 }
 
 /** Buyer edits from the table go through the same validation. */
@@ -70,7 +92,8 @@ export async function sendToVendors(state: StudioState): Promise<{ ok: true; cod
   if (!state.lines.length) return { ok: false, error: "Add at least one line." };
   const miss = missingFields(state);
   if (miss.length) return { ok: false, error: `Fill in ${miss.map((m) => `line ${m.line_no} ${m.fields.join(" and ")}`).join("; ")} first.` };
-  if (!state.questionnaire.length) return { ok: false, error: "Add the questionnaire before sending." };
+  const block = blockers(state);
+  if (block.length) return { ok: false, error: block.join(" ") };
   const { master } = await loadStudioData(db());
   const idOf = new Map(master.map((i) => [i.code, i.id]));
   const codes = ((await db().from("rfx").select("code").like("code", "RFQ-MRO-26-%")).data ?? []).map((r) => Number(r.code.split("-").pop()));
