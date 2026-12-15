@@ -25,7 +25,13 @@ export default async function AwardPage({ params, searchParams }: { params: Prom
   const approved = awR.data;
   const pick = scenarios.find((x) => x.id === s) ?? scenarios.find((x) => x.id === approved?.scenario_id) ?? scenarios.find((x) => x.created_by === "buyer") ?? scenarios[0];
   const overrides = (pick.id === approved?.scenario_id ? (approved?.overrides as Override[]) : []) ?? [];
-  const ctx = await loadAwardContext(db(), id, pick.id, overrides);
+  let ctx;
+  try {
+    ctx = await loadAwardContext(db(), id, pick.id, overrides);
+  } catch (e) {
+    // shown on the page instead of an error screen; reloading usually clears a failed read
+    return <EmptyState icon={<Award className="h-5 w-5" />} title="The award could not be loaded" body={`${e instanceof Error ? e.message : String(e)} Reload the page to try again.`} />;
+  }
   type LR = Omit<LetterRow, "short_code" | "name"> & { vendors: { short_code: string; name: string } };
   const letters: LetterRow[] = approved
     ? (((await db().from("award_letters").select("kind, sent_at, viewed_at, acknowledged_at, acknowledged_by_name, vendors(short_code, name)").eq("award_id", approved.id)).data ?? []) as unknown as LR[])

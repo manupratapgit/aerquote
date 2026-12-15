@@ -21,8 +21,13 @@ export interface AwardContext {
 export async function loadAwardContext(db: SupabaseClient, rfqCode: string, scenarioId: string, overrides: Override[]): Promise<AwardContext> {
   const rfx = (await db.from("rfx").select("id, code, title, plant, buyer_org").eq("code", rfqCode).single()).data;
   if (!rfx) throw new Error("RFx not found");
-  const sc = (await db.from("scenarios").select("id, name, params").eq("id", scenarioId).eq("rfx_id", rfx.id).single()).data;
-  if (!sc) throw new Error("Scenario not found");
+  // a failed read is retried once and reported as such; only a scenario that is really absent is "not found"
+  const read = () => db.from("scenarios").select("id, name, params").eq("id", scenarioId).eq("rfx_id", rfx.id).maybeSingle();
+  let scR = await read();
+  if (scR.error) scR = await read();
+  if (scR.error) throw new Error(`Could not load the scenario: ${scR.error.message}`);
+  const sc = scR.data;
+  if (!sc) throw new Error("Scenario not found. It may have been deleted; pick another scenario or run one on the Scenarios tab.");
   const ctx: ToolCtx = { db, rfxId: rfx.id, rfqCode, states: new Map(), refs: new Map(), artifacts: [], n: 0 };
   const s = await state(ctx);
   const lines = scenarioLines(s);
