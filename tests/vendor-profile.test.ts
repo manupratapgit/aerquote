@@ -212,8 +212,10 @@ describe("effort header and buyer source", () => {
       ["d", { channel: "email", received_at: "2026-12-05T00:00:00Z", file_name: "V2_Quotation.pdf" }],
     ]);
     expect(answerSource({ vendor_file_id: "e" }, fm)!.label).toBe("Email");
-    expect(answerSource({ vendor_file_id: "d" }, fm)!.label).toBe("Document, V2_Quotation.pdf");
+    expect(answerSource({ vendor_file_id: "d" }, fm)).toMatchObject({ label: "Document", title: "V2_Quotation.pdf" });
     expect(answerSource({ kind: "aersell", at: "2026-12-16T00:00:00Z" }, fm)!.label).toBe("AerSell form");
-    expect(answerSource({ kind: "aersell", at: "2026-12-16T00:00:00Z", from_profile: { valid_until: "2027-03-31" } }, fm)!.label).toBe("Vendor profile, valid till 31 Mar 2027");
+    const prof = answerSource({ kind: "aersell", at: "2026-12-16T00:00:00Z", from_profile: { valid_until: "2027-03-31" } }, fm)!;
+    expect(prof.label).toBe("Vendor profile");
+    expect(prof.title).toContain("valid till 31 Mar 2027");
   });
 });

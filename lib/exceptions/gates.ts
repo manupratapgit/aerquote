@@ -108,3 +108,17 @@ export function evaluateGates(questions: QuestionInput[], answers: AnswerInput[]
       : [...fails, ...unknown].map((c) => `Gate ${c.q_no}: ${c.reason}`);
   return { overall, checks, reasons };
 }
+
+/**
+ * The reason in a few words, for a table cell or a summary line; the full reason stays available on hover.
+ * Empty when the cell already says it (a pass, n/a, or "Not answered").
+ */
+export function shortReason(c: Pick<GateCheck, "result" | "reason">): string {
+  if (c.result === "pass" || c.result === "n/a" || c.reason === "Not answered.") return "";
+  if (c.result === "fail") return `Needs "${c.reason.match(/needs "(yes|no)"/)?.[1] ?? "?"}"`;
+  if (c.reason.startsWith("Answer is not a clear yes or no")) return "Not a clear yes or no";
+  if (c.reason.startsWith("A blanket answer")) return "Blanket answer; ask on its own";
+  if (c.reason.startsWith("Answered yes but no")) return "No document or reference";
+  if (c.reason.startsWith("The vendor's files give different answers")) return "Files disagree";
+  return c.reason;
+}

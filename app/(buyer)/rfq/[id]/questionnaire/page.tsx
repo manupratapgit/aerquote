@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/empty";
 import { getRfxByCode } from "@/lib/server/inbox";
 import { db } from "@/lib/server/db";
 import { formatDateTimeIST, formatDayIST } from "@/lib/format";
-import { checkGate, evaluateGates, isApplicable, type AnswerInput, type GateResult, type QuestionInput } from "@/lib/exceptions/gates";
+import { checkGate, evaluateGates, isApplicable, shortReason, type AnswerInput, type GateResult, type QuestionInput } from "@/lib/exceptions/gates";
 import { cn } from "@/lib/utils";
 import { answerSource, type FileInfo } from "@/lib/sell/answer-source";
 
@@ -26,8 +26,8 @@ function AnswerSource({ source, files }: { source: Record<string, unknown> | nul
   if (!s) return null;
   const Icon = SOURCE_ICON[s.kind];
   return (
-    <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted" title={s.title}>
-      <Icon className="h-3 w-3 shrink-0" /> {s.label} · {formatDateTimeIST(s.at)}{source?.supersedes ? " · replaces an earlier answer" : ""}
+    <div className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[10px] text-muted" title={`${s.title} · ${formatDateTimeIST(s.at)}${source?.supersedes ? " · replaces an earlier answer" : ""}`}>
+      <Icon className="h-3 w-3 shrink-0" /> {s.label} · {formatDayIST(s.at).replace(/ \d{4}$/, "")}
     </div>
   );
 }
@@ -94,7 +94,13 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
               </div>
               <span className={cn("mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", OVERALL[s.overall].cls)}>{OVERALL[s.overall].label}</span>
               <ul className="mt-2 space-y-0.5 text-[11px] text-muted">
-                {s.reasons.map((r, i) => <li key={i}>{r}</li>)}
+                {s.overall === "pass"
+                  ? s.reasons.map((r, i) => <li key={i}>{r}</li>)
+                  : s.checks.filter((c) => c.result === "fail" || c.result === "unknown").map((c) => (
+                      <li key={c.question_id} title={c.reason}>
+                        <span className={c.result === "fail" ? "text-danger" : "text-warning"}>Q{c.q_no}</span> {shortReason(c) || "Not answered"}
+                      </li>
+                    ))}
               </ul>
             </Card>
           );
@@ -102,19 +108,19 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
       </div>
 
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] text-sm">
+        <table className="w-full table-fixed text-sm" style={{ minWidth: 300 + vendors.length * 210 }}>
           <thead>
             <tr className="border-b border-line text-left text-xs text-muted">
-              <th className="w-[300px] px-4 py-3 font-medium">Question</th>
+              <th className="sticky left-0 z-10 w-[300px] bg-white px-4 py-3 font-medium border-r border-line shadow-[4px_0_6px_-4px_rgba(0,0,0,0.12)]">Question</th>
               {vendors.map((v) => (
-                <th key={v.id} className="border-l border-line px-3 py-3 font-medium">{v.short_code} · {v.name}</th>
+                <th key={v.id} className="border-l border-line px-3 py-3 font-medium"><span className="block truncate" title={v.name}>{v.short_code} · {v.name}</span></th>
               ))}
             </tr>
           </thead>
           <tbody>
             {questions.map((q) => (
               <tr key={q.id} className="border-b border-line align-top">
-                <td className="px-4 py-3">
+                <td className="sticky left-0 z-10 bg-white px-4 py-3 border-r border-line shadow-[4px_0_6px_-4px_rgba(0,0,0,0.12)]">
                   <div className="flex items-start gap-2">
                     <span className="text-xs text-muted">Q{q.q_no}</span>
                     <div>
@@ -146,7 +152,7 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
                     <td key={v.id} className="border-l border-line px-3 py-3">
                       <div className="flex items-start gap-1.5">
                         {g && <span title={g.reason}><GateIcon r={g.result} /></span>}
-                        <div className="min-w-0">
+                        <div className="min-w-0 break-words">
                           <div className={cn(unanswered && "text-muted")}>{unanswered ? "Not answered" : a!.answer_text || String(a!.answer_value ?? "")}</div>
                           {!unanswered && <AnswerSource source={a!.source as Record<string, unknown> | null} files={fileMap} />}
                           {a?.status === "conflicting" && <div className="text-[11px] font-medium text-danger">Conflicting across files</div>}
@@ -163,7 +169,7 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
                               </span>
                             </div>
                           )}
-                          {g && g.result !== "pass" && g.result !== "n/a" && <div className="mt-0.5 text-[11px] text-muted">{g.reason}</div>}
+                          {g && shortReason(g) && <div className={cn("mt-0.5 text-[11px]", g.result === "fail" ? "text-danger" : "text-warning")} title={g.reason}>{shortReason(g)}</div>}
                         </div>
                       </div>
                     </td>
