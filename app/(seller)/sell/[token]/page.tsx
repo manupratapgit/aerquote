@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { Award, CheckCircle2, CircleDot, CircleHelp, Clock, ListChecks } from "lucide-react";
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { db } from "@/lib/server/db";
-import { SellerReply } from "@/components/sell/reply";
-import { SellerQuestionnaire } from "@/components/sell/questionnaire";
+import { SendQuotation } from "@/components/sell/send-quotation";
 import { AwardLetterCard } from "@/components/sell/award-letter";
 import { DEMO_RFX } from "@/lib/demo/reset";
 import { loadSellerPage } from "@/lib/sell/load";
@@ -90,14 +89,7 @@ export default async function SellPage({ params, searchParams }: { params: Promi
           )}
         </GradientCard>
 
-        <SellerQuestionnaire token={token} rfqCode={view.rfx_code} {...page.questionnaire} />
-
-        {!view.closed && (
-          <Card className="p-5">
-            <div className="mb-3 text-[15px] font-semibold">Reply</div>
-            <SellerReply token={token} rfqCode={view.rfx_code} />
-          </Card>
-        )}
+        <SendQuotation token={token} rfqCode={view.rfx_code} questionnaire={page.questionnaire} open={!view.closed} />
 
         <GradientCard title={<span>Lines requested <span className="ml-1 text-xs font-normal text-muted">{page.lines.length} lines</span></span>} icon={<IconTile><ListChecks className="h-5 w-5" /></IconTile>}>
           <table className="w-full text-sm">

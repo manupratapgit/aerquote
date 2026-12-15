@@ -55,7 +55,7 @@ const SAFE_NAME = (n: string) => n.replace(/[^\w.\- ]+/g, "_").slice(-100) || "e
  * With `only` in the form (question ids), submit writes just those: the one-click confirm of profile answers or of an
  * answer read from the vendor's quote. A company answer typed here also updates the vendor's profile.
  */
-export async function saveQuestionnaire(token: string, rfqCode: string, mode: "save" | "submit", form: FormData): Promise<{ ok: boolean; message: string; errors?: Record<string, string> }> {
+export async function saveQuestionnaire(token: string, rfqCode: string, mode: "save" | "submit", form: FormData): Promise<{ ok: boolean; message: string; errors?: Record<string, string>; written?: number }> {
   const d = db();
   const vendor = (await d.from("vendors").select("id, short_code").eq("sell_token", token).maybeSingle()).data;
   const rfx = (await d.from("rfx").select("id, code, status, due_date").eq("code", rfqCode).maybeSingle()).data;
@@ -145,6 +145,11 @@ export async function saveQuestionnaire(token: string, rfqCode: string, mode: "s
       if (row?.source?.aersell_draft) await d.from("questionnaire_answers").update({ source: stripDraft(row.source) }).eq("vendor_id", vendor.id).eq("question_id", q.id);
       continue;
     }
+    const sent = row?.source?.kind === "aersell" && row.source.submitted ? (row.source.form as SellAnswer | undefined) : undefined;
+    if (sent && sameAnswer(a, { ...EMPTY_ANSWER, ...sent })) {
+      if (row?.source?.aersell_draft) await d.from("questionnaire_answers").update({ source: stripDraft(row.source) }).eq("vendor_id", vendor.id).eq("question_id", q.id);
+      continue;
+    }
     const prev = row && row.status !== "unanswered" ? { answer_text: row.answer_text, answer_value: row.answer_value, evidence_file: row.evidence_file, status: row.status, source: stripDraft(row.source) } : null;
     const res = await d.from("questionnaire_answers").upsert(
       {
@@ -178,19 +183,45 @@ export async function saveQuestionnaire(token: string, rfqCode: string, mode: "s
     if (pr.error) console.warn(`AerSell profile update: ${pr.error.message}`);
     else await d.from("audit_log").insert({ actor: "vendor", action: "vendor_profile_updated", entity: "vendors", entity_id: vendor.id, after: { rfx: rfx.code, questions: profileRows.length } });
   }
-  await d.from("audit_log").insert({ actor: "vendor", action: "questionnaire_submitted_aersell", entity: "vendors", entity_id: vendor.id, after: { rfx: rfx.code, answers: written, ...(only ? { confirmed_only: only.size } : {}) } });
-  // deterministic: gates and exceptions only, no model call
-  await recomputeRfx(d, rfx.id, { reply: { vendorId: vendor.id, label: "vendor reply (AerSell form)" } });
+  if (written) {
+    await d.from("audit_log").insert({ actor: "vendor", action: "questionnaire_submitted_aersell", entity: "vendors", entity_id: vendor.id, after: { rfx: rfx.code, answers: written, ...(only ? { confirmed_only: only.size } : {}) } });
+    // deterministic: gates and exceptions only, no model call
+    await recomputeRfx(d, rfx.id, { reply: { vendorId: vendor.id, label: "vendor reply (AerSell form)" } });
+  }
   const openAfter = (await d.from("exceptions").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).eq("type", "questionnaire_unanswered").in("status", ["open", "sent_to_vendor"])).count ?? 0;
   revalidatePath(`/rfq/${rfqCode}`, "layout");
   revalidatePath(`/sell/${token}`);
-  if (only) return { ok: true, message: `Thank you. ${written} answer${written === 1 ? "" : "s"} confirmed and sent to the buyer.` };
+  if (only) return { ok: true, written, message: `Thank you. ${written} answer${written === 1 ? "" : "s"} confirmed and sent to the buyer.` };
   const full = Object.fromEntries(qn.questions.map((q) => [q.id, answers[q.id] ?? q.answer]));
   const blank = requiredBlank(qn.questions, full);
   const tail = blank.length
     ? ` Left blank: ${blank.map((n) => `Q${n}`).join(", ")} (required to qualify, if it applies to what you quoted).`
     : openAfter ? " Some answers still need a document or a clearer answer; the buyer may ask you about them." : openBefore ? " Nothing else is needed on the questionnaire." : "";
-  return { ok: true, message: `Thank you. ${written} answer${written === 1 ? "" : "s"} submitted.${tail}` };
+  return { ok: true, written, message: written ? `${written} answer${written === 1 ? "" : "s"} sent.${tail}` : `No answer changed.${tail}` };
+}
+
+/**
+ * The one send on AerSell: the questionnaire answers and the quotation (a file and/or a message) together.
+ * Answers go first; if one cannot be stored (a number that is not a number), nothing is sent and the form says which.
+ */
+export async function sendQuotation(token: string, rfqCode: string, form: FormData): Promise<{ ok: boolean; message: string; errors?: Record<string, string> }> {
+  const hasAnswers = form.has("answers");
+  const text = String(form.get("text") ?? "").trim();
+  const file = form.get("file");
+  const hasReply = !!text || (file instanceof File && file.size > 0);
+  if (!hasAnswers && !hasReply) return { ok: false, message: "Attach your quotation or type a message first." };
+  const said: string[] = [];
+  if (hasAnswers) {
+    const q = await saveQuestionnaire(token, rfqCode, "submit", form);
+    if (!q.ok) return q;
+    if (q.written || !hasReply) said.push(q.message);
+  }
+  if (hasReply) {
+    const r = await sellerReply(token, rfqCode, form);
+    if (!r.ok) return { ok: false, message: said.length ? `${said.join(" ")} Your quotation: ${r.message}` : r.message };
+    said.unshift(r.message);
+  }
+  return { ok: true, message: said.join(" ") };
 }
 
 /** The awarded vendor acknowledges their award letter, by name. Once only; regret letters need no acknowledgement. */
