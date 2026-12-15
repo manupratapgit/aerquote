@@ -8,6 +8,7 @@ import { submitVendorReply, type ReplyPart } from "@/lib/clarify/reply";
 import { loadSellerQuestionnaire } from "@/lib/sell/load";
 import { EMPTY_ANSWER, requiredBlank, toAnswerRow, validateAnswers, type SellAnswer } from "@/lib/sell/questionnaire";
 import { recomputeRfx } from "@/lib/pipeline/recompute";
+import { libraryFor, neededBrands, profileFor, profileUpdate, sameAnswer } from "@/lib/sell/profile";
 import { vendorLetter } from "@/lib/award/vendor-letter";
 
 /** Pre-check messages are written for the buyer ("ask the vendor..."); say it to the vendor directly. */
@@ -51,6 +52,8 @@ const SAFE_NAME = (n: string) => n.replace(/[^\w.\- ]+/g, "_").slice(-100) || "e
  * The vendor's questionnaire form. "save" keeps their progress as a draft that the buyer's gates do not read;
  * "submit" writes the answers (newest answer wins; the one it replaces goes to the audit log) and recomputes gates and
  * exceptions without any model call. Uploaded documents are stored as AerSell files for the buyer to look at.
+ * With `only` in the form (question ids), submit writes just those: the one-click confirm of profile answers or of an
+ * answer read from the vendor's quote. A company answer typed here also updates the vendor's profile.
  */
 export async function saveQuestionnaire(token: string, rfqCode: string, mode: "save" | "submit", form: FormData): Promise<{ ok: boolean; message: string; errors?: Record<string, string> }> {
   const d = db();
@@ -68,10 +71,18 @@ export async function saveQuestionnaire(token: string, rfqCode: string, mode: "s
     return { ok: false, message: "The form could not be read. Reload the page and try again." };
   }
   const known = new Map(qn.questions.map((q) => [q.id, q]));
+  let only: Set<string> | null = null;
+  try {
+    const o = JSON.parse(String(form.get("only") ?? "null"));
+    if (Array.isArray(o)) only = new Set(o.map(String).filter((id) => known.has(id)));
+  } catch {
+    only = null;
+  }
   const answers: Record<string, SellAnswer> = {};
   for (const [id, a] of Object.entries(input)) if (known.has(id)) answers[id] = { ...EMPTY_ANSWER, ...a, file_name: known.get(id)!.answer.file_name };
 
   // documents first, so the answer can name the file
+  const uploaded = new Map<string, string>();
   let version = files.length ? Math.max(...files.map((f) => f.version)) : 0;
   for (const q of qn.questions.filter((x) => x.type === "file")) {
     const f = form.get(`file_${q.id}`);
@@ -88,6 +99,7 @@ export async function saveQuestionnaire(token: string, rfqCode: string, mode: "s
     if (ins.error) return { ok: false, message: ins.error.message };
     await d.from("audit_log").insert({ actor: "vendor", action: "questionnaire_evidence_uploaded", entity: "vendor_files", entity_id: ins.data.id, after: { q_no: q.q_no, file: name, bytes: bytes.length } });
     answers[q.id] = { ...(answers[q.id] ?? EMPTY_ANSWER), file_name: name };
+    uploaded.set(q.id, storage_path);
   }
 
   const errors = validateAnswers(qn.questions, answers);
@@ -119,9 +131,15 @@ export async function saveQuestionnaire(token: string, rfqCode: string, mode: "s
   // submit: write every filled answer; a blank one leaves what the buyer already has
   const openBefore = (await d.from("exceptions").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).eq("type", "questionnaire_unanswered").in("status", ["open", "sent_to_vendor"])).count ?? 0;
   let written = 0;
+  const profileRows = [];
+  const today = qn.ctx.today;
   for (const q of qn.questions) {
+    if (only && !only.has(q.id)) continue;
     const a = answers[q.id] ?? q.answer;
+    // unchanged from the vendor profile: sent as the profile answer; the profile itself is not touched
+    const fromProfile = q.origin === "profile" && q.profile && sameAnswer(a, q.answer) ? q.profile : null;
     const next = toAnswerRow(q, a);
+    if (fromProfile && next.evidence_file) next.evidence_file = next.evidence_file.replace(" (uploaded on AerSell)", " (on vendor profile)");
     const row = rowOf.get(q.id);
     if (next.status === "unanswered") {
       if (row?.source?.aersell_draft) await d.from("questionnaire_answers").update({ source: stripDraft(row.source) }).eq("vendor_id", vendor.id).eq("question_id", q.id);
@@ -129,19 +147,44 @@ export async function saveQuestionnaire(token: string, rfqCode: string, mode: "s
     }
     const prev = row && row.status !== "unanswered" ? { answer_text: row.answer_text, answer_value: row.answer_value, evidence_file: row.evidence_file, status: row.status, source: stripDraft(row.source) } : null;
     const res = await d.from("questionnaire_answers").upsert(
-      { vendor_id: vendor.id, question_id: q.id, ...next, gate_result: "unknown", source: { kind: "aersell", channel: "aersell", at, submitted: true, form: a, ...(prev ? { supersedes: prev } : {}) } },
+      {
+        vendor_id: vendor.id, question_id: q.id, ...next, gate_result: "unknown",
+        source: {
+          kind: "aersell", channel: "aersell", at, submitted: true, form: a,
+          ...(fromProfile ? { from_profile: { valid_until: fromProfile.valid_until } } : {}),
+          ...(q.confirmable && sameAnswer(a, q.answer) ? { confirmed_from: row?.source ?? null } : {}),
+          ...(prev ? { supersedes: prev } : {}),
+        },
+      },
       { onConflict: "vendor_id,question_id" },
     );
     if (res.error) return { ok: false, message: res.error.message };
     written++;
     if (prev) await d.from("audit_log").insert({ actor: "vendor", action: "questionnaire_answer_replaced", entity: "questionnaire_answers", entity_id: q.id, before: prev, after: { ...next, source: "aersell" } });
+    // a company answer typed on AerSell becomes this vendor's profile answer
+    const lib = q.scope === "company" && !fromProfile ? libraryFor(q.text, qn.ctx.library) : null;
+    if (lib) {
+      const stored = qn.qs.find((x) => x.id === q.id);
+      const upd = profileUpdate({
+        vendorId: vendor.id, libraryId: lib.id, answer: a, answerText: next.answer_text, prev: profileFor(qn.ctx.profile, vendor.id, lib.id),
+        needBrands: lib.key === "authorized_dealer" ? neededBrands(stored?.applies_to_category ?? null, qn.ctx.scope) : [],
+        isDealer: lib.key === "authorized_dealer", evidencePath: uploaded.get(q.id) ?? null, today, rfqCode: rfx.code,
+      });
+      if (upd) profileRows.push({ ...upd, updated_at: at });
+    }
   }
-  await d.from("audit_log").insert({ actor: "vendor", action: "questionnaire_submitted_aersell", entity: "vendors", entity_id: vendor.id, after: { rfx: rfx.code, answers: written } });
+  if (profileRows.length) {
+    const pr = await d.from("vendor_profile_answers").upsert(profileRows, { onConflict: "vendor_id,library_question_id" });
+    if (pr.error) console.warn(`AerSell profile update: ${pr.error.message}`);
+    else await d.from("audit_log").insert({ actor: "vendor", action: "vendor_profile_updated", entity: "vendors", entity_id: vendor.id, after: { rfx: rfx.code, questions: profileRows.length } });
+  }
+  await d.from("audit_log").insert({ actor: "vendor", action: "questionnaire_submitted_aersell", entity: "vendors", entity_id: vendor.id, after: { rfx: rfx.code, answers: written, ...(only ? { confirmed_only: only.size } : {}) } });
   // deterministic: gates and exceptions only, no model call
   await recomputeRfx(d, rfx.id, { reply: { vendorId: vendor.id, label: "vendor reply (AerSell form)" } });
   const openAfter = (await d.from("exceptions").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).eq("type", "questionnaire_unanswered").in("status", ["open", "sent_to_vendor"])).count ?? 0;
   revalidatePath(`/rfq/${rfqCode}`, "layout");
   revalidatePath(`/sell/${token}`);
+  if (only) return { ok: true, message: `Thank you. ${written} answer${written === 1 ? "" : "s"} confirmed and sent to the buyer.` };
   const full = Object.fromEntries(qn.questions.map((q) => [q.id, answers[q.id] ?? q.answer]));
   const blank = requiredBlank(qn.questions, full);
   const tail = blank.length

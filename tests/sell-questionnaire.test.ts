@@ -20,7 +20,7 @@ describe("AerSell questionnaire view", () => {
     const a: StoredAnswer[] = [{ question_id: "q1", answer_text: "Yes, filed till Nov", answer_value: "yes", evidence_file: null, status: "answered", source: { vendor_file_id: "f1" } }];
     const q1 = sellerQuestions(qs, a, files)[0];
     expect(q1.answer.choice).toBe("yes");
-    expect(q1.prefill_note).toBe("From your email of 14 Dec 2026, please confirm");
+    expect(q1.prefill_note).toBe("From your quote of 14 Dec 2026, please confirm");
   });
   it("shows a saved draft over the stored answer, and no prefill note for AerSell answers", () => {
     const a: StoredAnswer[] = [

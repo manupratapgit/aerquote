@@ -5,11 +5,13 @@
  * Undone: RFxs created in Studio, awards, outbox, clarification drafts, simulated replies and uploaded files, every
  * exception decision (accepted, edited, ignored, asked, resolved), buyer-saved scenarios, Analyst chats,
  * landed-cost estimate edits and the RFx status.
+ * Vendor profiles go back to the seed.
  * Kept: vendor files and what was read from them, line mappings, item master, PO history, the extraction and answer
  * caches, LLM usage and the audit log (the reset itself is logged).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { recomputeRfx } from "@/lib/pipeline/recompute";
+import { seedProfiles } from "@/lib/sell/profile-seed";
 
 export const DEMO_RFX = "RFQ-MRO-26-0142";
 
@@ -68,6 +70,8 @@ export async function resetDemo(db: SupabaseClient) {
   const terms = { ...((rfx.terms as Record<string, unknown>) ?? {}) };
   delete terms.landed_estimates;
   await must(db.from("rfx").update({ status: "in_progress", terms }).eq("id", rfx.id), "rfx status");
+  // vendor profiles back to the seed (AerSell answers to company questions update them)
+  await seedProfiles(db).catch((e) => console.warn(`Reset demo, vendor profiles: ${e instanceof Error ? e.message : e}`));
   const s = await recomputeRfx(db, rfx.id);
   await db.from("audit_log").insert({ actor: "buyer", action: "demo_reset", entity: "rfx", entity_id: rfx.id, after: { removed_rfx: extra.map((r) => r.code), removed_files: files.length, reopened: reopened.length } });
   return { removedRfx: extra.map((r) => r.code), removedFiles: files.length, reopened: reopened.length, exceptions: s.exceptions.total };

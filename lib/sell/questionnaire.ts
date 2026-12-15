@@ -4,6 +4,7 @@
  * qualify. Never the expected answer, the gate rule, the gate result or anything about another vendor.
  */
 import { formatDayIST } from "@/lib/format";
+import { applies, gatesFirst, libraryFor, neededBrands, profileAnswer, profileFor, profileState, type LibraryRef, type ProfileRow, type Scope, type VendorScope } from "./profile";
 
 export type SellQType = "yes_no" | "number" | "text" | "file";
 
@@ -27,8 +28,25 @@ export interface SellQuestion {
   required: boolean;
   unit: string | null;
   answer: SellAnswer;
-  /** set when the answer was read from an email or file: the vendor is asked to confirm it */
+  /** set when the answer was read from an email or file (the vendor is asked to confirm it), or a profile answer expired */
   prefill_note: string | null;
+  /** company: true of the vendor on every RFQ (kept on the vendor profile); rfq: depends on this RFQ */
+  scope: Scope;
+  /** profile: the answer comes from the vendor profile; document: read from the vendor's quote or reply */
+  origin: "profile" | "document" | null;
+  /** for a profile answer: until when it is valid, and whether it was already sent for this RFQ */
+  profile: { valid_until: string | null; confirmed: boolean } | null;
+  /** read from a document and not yet confirmed: one click confirms it */
+  confirmable: boolean;
+}
+
+/** What decides which questions a vendor sees and what is filled in from their profile. */
+export interface SellerContext {
+  vendorId: string;
+  today: string;
+  scope: VendorScope;
+  library: LibraryRef[];
+  profile: ProfileRow[];
 }
 
 /** Stored question, as the loader reads it (gate_rule is used only to decide `required`, never passed on). */
@@ -38,6 +56,8 @@ export interface StoredQuestion {
   text: string;
   type: string;
   is_gate: boolean;
+  gate_rule?: { expect?: "yes" | "no"; requires_evidence?: boolean; only_if?: string } | null;
+  applies_to_category?: string[] | null;
 }
 
 export interface StoredAnswer {
@@ -86,13 +106,21 @@ export function answerFromRow(q: StoredQuestion, row: StoredAnswer | undefined):
   return a;
 }
 
-/** One vendor's questions in order, prefilled. `files` maps this vendor's file ids to when and how they arrived. */
-export function sellerQuestions(questions: StoredQuestion[], answers: StoredAnswer[], files: Map<string, { received_at: string; channel: string }>): SellQuestion[] {
+/**
+ * One vendor's questions, prefilled: only those that apply to what they quoted, gate questions first. Without a
+ * context (older callers) every question shows, in number order, with no profile. For a company question the order
+ * of preference is: an answer already given for this RFQ (form or document), a saved draft, then a valid profile answer.
+ * `files` maps this vendor's file ids to when and how they arrived.
+ */
+export function sellerQuestions(questions: StoredQuestion[], answers: StoredAnswer[], files: Map<string, { received_at: string; channel: string }>, ctx?: SellerContext): SellQuestion[] {
   const byQ = new Map(answers.map((a) => [a.question_id, a]));
-  return [...questions].sort((a, b) => a.q_no - b.q_no).map((q) => {
+  const shown = ctx ? questions.filter((q) => applies({ applies_to_category: q.applies_to_category ?? null, gate_rule: q.gate_rule ?? null }, ctx.scope)) : questions;
+  const out = shown.map((q): SellQuestion => {
     const row = byQ.get(q.id);
+    const lib = ctx ? libraryFor(q.text, ctx.library) : null;
+    const scope: Scope = lib?.scope ?? "rfq";
     const fromFile = row && row.status !== "unanswered" && row.source?.kind !== "aersell" ? files.get(String(row.source?.vendor_file_id ?? "")) : undefined;
-    return {
+    const base: SellQuestion = {
       id: q.id,
       q_no: q.q_no,
       text: q.text,
@@ -100,9 +128,25 @@ export function sellerQuestions(questions: StoredQuestion[], answers: StoredAnsw
       required: q.is_gate,
       unit: q.type === "number" ? unitHint(q.text) : null,
       answer: answerFromRow(q, row),
-      prefill_note: fromFile ? `From your ${CHANNEL_WORD[fromFile.channel] ?? "file"} of ${formatDayIST(fromFile.received_at)}, please confirm` : null,
+      prefill_note: fromFile ? `From your ${CHANNEL_WORD[fromFile.channel] === "AerSell reply" ? "reply" : "quote"} of ${formatDayIST(fromFile.received_at)}, please confirm` : null,
+      scope,
+      origin: fromFile ? "document" : null,
+      profile: null,
+      confirmable: !!fromFile && !row?.source?.aersell_draft,
     };
+    const fp = row?.source?.from_profile as { valid_until?: string | null } | undefined;
+    if (row?.source?.kind === "aersell" && fp && !row.source.aersell_draft) return { ...base, origin: "profile", profile: { valid_until: fp.valid_until ?? null, confirmed: true } };
+    if (!ctx || !lib || scope !== "company" || (row && (row.status !== "unanswered" || row.source?.aersell_draft))) return base;
+    // nothing for this RFQ yet: the vendor profile, if it is still good for this question
+    const prow = profileFor(ctx.profile, ctx.vendorId, lib.id);
+    const st = profileState(prow, ctx.today, lib.key === "authorized_dealer" ? neededBrands(q.applies_to_category ?? null, ctx.scope) : []);
+    if (st.state === "valid") return { ...base, answer: profileAnswer(prow!, EMPTY_ANSWER), origin: "profile", profile: { valid_until: st.valid_until, confirmed: false } };
+    if (st.state === "expired") return { ...base, prefill_note: `Your profile answer expired on ${formatDayIST(st.valid_until)}; please answer again.` };
+    if (st.state === "brands")
+      return { ...base, prefill_note: `Your profile covers ${st.covered.join(", ") || "no brands yet"}; this RFQ also has ${st.missing.join(", ")}. Please answer for these.` };
+    return base;
   });
+  return ctx ? gatesFirst(out) : out.sort((a, b) => a.q_no - b.q_no);
 }
 
 /** Has the vendor given something for this question? */

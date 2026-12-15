@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import { FilePreview } from "@/components/ui/file-preview";
-import { BadgeCheck, CircleHelp, CircleX, Globe, ListChecks, Mail, MessageCircle, Paperclip, Minus, Upload } from "lucide-react";
+import { BadgeCheck, CircleHelp, CircleX, FileText, Globe, ListChecks, Mail, MessageCircle, Paperclip, Minus, UserRound } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
 import { getRfxByCode } from "@/lib/server/inbox";
 import { db } from "@/lib/server/db";
 import { formatDateTimeIST, formatDayIST } from "@/lib/format";
-import { checkGate, evaluateGates, type AnswerInput, type GateResult, type QuestionInput } from "@/lib/exceptions/gates";
+import { checkGate, evaluateGates, isApplicable, type AnswerInput, type GateResult, type QuestionInput } from "@/lib/exceptions/gates";
 import { cn } from "@/lib/utils";
+import { answerSource, type FileInfo } from "@/lib/sell/answer-source";
 
 export const dynamic = "force-dynamic";
 
@@ -18,24 +19,15 @@ function GateIcon({ r }: { r: GateResult | "pass" | "fail" | "unknown" }) {
   return <CircleHelp className="h-4 w-4 text-warning" />;
 }
 
-const CHANNEL = {
-  aersell: { label: "AerSell form", Icon: Globe },
-  email: { label: "Email", Icon: Mail },
-  whatsapp: { label: "WhatsApp", Icon: MessageCircle },
-  upload: { label: "Uploaded by buyer", Icon: Upload },
-} as const;
+const SOURCE_ICON = { profile: UserRound, aersell: Globe, email: Mail, whatsapp: MessageCircle, document: FileText } as const;
 
-/** Where an answer came from: the AerSell form, or the vendor file it was read from. */
-function AnswerSource({ source, files }: { source: Record<string, unknown> | null | undefined; files: Map<string, { channel: string; received_at: string; file_name: string }> }) {
-  if (!source) return null;
-  const f = source.kind === "aersell" ? null : files.get(String(source.vendor_file_id ?? ""));
-  const ch = source.kind === "aersell" ? "aersell" : f?.channel;
-  if (!ch) return null;
-  const c = CHANNEL[ch as keyof typeof CHANNEL] ?? CHANNEL.email;
-  const at = source.kind === "aersell" ? String(source.at) : f!.received_at;
+function AnswerSource({ source, files }: { source: Record<string, unknown> | null | undefined; files: Map<string, FileInfo> }) {
+  const s = answerSource(source, files);
+  if (!s) return null;
+  const Icon = SOURCE_ICON[s.kind];
   return (
-    <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted" title={f ? f.file_name : "Submitted by the vendor on AerSell"}>
-      <c.Icon className="h-3 w-3" /> {c.label} · {formatDateTimeIST(at)}{source.supersedes ? " · replaces an earlier answer" : ""}
+    <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted" title={s.title}>
+      <Icon className="h-3 w-3 shrink-0" /> {s.label} · {formatDateTimeIST(s.at)}{source?.supersedes ? " · replaces an earlier answer" : ""}
     </div>
   );
 }
@@ -139,6 +131,13 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
                   const a = ans(v.id, q.id);
                   const g = q.is_gate ? checkGate(q, a, ctx(v.id)) : null;
                   const unanswered = !a || a.status === "unanswered";
+                  // not asked of this vendor (category not quoted, or no alternate offered): n/a, never a fail
+                  if (unanswered && !isApplicable(q, ctx(v.id)))
+                    return (
+                      <td key={v.id} className="border-l border-line px-3 py-3 text-muted" title="Not shown to this vendor: it does not apply to what they quoted.">
+                        <span className="inline-flex items-center gap-1.5"><Minus className="h-4 w-4" /> Does not apply</span>
+                      </td>
+                    );
                   return (
                     <td key={v.id} className="border-l border-line px-3 py-3">
                       <div className="flex items-start gap-1.5">

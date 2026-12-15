@@ -213,3 +213,12 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - AerSell questionnaire: Submit is the main action and sends every answer and file at once; Save draft is optional and only keeps unfinished answers.
 - Compare groups lines by category in a fixed order and then lists any other category, so no line is left out.
 - Buyers preview a vendor's images and PDFs in place (Quote Inbox and questionnaire evidence) through /api/files/[id]; other file types download. Files are served from storage, behind the demo gate.
+- Vendor profiles: library questions are "company" (GST, MCA, NCLT or blacklist, ISO 9001, MSME, ESG, authorized dealer) or "rfq" (everything else, including on-time delivery %, which the brief did not list). An RFQ question is linked to the library by its exact text, so a question the buyer reworded is never filled from a profile.
+- A valid profile answer is shown collapsed on AerSell; it reaches the buyer and the gates only when the vendor confirms it (Confirm all profile answers, or Submit). Until then the gate stays unknown, so gates are scored the same way as before.
+- For a company question an answer already given for this RFQ (form or quote) wins over the profile; then a saved draft; then the profile. An expired answer is shown open and empty with a note, never prefilled.
+- A company answer typed on AerSell updates the vendor's profile, valid for one year from that day. A profile answer that is only confirmed does not extend its own validity.
+- The authorized-dealer profile answer lists brands. It is reused only if it covers every brand the vendor quoted in that question's categories (before a quote: the RFQ's makes). A yes adds this RFQ's brands; a no leaves the profile alone, since it is a no for these brands only.
+- AerSell shows only the questions that apply, with the same rule as the gates: category questions for the categories the vendor quoted (before a quote: the RFQ's categories), "only if alternates" questions only after an alternate. The buyer tab shows the rest as "Does not apply" (n/a, never a fail). Gate questions come first.
+- The AerSell header estimate is rough: 1 minute per yes/no or number, 2 per text answer, 3 per document, plus 1 to confirm prefilled answers.
+- An answer read from the vendor's quote is prefilled with "From your quote of <date>, please confirm"; Confirm sends that one answer as an AerSell answer that names the file it came from.
+- Reset demo puts vendor profiles back to the seed (V1 and V2; V2's ISO expired; none for V3 to V5).

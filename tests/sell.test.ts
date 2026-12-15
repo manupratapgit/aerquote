@@ -105,11 +105,11 @@ describe("AerSell seller view", () => {
 
 import { sellerQuestions } from "@/lib/sell/questionnaire";
 describe("AerSell questionnaire fields are vendor-safe", () => {
-  it("carries only text, type, unit, required and this vendor's own answer", () => {
+  it("carries only text, type, unit, required, this vendor's own answer and where it came from", () => {
     const q = { id: "q", q_no: 3, text: "Any NCLT proceedings?", type: "yes_no", is_gate: true, gate_rule: { expect: "no" }, gate_result: "fail" } as never;
     const a = { question_id: "q", answer_text: "No", answer_value: false, evidence_file: null, status: "answered", gate_result: "pass", source: { vendor_file_id: "f", conflicts_with: { file_name: "V2_quote.pdf" } } } as never;
     const [out] = sellerQuestions([q], [a], new Map([["f", { received_at: "2026-12-05T00:00:00Z", channel: "email" }]]));
-    expect(Object.keys(out).sort()).toEqual(["answer", "id", "prefill_note", "q_no", "required", "text", "type", "unit"]);
+    expect(Object.keys(out).sort()).toEqual(["answer", "confirmable", "id", "origin", "prefill_note", "profile", "q_no", "required", "scope", "text", "type", "unit"]);
     expect(Object.keys(out.answer).sort()).toEqual(["cert_date", "cert_no", "choice", "file_name", "remark", "value"]);
     expect(JSON.stringify(out)).not.toMatch(/expect|gate|pass|fail|V2_|conflict/i);
   });

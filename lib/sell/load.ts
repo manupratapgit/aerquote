@@ -9,7 +9,8 @@ import type { ClarifyLine, OwnQuote } from "@/lib/clarify/build";
 import { hasThreshold } from "@/lib/clarify/build";
 import { isInvited } from "@/lib/server/invited";
 import { buildSellerView, questionnaireKeys, type AwardRow, type SellerException, type SellerView } from "./view";
-import { formProgress, formState, sellerQuestions, type SellQuestion, type StoredAnswer, type StoredQuestion } from "./questionnaire";
+import { formProgress, formState, sellerQuestions, type SellerContext, type SellQuestion, type StoredAnswer, type StoredQuestion } from "./questionnaire";
+import { vendorScope, type LibraryRef, type ProfileRow } from "./profile";
 import { todayIST } from "@/lib/studio/studio";
 import { readLetterData } from "@/lib/award/issue-letters";
 import { vendorLetter } from "@/lib/award/vendor-letter";
@@ -32,17 +33,41 @@ export interface SellerPage {
   letter: SellerLetter | null;
 }
 
-/** The questionnaire as this vendor may see it: question text and type, never the gate rule or result. */
+/**
+ * The questionnaire as this vendor may see it: question text and type, never the gate rule or result (they are read
+ * here only to decide which questions apply, and only the "only if alternates" part). Only questions that apply to what this vendor
+ * quoted are shown; company questions are filled from this vendor's own profile while it is valid.
+ */
 export async function loadSellerQuestionnaire(db: SupabaseClient, rfx: { id: string; due_date: string | null; status: string }, vendorId: string, files: { id: string; received_at: string; channel: string }[]) {
-  const qs = ((await db.from("questionnaire_questions").select("id, q_no, text, type, is_gate").eq("rfx_id", rfx.id).order("q_no")).data ?? []) as StoredQuestion[];
-  const [ansR, askR] = await Promise.all([
+  // of the gate rule only "only if alternates are offered" is read: never the expected answer
+  const qRows = ((await db.from("questionnaire_questions").select("id, q_no, text, type, is_gate, applies_to_category, only_if:gate_rule->>only_if").eq("rfx_id", rfx.id).order("q_no")).data ?? []) as (StoredQuestion & { only_if: string | null })[];
+  const qs: StoredQuestion[] = qRows.map(({ only_if, ...q }) => ({ ...q, gate_rule: only_if ? { only_if } : null }));
+  const [ansR, askR, libR, profR, linesR] = await Promise.all([
     qs.length ? db.from("questionnaire_answers").select("question_id, answer_text, answer_value, evidence_file, status, source").eq("vendor_id", vendorId).in("question_id", qs.map((q) => q.id)) : Promise.resolve({ data: [] }),
     db.from("exceptions").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id).eq("vendor_id", vendorId).eq("type", "questionnaire_unanswered").in("status", ["open", "sent_to_vendor"]),
+    db.from("question_library").select("id, key, text, scope").then((r) => (r.error ? db.from("question_library").select("id, key, text") : r)),
+    db.from("vendor_profile_answers").select("vendor_id, library_question_id, answer_value, answer_text, evidence_path, valid_until, source").eq("vendor_id", vendorId),
+    db.from("rfx_lines").select("id, items(category, manufacturer)").eq("rfx_id", rfx.id),
   ]);
+  if (profR.error) console.warn(`AerSell profile answers: ${profR.error.message} (apply migration 20261222000000_vendor_profiles)`);
+  type LR = { id: string; items: { category: string; manufacturer: string | null } };
+  const lines = ((linesR.data ?? []) as unknown as LR[]).map((l) => ({ id: l.id, category: l.items.category, manufacturer: l.items.manufacturer }));
+  const nq = lines.length
+    ? ((await db.from("normalized_quotes").select("rfx_line_id, status, is_alternate, offered_brand:conversion->>offered_brand").eq("vendor_id", vendorId).in("rfx_line_id", lines.map((l) => l.id))).data ?? [])
+    : [];
+  const library: LibraryRef[] = ((libR.data ?? []) as { id: string; key: string; text: string; scope?: string }[]).map((l) => ({ id: l.id, key: l.key, text: l.text, scope: l.scope === "company" ? "company" : "rfq" }));
+  const today = todayIST();
+  const ctx: SellerContext = {
+    vendorId,
+    today,
+    scope: vendorScope(lines, nq as { rfx_line_id: string; status: string; is_alternate: boolean; offered_brand: string | null }[]),
+    library,
+    profile: (profR.error ? [] : (profR.data ?? [])) as ProfileRow[],
+  };
   const answers = (ansR.data ?? []) as StoredAnswer[];
   const fileMap = new Map(files.map((f) => [f.id, { received_at: f.received_at, channel: f.channel }]));
-  const state = formState({ today: todayIST(), due_date: rfx.due_date, status: rfx.status, askedQuestionnaire: (askR.count ?? 0) > 0 });
-  return { qs, answers, questions: sellerQuestions(qs, answers, fileMap), ...state, ...formProgress(answers) };
+  const state = formState({ today, due_date: rfx.due_date, status: rfx.status, askedQuestionnaire: (askR.count ?? 0) > 0 });
+  return { qs, answers, ctx, questions: sellerQuestions(qs, answers, fileMap, ctx), ...state, ...formProgress(answers) };
 }
 
 export async function loadSellerPage(db: SupabaseClient, token: string, rfqCode: string): Promise<SellerPage | null> {
