@@ -64,3 +64,29 @@ describe("vendor replies: latest version wins per field", () => {
     expect(analyzeTerms([{ vendor_id: "V", term_type: "freight", value: { text: "freight extra at actuals" }, condition: null }]).freightPct).toBeNull();
   });
 });
+
+describe("'per unit' on a litre or kg line", () => {
+  const oil: LineInput = { ...L, id: "L2", line_no: 2, code: "NAC-LUB-0403", uom_requested: "litre", uom_base: "litre", pack_options: [{ label: "20 L can", unit: "can", qty: 20 }], mappings: undefined } as unknown as LineInput;
+  it("is read as the RFx unit, held out as assumed, with a question to confirm", () => {
+    const q = normalizeVendor(V, [oil], [item({ raw_price: 1000, raw_currency: "Rs", raw_uom: "unit", mappings: [{ rfx_line_id: "L2", status: "auto", approved_alternate: false }] })], analyzeTerms([]), [], P)[0];
+    expect(q.status).toBe("assumed");
+    expect(q.unit_price_inr_ex_gst).toBe(1000);
+    expect(q.flags.find((f) => f.type === "unit_ambiguous")?.detail).toMatch(/read as per litre/);
+  });
+  it("is a piece on a piece line, no question", () => {
+    const q = normalizeVendor(V, [L], [item({ raw_price: 2900, raw_uom: "each" })], analyzeTerms([]), [], P)[0];
+    expect(q.status).toBe("confirmed");
+    expect(q.flags).toEqual([]);
+  });
+});
+
+describe("a reply that gives a price", () => {
+  it("clears the older file's 'price not readable' flag", () => {
+    const old = item({ id: "A", raw_price: null, reason: "No price written" });
+    const reply = item({ id: "B", raw_price: 2900, received_at: "2026-12-16T00:00:00Z", is_reply: true });
+    expect(normalizeVendor(V, [L], [old], analyzeTerms([]), [], P)[0].flags.map((f) => f.type)).toContain("low_confidence_read");
+    const q = normalizeVendor(V, [L], [old, reply], analyzeTerms([]), [], P)[0];
+    expect(q.flags).toEqual([]);
+    expect(q.unit_price_inr_ex_gst).toBe(2900);
+  });
+});

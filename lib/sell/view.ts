@@ -6,6 +6,7 @@
  * contained, and this vendor's own row of an approved award. Other vendors' names, prices and ranks are not inputs to
  * any field, and the questions use the same fixed wording as the clarification emails.
  */
+import { GENERIC_UNIT } from "@/lib/normalize/normalize";
 import { ASK, ORDER, SHOW_OWN_PRICE, ownQuoteText, type ClarifyLine, type OwnQuote } from "@/lib/clarify/build";
 
 export interface SellerException {
@@ -140,6 +141,8 @@ export function buildSellerView(input: {
       const spec = [l.manufacturer, l.mpn].filter(Boolean).join(" ") || l.description;
       const ask = (LINE_ASK[type] ?? (() => a.ask))(l.uom_requested);
       let tail = "";
+      if (type === "unit_ambiguous" && o?.raw_uom && GENERIC_UNIT.test(o.raw_uom.trim()) && ownQuoteText(o))
+        return { id: e.id, line_no: l.line_no, text: `Line ${l.line_no} (${spec}): please confirm that your price of ${ownQuoteText(o)} is per ${l.uom_requested}, or give the price per ${l.uom_requested}`, state: stateOf(e) };
       if (type === "unit_ambiguous" && o?.raw_uom) tail = `; you quoted per ${o.raw_uom}`;
       else if (SHOW_OWN_PRICE.has(type) && ownQuoteText(o)) tail = `; you quoted ${ownQuoteText(o)}`;
       if (type === "alternate_not_approved" && o?.offered_brand) tail = `; you offered ${o.offered_brand}`;

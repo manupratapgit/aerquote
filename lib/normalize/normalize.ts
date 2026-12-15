@@ -154,6 +154,9 @@ interface Reading {
   declined?: boolean; // the vendor wrote that they do not supply this line
 }
 
+/** Words that name no unit at all: "per unit", "each". */
+export const GENERIC_UNIT = /^(per\s+)?(unit|units|each|ea|per unit)$/i;
+
 const DECLINED = /\b(not (?:supply|supplied|available|quoting|quoted|offered)|do(?:es)? not (?:supply|deal|stock|quote)|don'?t (?:supply|deal|stock)|cannot supply|can'?t supply|regret|no quote|unable to (?:supply|quote))\b/i;
 
 function readItem(item: ItemInput, line: LineInput, vendor: VendorInput, mapping: MappingInput, p: NormalizeParams): Reading {
@@ -205,7 +208,13 @@ function readItem(item: ItemInput, line: LineInput, vendor: VendorInput, mapping
   let status: QuoteStatus = "confirmed";
   const raw = item.raw_price;
   let q = resolveUnit(parseUnit(item.raw_uom, item.raw_pack_size), line.pack_options);
-  if (q.base == null && !item.raw_uom && !item.raw_pack_size) {
+  // "per unit" / "each" on a litre or kg line almost always means per the RFx unit. Read it that way, but as an
+  // assumption: kept out of totals until the vendor confirms or the buyer accepts. (On a piece line it is a piece.)
+  if (GENERIC_UNIT.test((item.raw_uom ?? "").trim()) && !item.raw_pack_size && rfx.base !== "piece") {
+    q = { base: rfx.base, qty: rfx.qty, container: null, label: rfx.label, qtySource: "standard_default" };
+    flags.push({ type: "unit_ambiguous", detail: `Quoted per "${item.raw_uom}"; read as per ${rfx.label}, the unit the RFx asks for. Confirm with the vendor.` });
+    status = "assumed";
+  } else if (q.base == null && !item.raw_uom && !item.raw_pack_size) {
     q = { base: rfx.base, qty: rfx.qty, container: null, label: rfx.label, qtySource: "standard_default" };
     flags.push({ type: "pack_size_assumed", detail: `Unit not stated; read as the RFx unit (${rfx.label}).` });
     status = "assumed";
@@ -335,7 +344,8 @@ export function normalizeVendor(
       };
       q.conversion.formula = "unit_price_rfx = raw_price x fx / pack_qty_quoted x pack_qty_rfx";
       const seen = new Set<string>();
-      q.flags = (r.declined ? [] : readings.flatMap((x) => x.r.flags))
+      // a reply that gives the value replaces what the older files raised (latest version wins); otherwise flags add up
+      q.flags = (r.declined ? [] : r.item.is_reply && r.price != null ? r.flags : readings.flatMap((x) => x.r.flags))
         .filter((f) => !(f.type === "freight_excluded" && terms.freightPct != null)) // freight is known, nothing to ask
         .filter((f) => (seen.has(f.type) ? false : (seen.add(f.type), true)));
       if (r.price != null) q.unit_price_inr_ex_gst = r2(r.price);

@@ -28,7 +28,7 @@ export function RecordTabs({ rfqId }: { rfqId: string }) {
   const pathname = usePathname();
   const base = `/rfq/${rfqId}`;
   return (
-    <div className="flex gap-1 overflow-x-auto rounded-card border border-line bg-white p-2 shadow-sm">
+    <div className="flex flex-wrap gap-1 rounded-card border border-line bg-white p-2 shadow-sm">
       {RFQ_TABS.map(({ slug, label, icon: Icon }) => {
         const href = slug ? `${base}/${slug}` : base;
         const active = slug ? pathname?.startsWith(href) : pathname === base;

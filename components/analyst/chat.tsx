@@ -139,7 +139,7 @@ export function AnalystChat({ rfqCode, conversationId: initialId, initial }: { r
       )}
 
       <form
-        className="sticky bottom-4 mt-auto w-full max-w-3xl pt-6"
+        className="sticky bottom-0 mt-auto w-full max-w-3xl bg-gradient-to-t from-page via-page to-transparent pb-4 pt-6"
         onSubmit={(e) => {
           e.preventDefault();
           ask(input);

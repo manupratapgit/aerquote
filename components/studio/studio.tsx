@@ -126,7 +126,7 @@ export function Studio({ master, questionnaire, terms, templateCode, vendors }: 
   return (
     <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
       {/* ---------------- co-pilot */}
-      <Card className="flex h-[calc(100vh-220px)] min-h-[560px] flex-col overflow-hidden">
+      <Card className="flex h-[480px] flex-col overflow-hidden xl:h-[calc(100vh-220px)] xl:min-h-[560px]">
         <div className="section-gradient flex items-center gap-3 px-4 py-3">
           <IconTile><Sparkles className="h-5 w-5" /></IconTile>
           <div className="flex-1 font-semibold">Co-pilot</div>

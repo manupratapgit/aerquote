@@ -62,12 +62,12 @@ export default async function Dashboard() {
                 const st = STATUS[r.status] ?? STATUS.draft;
                 return (
                   <tr key={r.id} className="h-row border-b border-line last:border-0 hover:bg-page">
-                    <td className="px-5 font-semibold"><Link href={`/rfq/${r.code}`} className="text-brand hover:underline">{r.code}</Link></td>
+                    <td className="whitespace-nowrap px-5 font-semibold"><Link href={`/rfq/${r.code}`} className="text-brand hover:underline">{r.code}</Link></td>
                     <td className="px-5">{r.title}</td>
                     <td className="px-5 text-xs text-muted">{r.category ?? "n/a"}</td>
                     <td className="px-5">{r.plant ?? "n/a"}</td>
-                    <td className="num px-5">{r.s.vendorsReplied} of {r.s.vendorsTotal}</td>
-                    <td className="px-5">{day(r.due_date)}</td>
+                    <td className="num whitespace-nowrap px-5">{r.s.vendorsReplied} of {r.s.vendorsTotal}</td>
+                    <td className="whitespace-nowrap px-5">{day(r.due_date)}</td>
                     <td className="num px-5">{r.s.open ? <span className={r.s.openRed ? "text-danger" : "text-warning"}>{r.s.open}{r.s.openRed ? ` (${r.s.openRed} red)` : ""}</span> : "0"}</td>
                     <td className="px-5"><Pill tone={st.tone}>{st.label}</Pill></td>
                   </tr>

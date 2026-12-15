@@ -44,9 +44,9 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <KpiCard tone="success" icon={<IndianRupee className="h-5 w-5" />} label="Qualified L1 total" value={hasQuotes ? formatINRCompact(q.total) : "n/a"} trend={hasQuotes ? `${q.lines_covered} of ${s.linesTotal} lines · ex-GST` : "No quotes read yet"} />
+        <KpiCard tone="success" icon={<IndianRupee className="h-5 w-5" />} label="Qualified L1 total" value={hasQuotes ? formatINRCompact(q.total) : "n/a"} trend={hasQuotes ? `${q.lines_covered} of ${s.linesTotal} lines · ex-GST` : s.filesRead ? "No countable price yet" : "No quotes read yet"} />
         <KpiCard tone="brand" icon={<PiggyBank className="h-5 w-5" />} label="Savings vs last PO" value={hasQuotes ? formatINRCompact(q.savings) : "n/a"} trend={hasQuotes && q.savings_pct != null ? `${q.savings_pct}% on the same lines` : undefined} trendTone={q.savings >= 0 ? "success" : "danger"} />
-        <KpiCard tone="warning" icon={<TriangleAlert className="h-5 w-5" />} label="Open red exceptions" value={hasQuotes ? s.openRed : "n/a"} trend={hasQuotes ? `${s.openAmber} amber also open` : undefined} trendTone="danger" />
+        <KpiCard tone="warning" icon={<TriangleAlert className="h-5 w-5" />} label="Open red exceptions" value={s.filesRead ? s.openRed : "n/a"} trend={s.filesRead ? `${s.openAmber} amber also open` : undefined} trendTone="danger" />
         <KpiCard tone="brand" icon={<Timer className="h-5 w-5" />} label="Coverage" value={`${s.covered} of ${s.linesTotal}`} trend="lines with at least one countable price" />
       </div>
 
@@ -63,7 +63,11 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
               {s.openRed > 0 && <> {s.openRed} red exceptions are still open: resolve or ask vendors before award.</>}
             </p>
           ) : (
-            <p className="mt-2 text-sm leading-6 text-muted">No quotes have been read yet. Once vendor replies are read and normalized, this card shows the qualified L1 position, coverage and savings.</p>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              {s.filesRead
+                ? <>Replies from {s.vendorsReplied} of {s.vendorsTotal} vendors are read, but no price can be counted yet: each one is assumed, unreadable or held out as an outlier until it is confirmed. {s.open} exceptions are open; <Link href={`/rfq/${id}/exceptions`} className="text-brand hover:underline">resolve them or ask the vendors</Link>.</>
+                : "No quotes have been read yet. Once vendor replies are read and normalized, this card shows the qualified L1 position, coverage and savings."}
+            </p>
           )}
           <p className="mt-1 text-xs text-muted">Computed from normalized quotes, not written by a model. <Link href={`/analyst?rfq=${id}`} className="text-brand hover:underline">Ask the Analyst</Link> to explain or compare scenarios.</p>
           <div className="mt-3 flex flex-wrap gap-5 text-sm">
@@ -76,6 +80,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
         </div>
       </Card>
 
+      <div id="timeline" className="scroll-mt-4" />
       <GradientCard title="RFQ Timelines" icon={<IconTile tone="brand" className="h-8 w-8"><CalendarClock className="h-4 w-4" /></IconTile>}>
         <ol className="grid gap-3 md:grid-cols-5">
           {steps.map((st) => (

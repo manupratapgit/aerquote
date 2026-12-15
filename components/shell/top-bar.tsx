@@ -8,7 +8,15 @@ export async function TopBar() {
   const limit = dailyBudget();
   const used = await tokensUsedToday(db()).catch(() => 0);
   const over = used >= limit;
-  const rfxs = ((await db().from("rfx").select("code").order("created_at")).data ?? []).map((r) => r.code as string);
+  const rfxRows = (await db().from("rfx").select("id, code").order("created_at")).data ?? [];
+  const rfxs = rfxRows.map((r) => r.code as string);
+  // bell: open red exceptions across RFQs; it opens the RFQ with the most
+  const reds = (await db().from("exceptions").select("rfx_id").eq("severity", "red").in("status", ["open", "sent_to_vendor"])).data ?? [];
+  const perRfx = new Map<string, number>();
+  for (const r of reds) perRfx.set(r.rfx_id, (perRfx.get(r.rfx_id) ?? 0) + 1);
+  const top = [...perRfx.entries()].sort((a, b) => b[1] - a[1])[0];
+  const topCode = top ? rfxRows.find((r) => r.id === top[0])?.code : undefined;
+  const bell = { count: reds.length, code: topCode, href: topCode ? `/rfq/${topCode}/exceptions` : "/" };
   return (
     <header className="sticky top-0 z-40 flex h-topbar items-center gap-6 border-b border-line bg-white px-6">
       <Link href="/" className="text-xl font-bold tracking-tight text-ink">
@@ -38,15 +46,17 @@ export async function TopBar() {
       </nav>
 
       <div className="ml-auto flex items-center gap-2">
-        <button aria-label="Search" className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-page">
+        <Link href="/items" aria-label="Search the item master" title="Search the item master" className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-page">
           <Search className="h-[18px] w-[18px]" />
-        </button>
-        <button aria-label="Notifications" className="relative flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-page">
+        </Link>
+        <Link href={bell.href} aria-label={`${bell.count} open red exceptions`} title={`${bell.count} open red exception${bell.count === 1 ? "" : "s"}${bell.code ? `, most on ${bell.code}` : ""}`} className="relative flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-page">
           <Bell className="h-[18px] w-[18px]" />
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white">
-            3
-          </span>
-        </button>
+          {bell.count > 0 && (
+            <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white">
+              {bell.count > 99 ? "99+" : bell.count}
+            </span>
+          )}
+        </Link>
         <SettingsMenu budget={{ used, limit }} />
         {over ? (
           <span title="Today's Claude token budget is used up. Cached results still work; live calls resume after midnight IST." className="flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-xs font-medium text-warning">

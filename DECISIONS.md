@@ -140,6 +140,10 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 
 - **The buyer picks the vendors when sending a Studio RFQ** (all five pre-selected). The choice is stored in `rfx.terms.invited_vendor_ids` rather than a new table, since a list of ids on the RFQ is all that is needed; the seeded demo RFQ has no list and counts as sent to everyone. The header count, Vendors tab, Quote Inbox and dashboard replies use the list, and AerSell returns not-found to a vendor who was not invited, checked with count-only queries so other vendors' ids never reach a vendor's page.
 
+- **"Per unit" on a litre or kg line is read as the RFx unit, as an assumption.** A vendor writing "Rs 1,000 per unit" for hydraulic oil almost always means per litre; refusing to read it left the line unpriced and asked a question the vendor could not make sense of. The value is held out of totals (status assumed) until the vendor confirms or the buyer accepts, and the vendor is asked "please confirm that your price of Rs 1,000 per unit is per litre". On a piece line, "unit" and "each" are pieces.
+- **A reply that gives the value replaces the older file's flags** for that line ("price not readable" in v1 no longer stays open once v2 states the price).
+- **UI sweep before deploy:** real previous/next RFQ pager (was a fixed "1 / 5"), notification bell counts open red exceptions and opens that RFQ's exceptions (was a fixed 3), More Actions menu with real exports, Workflow opens the timeline, Search opens the item master, tabs wrap instead of hiding Award, Overview says why nothing is countable when replies exist, responsive questionnaire cards and Studio chat.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).

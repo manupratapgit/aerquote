@@ -75,7 +75,7 @@ export default async function SellPage({ params, searchParams }: { params: Promi
                       const s = STATE[i.state];
                       return (
                         <li key={i.id} className="flex items-start gap-2 text-sm">
-                          <span className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${s.cls}`}><s.Icon className="h-3 w-3" />{s.label}</span>
+                          <span className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${s.cls}`}><s.Icon className="h-3 w-3" />{s.label}<span className="sr-only">: </span></span>
                           <span className={i.state === "resolved" ? "text-muted line-through decoration-line" : ""}>{i.text}</span>
                         </li>
                       );
