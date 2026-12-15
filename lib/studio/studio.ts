@@ -31,6 +31,10 @@ export interface StudioQuestion {
   is_gate: boolean;
   gate_rule: Record<string, unknown> | null;
   applies_to_category: string[] | null;
+  /** library question this came from, if any */
+  library_key?: string | null;
+  /** "suggested": added from the suggestions; "buyer": written or edited by the buyer */
+  origin?: "suggested" | "buyer";
 }
 
 export interface StudioState {

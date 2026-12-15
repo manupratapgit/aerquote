@@ -11,6 +11,7 @@ import { scriptDb, must, DERIVED_TABLES } from "./db";
 import { CATALOG } from "./dataset/catalog";
 import { RFX, BUYER, QUESTIONS, VENDORS } from "./dataset/rfx";
 import { buildBaseline } from "./dataset/baseline";
+import { seedLibrary } from "./seed-library";
 
 const DEMO = path.resolve("data/demo");
 
@@ -139,6 +140,8 @@ async function main() {
     );
   }
 
+  const lib = await seedLibrary();
+  console.log(`Question library: ${lib} questions.`);
   console.log(`Seeded ${RFX.code}: ${items.length} items, ${vendors.length} vendors, ${CATALOG.length} lines, ${QUESTIONS.length} questions, ${pos.length} POs, ${INBOX.length} vendor files.`);
 }
 
