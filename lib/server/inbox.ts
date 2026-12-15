@@ -110,7 +110,7 @@ export async function loadVendorReview(rfxId: string, shortCode: string) {
   if (!v) return null;
   const files = (await db().from("vendor_files").select("id, file_name, mime, channel, received_at, version").eq("rfx_id", rfxId).eq("vendor_id", v.id).order("received_at")).data ?? [];
   const fileName = new Map(files.map((f) => [f.id, f.file_name]));
-  const [items, terms, answers, lines, quotes, rfxR, aliases] = await Promise.all([
+  const [items, terms, answers, lines, quotes] = await Promise.all([
     db()
       .from("extracted_items")
       .select("*, line_mappings(id, rfx_line_id, method, score, status, approved_alternate, reason, rfx_lines(line_no, items(buyer_item_code, manufacturer, mpn, description)))")
@@ -121,8 +121,6 @@ export async function loadVendorReview(rfxId: string, shortCode: string) {
     db().from("questionnaire_answers").select("answer_text, status, evidence_file, source, questionnaire_questions!inner(q_no, text, rfx_id)").eq("vendor_id", v.id).eq("questionnaire_questions.rfx_id", rfxId),
     db().from("rfx_lines").select("id, line_no, uom_requested, items(buyer_item_code, manufacturer, mpn, description, uom_base, pack_options, category)").eq("rfx_id", rfxId).order("line_no"),
     db().from("normalized_quotes").select("rfx_line_id, is_alternate, unit_price_inr_ex_gst, status, source_item_ids, flags:conversion->flags, rfx_lines!inner(rfx_id)").eq("vendor_id", v.id).eq("rfx_lines.rfx_id", rfxId),
-    db().from("rfx").select("terms").eq("id", rfxId).single(),
-    db().from("item_aliases").select("alias_code, alias_text, items(buyer_item_code)").eq("vendor_id", v.id),
   ]);
   type L = { buyer_item_code: string; manufacturer: string | null; mpn: string | null; description: string };
   const label = (it: L) => (it.mpn ? `${it.manufacturer ?? ""} ${it.mpn}`.trim() : `${it.manufacturer ? `${it.manufacturer} ` : ""}${it.description.split(",")[0]}`);
@@ -150,10 +148,5 @@ export async function loadVendorReview(rfxId: string, shortCode: string) {
     quotes: ((quotes.data ?? []) as { rfx_line_id: string; is_alternate: boolean; unit_price_inr_ex_gst: number | null; status: string; source_item_ids: string[] | null; flags: { type: string; detail: string }[] | null }[]).map((q) => ({
       rfx_line_id: q.rfx_line_id, is_alternate: q.is_alternate, unit_price_inr_ex_gst: q.unit_price_inr_ex_gst == null ? null : Number(q.unit_price_inr_ex_gst), status: q.status, source_item_ids: q.source_item_ids ?? [], flags: q.flags ?? [],
     })),
-    files: files.map((f) => ({ id: f.id as string, file_name: f.file_name as string, mime: f.mime as string | null, channel: f.channel as string, received_at: f.received_at as string, version: f.version as number })),
-    /** entries the buyer set aside as not on this RFx (kept on the RFx, like the invited vendors) */
-    ignored: (((rfxR.data?.terms as { ignored_item_ids?: string[] } | null)?.ignored_item_ids) ?? []) as string[],
-    /** this vendor's names already in the item master: entry text or code -> item code */
-    inMaster: ((aliases.data ?? []) as unknown as { alias_code: string | null; alias_text: string | null; items: { buyer_item_code: string } | null }[]).filter((a) => a.items).map((a) => ({ code: a.alias_code, text: a.alias_text, item_code: a.items!.buyer_item_code })),
   };
 }

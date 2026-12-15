@@ -142,7 +142,9 @@ export function compareFields(i: RItem, line: RLine, m: Pick<RMapping, "approved
   const vm = i.offered_brand?.trim() || null;
   if (!vm || !line.manufacturer || /^any\b/i.test(vm)) out.push({ field: "Make", vendor: vm, rfx: line.manufacturer, state: "unstated", note: null });
   else {
-    const same = sameMake(vm, line.manufacturer);
+    // "L&T" is "L&T (Lauritz Knudsen)": one name inside the other also counts
+    const k = (x: string) => x.toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^a-z0-9]/g, "");
+    const same = sameMake(vm, line.manufacturer) || (k(vm).length >= 2 && k(line.manufacturer).length >= 2 && (k(vm).includes(k(line.manufacturer)) || k(line.manufacturer).includes(k(vm))));
     out.push({ field: "Make", vendor: vm, rfx: line.manufacturer, state: same ? "same" : m?.approved_alternate ? "approved" : "differs", note: same ? null : m?.approved_alternate ? "approved alternate" : "not an approved alternate" });
   }
   // unit, with what the price becomes
@@ -235,19 +237,4 @@ export function fileGst(items: Pick<RItem, "vendor_file_id" | "raw_gst_text">[],
   const texts = items.filter((i) => i.vendor_file_id === fileId).map((i) => i.raw_gst_text?.trim() ?? "");
   const set = new Set(texts);
   return set.size === 1 && texts[0] ? texts[0] : null;
-}
-
-/** Next free item code in a category: its most used prefix, one above the highest number ("NAC-BRG-0121"). */
-export function nextItemCode(codes: string[], fallbackPrefix = "NAC-NEW"): string {
-  const parsed = codes.map((c) => c.match(/^(.*?)(\d+)$/)).filter((m): m is RegExpMatchArray => !!m);
-  if (!parsed.length) return `${fallbackPrefix}-0001`;
-  const count = new Map<string, number>();
-  for (const m of parsed) count.set(m[1], (count.get(m[1]) ?? 0) + 1);
-  const prefix = [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
-  const same = parsed.filter((m) => m[1] === prefix);
-  const width = Math.max(...same.map((m) => m[2].length));
-  const all = new Set(codes);
-  let n = Math.max(...same.map((m) => Number(m[2]))) + 1;
-  while (all.has(`${prefix}${String(n).padStart(width, "0")}`)) n++;
-  return `${prefix}${String(n).padStart(width, "0")}`;
 }

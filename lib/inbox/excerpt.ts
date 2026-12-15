@@ -44,3 +44,18 @@ export type Excerpt =
   | { kind: "grid"; sheet: string; cols: string[]; rows: { n: number; cells: string[] }[]; hit: { r: number; c: number } | null }
   | { kind: "lines"; label: string; rows: { n: number; text: string }[]; hit: number }
   | { kind: "none"; message: string };
+
+/** Where an entry was read, for "View source". */
+export interface SourceRef {
+  fileId: string;
+  fileName: string;
+  kind: string;
+  where: string;
+  quote: string | null;
+  sheet: string | null;
+  cell: string | null;
+  page: number | null;
+  line: number | null;
+  para: number | null;
+  region: string | null;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareFields, exactMatchIds, groupItems, matchReason, nextItemCode, quoteDiffers, suggestLines, type RItem, type RLine, type RMapping, type RQuote } from "@/lib/inbox/review";
+import { compareFields, exactMatchIds, groupItems, matchReason, quoteDiffers, suggestLines, type RItem, type RLine, type RMapping, type RQuote } from "@/lib/inbox/review";
 import { cellRef, colName, findHit } from "@/lib/inbox/excerpt";
 
 const line = (id: string, n: number, o: Partial<RLine> = {}): RLine => ({
@@ -81,6 +81,10 @@ describe("field compare", () => {
     expect(compareFields(fag, lines[0], fag.mappings[0], []).find((x) => x.field === "Make")).toMatchObject({ state: "differs", note: "not an approved alternate" });
     expect(compareFields(fag, lines[0], { approved_alternate: true }, []).find((x) => x.field === "Make")).toMatchObject({ state: "approved", note: "approved alternate" });
   });
+  it("L&T is the same make as L&T (Lauritz Knudsen)", () => {
+    const lt = item("lt", { offered_brand: "L&T" });
+    expect(compareFields(lt, { ...lines[0], manufacturer: "L&T (Lauritz Knudsen)" }, null, []).find((x) => x.field === "Make")!.state).toBe("same");
+  });
   it("Nos and piece are the same unit", () => {
     expect(compareFields(item("n", { raw_uom: "Nos" }), lines[0], null, []).find((x) => x.field === "Unit")!.state).toBe("same");
   });
@@ -106,10 +110,6 @@ describe("pick another line", () => {
 });
 
 describe("helpers", () => {
-  it("suggests the next free item code in a category", () => {
-    expect(nextItemCode(["NAC-BRG-0101", "NAC-BRG-0120", "NAC-PTR-0108"])).toBe("NAC-BRG-0121");
-    expect(nextItemCode([])).toBe("NAC-NEW-0001");
-  });
   it("finds the line holding the quote, else the stored position", () => {
     const t = ["Dear Sir", "SKF bearings 8% below list, rest same rate as last PO", "Regards"];
     expect(findHit(t, "rest same rate as last PO", 0)).toBe(1);

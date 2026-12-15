@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { Download, FileSearch, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { previewKind } from "@/components/ui/file-preview";
-import type { Excerpt } from "@/lib/inbox/excerpt";
-import type { SourceRef } from "@/lib/inbox/view";
+import type { Excerpt, SourceRef } from "@/lib/inbox/excerpt";
 
 /**
  * "View source": the vendor's file opened where this entry was read. A spreadsheet shows the cells around the one
