@@ -144,6 +144,10 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **A reply that gives the value replaces the older file's flags** for that line ("price not readable" in v1 no longer stays open once v2 states the price).
 - **UI sweep before deploy:** real previous/next RFQ pager (was a fixed "1 / 5"), notification bell counts open red exceptions and opens that RFQ's exceptions (was a fixed 3), More Actions menu with real exports, Workflow opens the timeline, Search opens the item master, tabs wrap instead of hiding Award, Overview says why nothing is countable when replies exist, responsive questionnaire cards and Studio chat.
 
+- **A blanket "yes to all" does not settle a gate that needs a "no".** Q3 asks about NCLT proceedings or blacklisting; reading "All yes" as "yes, we have them" failed vendors who meant the opposite. Such a gate is now unknown, and AerSell asks the vendor to answer it on its own. A specific "yes" still fails.
+- **Evidence gates need a named document or reference.** Free text such as "No certificate attached" or the blanket reply itself no longer counts as evidence. References like "certificate no. QMS/PB/2291" or "letter dated 02-Apr-2026" still do, so the seeded vendors V1 and V2 keep passing.
+- **Exceptions closed by a vendor reply reopen if their rule fires again**, as a new question with a new time and an "exception_reopened" audit entry. Buyer decisions are never reopened.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).

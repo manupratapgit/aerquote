@@ -25,6 +25,8 @@ export interface AnswerInput {
   answer_value: unknown;
   evidence_file: string | null;
   status: "answered" | "partial" | "unanswered" | "conflicting";
+  /** Where the answer was read; its quote shows a blanket reply ("Yes to all"). */
+  source?: { quote?: string | null } | null;
 }
 
 export interface VendorGateContext {
@@ -55,6 +57,21 @@ export function yesNo(a: Pick<AnswerInput, "answer_value" | "answer_text">): "ye
   return null;
 }
 
+/** "All yes", "Yes to all questions", "yes for all": one answer meant for the whole questionnaire. */
+const BLANKET = /\b(all|every)\b[^.;\n]{0,30}\b(yes|no)\b|\b(yes|no)\b[^.;\n]{0,20}\b(to|for)\s+(all|every)\b/i;
+export const isBlanket = (a: Pick<AnswerInput, "answer_text" | "source">) => BLANKET.test(a.answer_text ?? "") || BLANKET.test(a.source?.quote ?? "");
+
+/** Says a document is missing or will come later ("No certificate attached", "on request"); "certificate no. 123" is not one. */
+const NO_DOC = /\bno\b(?!\.)|\b(not|none|without|missing|pending|in process|on request|will (be )?(send|share|shared|provide|revert)|to follow|later)\b/i;
+
+/** Evidence counts when it names a document or reference, not when it is empty, a "no document" note or the blanket reply itself. */
+export function hasEvidence(a: Pick<AnswerInput, "evidence_file" | "answer_text" | "source">): boolean {
+  const e = a.evidence_file?.trim();
+  if (!e) return false;
+  if (NO_DOC.test(e) || BLANKET.test(e)) return false;
+  return !(isBlanket(a) && (e === a.answer_text?.trim() || e === a.source?.quote?.trim()));
+}
+
 export function isApplicable(q: QuestionInput, ctx: VendorGateContext): boolean {
   if (q.applies_to_category?.length && !q.applies_to_category.some((c) => ctx.categoriesQuoted.includes(c))) return false;
   if (q.gate_rule?.only_if === "alternates_offered" && !ctx.offersAlternates) return false;
@@ -69,9 +86,13 @@ export function checkGate(q: QuestionInput, a: AnswerInput | undefined, ctx: Ven
   const yn = yesNo(a);
   const rule = q.gate_rule ?? {};
   if (yn == null) return { ...base, result: "unknown", reason: `Answer is not a clear yes or no: "${a.answer_text ?? ""}".` };
+  // a blanket "yes to all" cannot answer a question asked the other way round ("any NCLT proceedings?"): ask it on its own
+  if (rule.expect === "no" && isBlanket(a))
+    return { ...base, result: "unknown", reason: `A blanket answer ("${(a.source?.quote ?? a.answer_text ?? "").slice(0, 60)}") does not answer this question, which needs a "no"; ask it on its own.` };
   if (rule.expect && yn !== rule.expect)
     return { ...base, result: "fail", reason: `Answered "${yn}"${a.answer_text && a.answer_text.toLowerCase() !== yn ? ` (${a.answer_text})` : ""}; the gate needs "${rule.expect}".` };
-  if (rule.requires_evidence && !a.evidence_file?.trim()) return { ...base, result: "unknown", reason: "Answered yes but no evidence is attached." };
+  if (rule.requires_evidence && !hasEvidence(a))
+    return { ...base, result: "unknown", reason: !a.evidence_file?.trim() ? "Answered yes but no evidence is attached." : `Answered yes but no document or reference is given${BLANKET.test(a.evidence_file) ? "" : ` ("${a.evidence_file.trim().slice(0, 60)}")`}.` };
   return { ...base, result: "pass", reason: rule.requires_evidence ? `Yes, evidence: ${a.evidence_file}` : `Answered "${yn}".` };
 }
 

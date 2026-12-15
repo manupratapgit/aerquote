@@ -92,6 +92,21 @@ const ANSWERED_BY: Record<string, { terms?: string[]; answers?: boolean }> = {
 
 const OPEN = new Set(["open", "sent_to_vendor"]);
 
+/**
+ * The vendor-safe form of a questionnaire exception message: question numbers per reason, in fixed wording.
+ * Nothing from the buyer's message survives except "Q<n>" tokens.
+ */
+export function questionnaireKeys(message: string): string {
+  const nums = (re: RegExp) => [...new Set(message.match(re)?.[1]?.match(/Q\d+/g) ?? [])];
+  const unanswered = nums(/not answered: ([^.]*)/i), blanket = nums(/does not cover ([^.]*)/i), noDoc = nums(/given for ([^.]*)/i);
+  const parts = [
+    unanswered.length && `Gate questions not answered: ${unanswered.join(", ")}.`,
+    blanket.length && `A blanket answer does not cover ${blanket.join(", ")}.`,
+    noDoc.length && `No document or reference given for ${noDoc.join(", ")}.`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" ") : (message.match(/Q\d+/g) ?? []).join(", ");
+}
+
 export function buildSellerView(input: {
   vendor: { id: string; name: string; short_code: string };
   rfx: { code: string; title: string; buyer_org: string; due_date: string | null; status: string };
@@ -131,8 +146,17 @@ export function buildSellerView(input: {
       if (!l) {
         let text = a.ask;
         if (type === "questionnaire_unanswered") {
-          const qs = [...new Set(e.message.match(/Q\d+/g) ?? [])];
-          if (qs.length) text = `Please answer these questions from the RFQ questionnaire: ${qs.join(", ")}.`;
+          // the buyer-internal message is read only for question numbers per reason, never copied
+          const nums = (re: RegExp) => [...new Set(e.message.match(re)?.[1]?.match(/Q\d+/g) ?? [])];
+          const unanswered = nums(/not answered: ([^.]*)/i), blanket = nums(/does not cover ([^.]*)/i), noDoc = nums(/given for ([^.]*)/i);
+          const any = [...new Set(e.message.match(/Q\d+/g) ?? [])];
+          const asks = [
+            unanswered.length && `Please answer these questions from the RFQ questionnaire: ${unanswered.join(", ")}.`,
+            blanket.length && `Please answer ${blanket.join(", ")} on its own with a yes or no. A "yes to all" reply cannot cover ${blanket.length === 1 ? "it" : "them"}, because ${blanket.length === 1 ? "it is" : "they are"} asked the other way round.`,
+            noDoc.length && `For ${noDoc.join(", ")}, please attach the certificate or letter the question asks for, or give its number and date.`,
+          ].filter(Boolean);
+          if (asks.length) text = asks.join(" ");
+          else if (any.length) text = `Please answer these questions from the RFQ questionnaire: ${any.join(", ")}.`;
         }
         if (type === "conflicting_values") text = "Your documents state different values for lead time or questionnaire answers. Please confirm which values are binding.";
         return { id: e.id, line_no: null, text, state: stateOf(e) };

@@ -29,7 +29,7 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
   const [qR, vR, aR, nR] = await Promise.all([
     db().from("questionnaire_questions").select("id, q_no, text, type, is_gate, gate_rule, applies_to_category").eq("rfx_id", rfx.id).order("q_no"),
     db().from("vendors").select("id, short_code, name").order("short_code"),
-    db().from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status"),
+    db().from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status, source"),
     db().from("normalized_quotes").select("vendor_id, is_alternate, status, rfx_lines!inner(rfx_id, items(category))").eq("rfx_lines.rfx_id", rfx.id),
   ]);
   const questions = (qR.data ?? []) as (QuestionInput & { type: string })[];

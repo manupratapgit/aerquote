@@ -122,7 +122,7 @@ export async function computeRfx(db: SupabaseClient, rfxId: string, overrides: P
   );
   const questions = await must<QuestionInput[]>(db.from("questionnaire_questions").select("id, q_no, text, is_gate, gate_rule, applies_to_category").eq("rfx_id", rfxId), "questions");
   const answers = await must<(AnswerInput & { vendor_id: string })[]>(
-    db.from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status").in("question_id", questions.map((q) => q.id)),
+    db.from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status, source").in("question_id", questions.map((q) => q.id)),
     "answers",
   );
   const decided = await must<{ vendor_id: string; rfx_line_id: string | null; type: string; status: string; resolution: { unit_price_inr?: number; reason?: string; is_alternate?: boolean } | null }[]>(
@@ -203,8 +203,12 @@ export async function recomputeRfx(db: SupabaseClient, rfxId: string, opts: Reco
   );
 
   // Exceptions: keep buyer decisions, refresh wording, add new, drop open ones that no longer apply.
-  type Ex = { id: string; vendor_id: string | null; rfx_line_id: string | null; type: string; status: string; severity: string; message: string; suggested_action: string | null };
-  const existing = await must<Ex[]>(db.from("exceptions").select("id, vendor_id, rfx_line_id, type, status, severity, message, suggested_action").eq("rfx_id", rfxId), "exceptions");
+  type Ex = { id: string; vendor_id: string | null; rfx_line_id: string | null; type: string; status: string; severity: string; message: string; suggested_action: string | null; resolution: { by?: string; reason?: string } | null };
+  const existing = await must<Ex[]>(db.from("exceptions").select("id, vendor_id, rfx_line_id, type, status, severity, message, suggested_action, resolution").eq("rfx_id", rfxId), "exceptions");
+  // closed by the system after a vendor reply, not by the buyer: if the rule fires again, the reply did not settle it.
+  // It reopens as a new question (created_at now), so AerSell shows it open rather than answered by the older reply.
+  const systemClosed = (e: Ex) => e.status === "resolved" && (e.resolution?.by === "vendor_reply" || e.resolution?.reason === "Cleared by the vendor's reply.");
+  const reopened: Ex[] = [];
   const byKey = new Map(existing.map((e) => [exceptionKey(e), e]));
   const want = new Map(s.drafts.map((d) => [exceptionKey(d), d]));
   let inserted = 0, updated = 0, removed = 0;
@@ -213,12 +217,18 @@ export async function recomputeRfx(db: SupabaseClient, rfxId: string, opts: Reco
   for (const [k, d] of want) {
     const e = byKey.get(k);
     if (!e) toInsert.push({ rfx_id: rfxId, ...d, status: "open" });
-    else if (e.message !== d.message || e.severity !== d.severity || e.suggested_action !== d.suggested_action) {
+    else if (systemClosed(e)) {
+      updates.push(must(db.from("exceptions").update({ severity: d.severity, message: d.message, suggested_action: d.suggested_action, status: "open", resolution: null, created_at: new Date().toISOString() }).eq("id", e.id), "reopen exception"));
+      reopened.push(e);
+      updated++;
+    } else if (e.message !== d.message || e.severity !== d.severity || e.suggested_action !== d.suggested_action) {
       updates.push(must(db.from("exceptions").update({ severity: d.severity, message: d.message, suggested_action: d.suggested_action }).eq("id", e.id), "update exception"));
       updated++;
     }
   }
   await Promise.all(updates);
+  if (reopened.length)
+    await must(db.from("audit_log").insert(reopened.map((e) => ({ actor: "system", action: "exception_reopened", entity: "exceptions", entity_id: e.id, before: { status: e.status, message: e.message }, after: { status: "open", message: want.get(exceptionKey(e))!.message } }))), "audit");
   if (toInsert.length) {
     await must(db.from("exceptions").insert(toInsert), "insert exceptions");
     inserted = toInsert.length;

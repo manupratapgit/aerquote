@@ -7,7 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClarifyLine, OwnQuote } from "@/lib/clarify/build";
 import { isInvited } from "@/lib/server/invited";
-import { buildSellerView, type AwardRow, type SellerException, type SellerView } from "./view";
+import { buildSellerView, questionnaireKeys, type AwardRow, type SellerException, type SellerView } from "./view";
 
 export interface SellerPage {
   view: SellerView;
@@ -29,9 +29,9 @@ export async function loadSellerPage(db: SupabaseClient, token: string, rfqCode:
     db.from("vendor_files").select("id, received_at, reply_to_draft, channel").eq("rfx_id", rfx.id).eq("vendor_id", vendor.id),
     db.from("award_outcomes").select("lines, value").eq("rfx_id", rfx.id).eq("status", "approved").eq("vendor", vendor.short_code).order("approved_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  // questionnaire numbers ("Q3, Q5") are the only part of an exception message the vendor sees; those messages carry nothing else
+  // questionnaire numbers per reason ("Q3, Q5") are the only part of an exception message the vendor sees; those messages carry nothing else
   const qMsgs = (await db.from("exceptions").select("id, message").eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).eq("type", "questionnaire_unanswered")).data ?? [];
-  const qMsg = new Map(qMsgs.map((m) => [m.id, (m.message as string).match(/Q\d+/g)?.join(", ") ?? ""]));
+  const qMsg = new Map(qMsgs.map((m) => [m.id, questionnaireKeys(m.message as string)]));
 
   type L = { id: string; line_no: number; uom_requested: string; annual_qty: number; items: { buyer_item_code: string; description: string; manufacturer: string | null; mpn: string | null } };
   const rows = (linesR.data ?? []) as unknown as L[];

@@ -175,8 +175,15 @@ export function buildExceptions(input: BuildInput): ExceptionDraft[] {
       add(v.id, null, "conflicting_values", `Files disagree: ${parts.join("; ")}.`);
     }
     const g = input.gates[v.id];
-    const unanswered = g?.checks.filter((c) => c.result === "unknown" && c.reason === "Not answered.") ?? [];
-    if (unanswered.length) add(v.id, null, "questionnaire_unanswered", `Gate questions not answered: Q${unanswered.map((c) => c.q_no).join(", Q")}.`);
+    const open = (test: (reason: string) => boolean) => (g?.checks ?? []).filter((c) => c.result === "unknown" && test(c.reason)).map((c) => `Q${c.q_no}`);
+    const unanswered = open((r) => r === "Not answered."), blanket = open((r) => r.startsWith("A blanket answer")), noDoc = open((r) => r.startsWith("Answered yes but no"));
+    // one exception per vendor; the message says why each question is still open (AerSell words its request from it)
+    const parts = [
+      unanswered.length && `Gate questions not answered: ${unanswered.join(", ")}.`,
+      blanket.length && `A blanket answer does not cover ${blanket.join(", ")}.`,
+      noDoc.length && `No document or reference given for ${noDoc.join(", ")}.`,
+    ].filter(Boolean);
+    if (parts.length) add(v.id, null, "questionnaire_unanswered", parts.join(" "));
   }
   return out;
 }
