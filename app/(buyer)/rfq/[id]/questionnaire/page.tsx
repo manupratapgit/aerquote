@@ -42,14 +42,16 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
   const { id } = await params;
   const rfx = await getRfxByCode(id);
   if (!rfx) notFound();
-  const [qR, sR, vR, aR, nR, fR] = await Promise.all([
+  const [qR, sR, vR, aR, nR, fR, lR] = await Promise.all([
     db().from("questionnaire_questions").select("id, q_no, text, type, is_gate, gate_rule, applies_to_category").eq("rfx_id", rfx.id).order("q_no"),
     db().from("rfx").select("terms, created_at").eq("id", rfx.id).single(),
     db().from("vendors").select("id, short_code, name").order("short_code"),
     db().from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status, source"),
     db().from("normalized_quotes").select("vendor_id, is_alternate, status, rfx_lines!inner(rfx_id, items(category))").eq("rfx_lines.rfx_id", rfx.id),
     db().from("vendor_files").select("id, channel, received_at, file_name, vendor_id").eq("rfx_id", rfx.id),
+    db().from("rfx_lines").select("items(category)").eq("rfx_id", rfx.id),
   ]);
+  const rfqCategories = [...new Set(((lR.data ?? []) as unknown as { items: { category: string } }[]).map((l) => l.items.category))];
   // an evidence answer names the uploaded file ("cert.png (uploaded on AerSell)"); find that vendor's latest file of that name
   const evidenceFile = (vendorId: string, evidence: string | null) => {
     const name = evidence?.match(/^(.+?) \(uploaded on AerSell\)/)?.[1];
@@ -69,8 +71,10 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
   if (!vendors.length)
     return <EmptyState icon={<ListChecks className="h-5 w-5" />} title="No answers yet" body="Questionnaire answers appear once vendor replies are read." />;
 
+  // same rule as AerSell: what the vendor quoted, or before a quote the RFQ's categories (so nothing asked shows as n/a)
   const ctx = (vid: string) => {
     const quoted = nq.filter((q) => q.vendor_id === vid && q.status !== "missing");
+    if (!quoted.length) return { categoriesQuoted: rfqCategories, offersAlternates: false };
     return { categoriesQuoted: [...new Set(quoted.map((q) => q.rfx_lines.items.category))], offersAlternates: quoted.some((q) => q.is_alternate) };
   };
   const ans = (vid: string, qid: string) => answers.find((a) => a.vendor_id === vid && a.question_id === qid);

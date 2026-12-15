@@ -222,3 +222,4 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - The AerSell header estimate is rough: 1 minute per yes/no or number, 2 per text answer, 3 per document, plus 1 to confirm prefilled answers.
 - An answer read from the vendor's quote is prefilled with "From your quote of <date>, please confirm"; Confirm sends that one answer as an AerSell answer that names the file it came from.
 - Reset demo puts vendor profiles back to the seed (V1 and V2; V2's ISO expired; none for V3 to V5).
+- Before a vendor prices any line, the buyer Questionnaire tab and the gate scorer use the RFQ's categories, as AerSell does, so a question the vendor is asked never shows as n/a. Once they price lines, only the quoted categories count.

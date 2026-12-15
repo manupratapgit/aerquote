@@ -156,7 +156,8 @@ export async function computeRfx(db: SupabaseClient, rfxId: string, overrides: P
     quotes.push(...vq);
     const quoted = vq.filter((q) => q.status !== "missing");
     gates[v.id] = evaluateGates(questions, answers.filter((a) => a.vendor_id === v.id), {
-      categoriesQuoted: [...new Set(quoted.map((q) => catOf.get(q.rfx_line_id)!))],
+      // nothing priced yet: the RFQ's categories, as AerSell asks them (hidden questions are n/a, never a fail)
+      categoriesQuoted: [...new Set((quoted.length ? quoted.map((q) => q.rfx_line_id) : lines.map((l) => l.id)).map((id) => catOf.get(id)!))],
       offersAlternates: vq.some((q) => q.is_alternate),
     });
     conflictingAnswers[v.id] = answers.filter((a) => a.vendor_id === v.id && a.status === "conflicting").map((a) => qNo.get(a.question_id)!).sort((a, b) => a - b);
