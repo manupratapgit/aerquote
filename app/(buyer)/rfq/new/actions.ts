@@ -139,7 +139,7 @@ export async function sendToVendors(state: StudioState, vendorIds: string[]): Pr
   const idOf = new Map(master.map((i) => [i.code, i.id]));
   const codes = ((await db().from("rfx").select("code").like("code", "RFQ-MRO-26-%")).data ?? []).map((r) => Number(r.code.split("-").pop()));
   const code = `RFQ-MRO-26-${String(Math.max(142, ...codes) + 1).padStart(4, "0")}`;
-  const due = state.due_date ?? new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+  const due = state.due_date!; // blockers() above requires it; no default
   const terms = { ...state.terms, contract_type: state.contract_type, delivery_plan: state.delivery_plan, issued_on: new Date().toISOString().slice(0, 10), invited_vendor_ids: vendors.map((v) => v.id) };
   const ins = await db()
     .from("rfx")

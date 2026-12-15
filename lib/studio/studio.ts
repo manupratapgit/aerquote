@@ -197,9 +197,32 @@ export function standardQuestionnaire(all: StudioQuestion[], categories: string[
 }
 
 /** What still stops this RFQ from being sent. Empty means ready. Checked again on the server when sending. */
-export function blockers(s: StudioState): string[] {
+/** Today in IST as YYYY-MM-DD (quote due dates are plant dates). */
+export function todayIST(now = new Date()): string {
+  return new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+}
+
+/** YYYY-MM-DD plus n days. */
+export function addDays(day: string, n: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+}
+
+export const MAX_DUE_DAYS = 60;
+
+/**
+ * What still stops sending. Every scope field is required: skipping a question in the chat leaves it open here.
+ * The server runs the same check before it creates the RFx; nothing is defaulted silently.
+ */
+export function blockers(s: StudioState, today: string = todayIST()): string[] {
   const out: string[] = [];
   if (!s.title.trim()) out.push("Give the RFQ a title.");
+  if (!s.categories.length) out.push("Pick at least one category.");
+  if (!s.plant) out.push("Choose the delivery plant.");
+  if (!s.contract_type) out.push("Choose the contract type.");
+  if (!s.delivery_plan) out.push("Choose the delivery plan.");
+  if (!s.due_date) out.push("Set the quote due date.");
+  else if (s.due_date <= today) out.push("The quote due date must be after today.");
+  else if (s.due_date > addDays(today, MAX_DUE_DAYS)) out.push(`The quote due date must be within ${MAX_DUE_DAYS} days.`);
   if (!s.lines.length) out.push("Add at least one line.");
   const miss = missingFields(s);
   if (miss.length) out.push(`Fill in ${miss.map((m) => `line ${m.line_no} ${m.fields.join(" and ")}`).join("; ")}.`);
@@ -253,6 +276,7 @@ export function applyScope(s: StudioState, c: ScopeChange, ctx: { categories: st
   if (c.due_date) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.due_date) || Number.isNaN(Date.parse(c.due_date))) rejected.push(`"${c.due_date}" is not a date.`);
     else if (c.due_date <= ctx.today) rejected.push("The quote due date must be after today.");
+    else if (c.due_date > addDays(ctx.today, MAX_DUE_DAYS)) rejected.push(`The quote due date must be within ${MAX_DUE_DAYS} days.`);
     else { st.due_date = c.due_date; applied.push(`Quotes due ${c.due_date}.`); }
   }
   if (c.add_questionnaire) {

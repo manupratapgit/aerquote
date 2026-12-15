@@ -47,12 +47,39 @@ describe("RFx Studio rules", () => {
   });
 
   it("says what still stops sending, and nothing once it is ready", () => {
-    expect(blockers(empty)).toEqual(["Add at least one line.", "Add the supplier questionnaire."]);
+    const T = "2026-12-15";
+    const scope = { categories: ["Lubricants"], plant: "Hosur", contract_type: "Spot buy", delivery_plan: "Single delivery", due_date: "2026-12-29" };
+    expect(blockers({ ...empty, ...scope }, T)).toEqual(["Add at least one line.", "Add the supplier questionnaire."]);
     const lines = proposeLines(items, ["Lubricants"]);
-    expect(blockers({ ...empty, lines })).toEqual(["Fill in line 1 annual quantity.", "Add the supplier questionnaire."]);
-    const ready = { ...empty, lines: [{ ...lines[0], annual_qty: 90 }], questionnaire: [{ q_no: 1, text: "GST?", type: "yes_no" as const, is_gate: true, gate_rule: null, applies_to_category: null }] };
-    expect(blockers(ready)).toEqual([]);
-    expect(blockers({ ...ready, title: " " })).toEqual(["Give the RFQ a title."]);
+    expect(blockers({ ...empty, ...scope, lines }, T)).toEqual(["Fill in line 1 annual quantity.", "Add the supplier questionnaire."]);
+    const ready = { ...empty, ...scope, lines: [{ ...lines[0], annual_qty: 90 }], questionnaire: [{ q_no: 1, text: "GST?", type: "yes_no" as const, is_gate: true, gate_rule: null, applies_to_category: null }] };
+    expect(blockers(ready, T)).toEqual([]);
+    expect(blockers({ ...ready, title: " " }, T)).toEqual(["Give the RFQ a title."]);
+  });
+
+  describe("each scope field is required to send", () => {
+    const T = "2026-12-15";
+    const ready = {
+      ...empty, categories: ["Lubricants"], plant: "Hosur", contract_type: "Spot buy", delivery_plan: "Single delivery", due_date: "2026-12-29",
+      lines: [{ ...proposeLines(items, ["Lubricants"])[0], annual_qty: 90 }],
+      questionnaire: [{ q_no: 1, text: "GST?", type: "yes_no" as const, is_gate: true, gate_rule: null, applies_to_category: null }],
+    };
+    it.each([
+      ["categories", { categories: [] }, "Pick at least one category."],
+      ["plant", { plant: null }, "Choose the delivery plant."],
+      ["contract type", { contract_type: null }, "Choose the contract type."],
+      ["delivery plan", { delivery_plan: null }, "Choose the delivery plan."],
+      ["due date", { due_date: null }, "Set the quote due date."],
+      ["due date today", { due_date: "2026-12-15" }, "The quote due date must be after today."],
+      ["due date in the past", { due_date: "2026-12-01" }, "The quote due date must be after today."],
+      ["due date over 60 days", { due_date: "2027-02-14" }, "The quote due date must be within 60 days."],
+    ])("missing %s", (_, change, msg) => {
+      expect(blockers({ ...ready, ...change } as StudioState, T)).toEqual([msg]);
+    });
+    it("accepts tomorrow and exactly 60 days out", () => {
+      expect(blockers({ ...ready, due_date: "2026-12-16" }, T)).toEqual([]);
+      expect(blockers({ ...ready, due_date: "2027-02-13" }, T)).toEqual([]);
+    });
   });
 });
 

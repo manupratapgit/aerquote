@@ -6,7 +6,7 @@ import { ClipboardList, FileText, Loader2, Paperclip, Plus, Send, ShoppingCart, 
 import { Button } from "@/components/ui/button";
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { applyOps, blockers, CONTRACT_TYPES, DELIVERY_PLANS, intakeSteps, isSpot, missingFields, noAlternates, PLANTS, proposeLines, standardQuestionnaire, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
+import { addDays, applyOps, blockers, MAX_DUE_DAYS, todayIST, CONTRACT_TYPES, DELIVERY_PLANS, intakeSteps, isSpot, missingFields, noAlternates, PLANTS, proposeLines, standardQuestionnaire, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
 import { attachLines, copilotEdit, sendToVendors } from "@/app/(buyer)/rfq/new/actions";
 
 type Msg = { role: "copilot" | "buyer"; text: string; chips?: string[]; step?: string; multi?: boolean; tone?: "warn" | "ok" };
@@ -220,7 +220,7 @@ export function Studio({ master: initialMaster, questionnaire, terms, templateCo
             <Select label="Plant" value={s.plant} options={PLANTS} onChange={(v) => setField("plant", "plant", v)} />
             <Select label="Contract type" value={s.contract_type} options={CONTRACT_TYPES} onChange={(v) => setField("contract_type", "contract_type", v)} />
             <Select label="Delivery plan" value={s.delivery_plan} options={DELIVERY_PLANS} onChange={(v) => setField("delivery_plan", "delivery_plan", v)} />
-            <label className="text-xs font-medium text-muted">Quote due<input type="date" value={s.due_date ?? ""} onChange={(e) => edit((x) => ({ ...x, due_date: e.target.value || null }))} className="mt-1 w-full rounded-input border border-line px-3 py-2 text-sm text-ink" /></label>
+            <label className="text-xs font-medium text-muted">Quote due<input type="date" min={addDays(todayIST(), 1)} max={addDays(todayIST(), MAX_DUE_DAYS)} value={s.due_date ?? ""} onChange={(e) => edit((x) => ({ ...x, due_date: e.target.value || null }))} className="mt-1 w-full rounded-input border border-line px-3 py-2 text-sm text-ink" /></label>
           </div>
         </GradientCard>
 
