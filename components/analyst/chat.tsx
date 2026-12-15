@@ -8,17 +8,12 @@ import { AnswerView } from "./answer";
 import type { AnalystAnswer } from "@/lib/analyst/run";
 import { cn } from "@/lib/utils";
 
+/** Starter questions: each works on its own, with no earlier answer to build on. */
 export const DEMO_QUESTIONS = [
+  { tag: "Status", tone: "bg-brand-soft text-brand", text: "Which RFQs are open, who has replied, and what needs my attention?" },
   { tag: "Quality", tone: "bg-success-soft text-success", text: "Which vendors cleared the quality questionnaire, and why did the others fail?" },
-  { tag: "Scenario", tone: "bg-brand-soft text-brand", text: "Split it: cheapest per line, only among vendors who cleared quality. Total and saving vs last PO?" },
-  { tag: "Scenario", tone: "bg-brand-soft text-brand", text: "Same, but no vendor gets more than 50% of the value." },
-  { tag: "Sensitivity", tone: "bg-info-soft text-info", text: "What changes if the USD rate moves 3%?" },
+  { tag: "Award", tone: "bg-brand-soft text-brand", text: "Cheapest per line among vendors who cleared quality: total and saving vs last PO?" },
   { tag: "Gaps", tone: "bg-warning-soft text-warning", text: "Which lines have no qualified quote?" },
-  { tag: "Chart", tone: "bg-info-soft text-info", text: "Landed cost for the top 2 single-vendor options, as a chart." },
-  { tag: "Trend", tone: "bg-brand-soft text-brand", text: "How much are we saving this quarter vs last quarter in this category, and what does it do to margin and risk?" },
-  { tag: "Risk", tone: "bg-warning-soft text-warning", text: "What assumptions is this recommendation sensitive to?" },
-  { tag: "Lookup", tone: "bg-neutral-soft text-muted", text: "What did Shree Ganesh quote for the MCB line?" },
-  { tag: "Export", tone: "bg-success-soft text-success", text: "Draft the award note for Vikram and export the comparison." },
 ];
 
 type Pair = { question: string; answer: AnalystAnswer | null; error?: string };
