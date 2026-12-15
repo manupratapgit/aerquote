@@ -112,9 +112,9 @@ export function SellerQuestionnaire({ token, rfqCode, questions, editable, note,
       </ol>
       {editable && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button variant="outline" disabled={pending} onClick={() => run("save")}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save answers</Button>
-          <Button disabled={pending} onClick={() => run("submit")}><Send className="h-4 w-4" /> Submit answers</Button>
-          <span className="text-xs text-muted">Save keeps your progress. Submit sends the answers to the buyer.</span>
+          <Button disabled={pending} onClick={() => run("submit")}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Submit answers</Button>
+          <button type="button" disabled={pending} onClick={() => run("save")} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline disabled:opacity-50"><Save className="h-4 w-4" /> Save draft</button>
+          <span className="text-xs text-muted">Submit sends all your answers and files to the buyer at once; you do not need to save first. Save draft only keeps unfinished answers here.</span>
         </div>
       )}
       {msg && (

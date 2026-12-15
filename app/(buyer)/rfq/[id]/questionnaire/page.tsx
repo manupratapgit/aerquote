@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { FilePreview } from "@/components/ui/file-preview";
 import { BadgeCheck, CircleHelp, CircleX, Globe, ListChecks, Mail, MessageCircle, Paperclip, Minus, Upload } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
@@ -55,8 +56,14 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
     db().from("vendors").select("id, short_code, name").order("short_code"),
     db().from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status, source"),
     db().from("normalized_quotes").select("vendor_id, is_alternate, status, rfx_lines!inner(rfx_id, items(category))").eq("rfx_lines.rfx_id", rfx.id),
-    db().from("vendor_files").select("id, channel, received_at, file_name").eq("rfx_id", rfx.id),
+    db().from("vendor_files").select("id, channel, received_at, file_name, vendor_id").eq("rfx_id", rfx.id),
   ]);
+  // an evidence answer names the uploaded file ("cert.png (uploaded on AerSell)"); find that vendor's latest file of that name
+  const evidenceFile = (vendorId: string, evidence: string | null) => {
+    const name = evidence?.match(/^(.+?) \(uploaded on AerSell\)/)?.[1];
+    if (!name) return null;
+    return (fR.data ?? []).filter((f) => f.vendor_id === vendorId && f.file_name === name).sort((a, b) => String(b.received_at).localeCompare(String(a.received_at)))[0] ?? null;
+  };
   const fileMap = new Map((fR.data ?? []).map((f) => [f.id as string, { channel: f.channel as string, received_at: f.received_at as string, file_name: f.file_name as string }]));
   const questions = (qR.data ?? []) as (QuestionInput & { type: string })[];
   const qIds = new Set(questions.map((q) => q.id));
@@ -143,7 +150,14 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
                           {a?.status === "partial" && <div className="text-[11px] text-warning">Partial</div>}
                           {a?.evidence_file && (
                             <div className="mt-0.5 flex items-start gap-1 text-[11px] text-muted">
-                              <Paperclip className="mt-0.5 h-3 w-3 shrink-0" /> {a.evidence_file}
+                              <Paperclip className="mt-0.5 h-3 w-3 shrink-0" />
+                              <span>
+                                {a.evidence_file}
+                                {(() => {
+                                  const ef = evidenceFile(v.id, a.evidence_file);
+                                  return ef ? <FilePreview fileId={ef.id as string} name={ef.file_name as string} className="ml-1.5 align-middle text-[11px]" /> : null;
+                                })()}
+                              </span>
                             </div>
                           )}
                           {g && g.result !== "pass" && g.result !== "n/a" && <div className="mt-0.5 text-[11px] text-muted">{g.reason}</div>}

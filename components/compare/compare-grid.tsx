@@ -60,7 +60,8 @@ export function CompareGrid({
     return m;
   }, [quotes]);
   const vName = new Map(vendors.map((v) => [v.id, v.short_code]));
-  const categories = CATEGORY_ORDER.filter((c) => lines.some((l) => l.category === c));
+  // the usual order first, then any other category, so no line is ever left out of the grid
+  const categories = [...CATEGORY_ORDER.filter((c) => lines.some((l) => l.category === c)), ...[...new Set(lines.map((l) => l.category))].filter((c) => !CATEGORY_ORDER.includes(c)).sort()];
 
   return (
     <div className="space-y-4">
@@ -157,7 +158,7 @@ export function CompareGrid({
       <Fragment key={cat}>
         <tr>
           <td colSpan={shown.length + 3} className="border-b border-line bg-page px-4 py-2 text-xs font-semibold text-muted">
-            {cat} · {ls.length} lines
+            {cat} · {ls.length} line{ls.length === 1 ? "" : "s"}
           </td>
         </tr>
         {ls.map((l) => {

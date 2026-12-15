@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FilePreview } from "@/components/ui/file-preview";
 import { notFound } from "next/navigation";
 import { FileImage, FileSpreadsheet, FileText, Inbox, Mail, MessageCircle, Upload, Database, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -106,7 +107,10 @@ export default async function InboxPage({ params }: { params: Promise<{ id: stri
                       <FileIcon f={f} />
                     </td>
                     <td className="px-3 py-3">
-                      <div className="font-medium">{f.file_name}</div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                        <span className="font-medium">{f.file_name}</span>
+                        <FilePreview fileId={f.id} name={f.file_name} className="text-xs" />
+                      </div>
                       {f.last_error && <div className={`mt-0.5 max-w-xl text-xs ${f.status === "failed" ? "text-danger" : "text-warning"}`}>{f.last_error}</div>}
                     </td>
                     <td className="whitespace-nowrap px-3">

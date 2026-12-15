@@ -210,3 +210,6 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - "Inclusive of customs duty" and DDP prices count as duty included.
 - Lead times and validity in weeks or months are read as days (1 week = 7, 1 month = 30). "Ex-stock" or "immediate" with no number is 0 days.
 - Each line gets the lead time whose scope names it (line numbers first, then the kind of item for its category); otherwise an unscoped one; otherwise the vendor's first. Text after "except" is not a match.
+- AerSell questionnaire: Submit is the main action and sends every answer and file at once; Save draft is optional and only keeps unfinished answers.
+- Compare groups lines by category in a fixed order and then lists any other category, so no line is left out.
+- Buyers preview a vendor's images and PDFs in place (Quote Inbox and questionnaire evidence) through /api/files/[id]; other file types download. Files are served from storage, behind the demo gate.
