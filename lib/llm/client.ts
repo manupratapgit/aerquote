@@ -22,7 +22,7 @@ export function modelFor(role: Role): string {
 
 export class BudgetExceededError extends Error {
   constructor(public used: number, public budget: number) {
-    super(`Daily token budget reached (${used.toLocaleString("en-IN")} of ${budget.toLocaleString("en-IN")} tokens). Cached results still work; live calls resume tomorrow or after raising DAILY_TOKEN_BUDGET.`);
+    super(`Daily token budget reached (${used.toLocaleString("en-IN")} of ${budget.toLocaleString("en-IN")} tokens). Cached results still work; live calls resume after midnight IST or after raising DAILY_TOKEN_BUDGET.`);
   }
 }
 
@@ -33,9 +33,22 @@ function api() {
   return anthropic;
 }
 
+const IST_OFFSET_MS = 5.5 * 3600 * 1000; // India has no daylight saving
+
+/** Start of the current budget day: midnight Asia/Kolkata, whatever time zone the server runs in (Vercel is UTC). */
+export function budgetDayStart(now: Date = new Date()): Date {
+  const day = 24 * 3600 * 1000;
+  return new Date(Math.floor((now.getTime() + IST_OFFSET_MS) / day) * day - IST_OFFSET_MS);
+}
+
+/** Daily cap in tokens. Defaults to the deployed demo's 300,000 when unset. */
+export function dailyBudget(): number {
+  const n = Number(process.env.DAILY_TOKEN_BUDGET);
+  return Number.isFinite(n) && n > 0 ? n : 300000;
+}
+
 export async function tokensUsedToday(db: SupabaseClient): Promise<number> {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
+  const start = budgetDayStart();
   const res = await db.from("llm_usage").select("input_tokens, output_tokens, cache_write_tokens").gte("at", start.toISOString());
   if (res.error) throw new Error(`llm_usage: ${res.error.message}`);
   // cache reads are cheap and not counted against the budget; writes and fresh input are
@@ -43,7 +56,7 @@ export async function tokensUsedToday(db: SupabaseClient): Promise<number> {
 }
 
 export async function assertBudget(db: SupabaseClient) {
-  const budget = Number(process.env.DAILY_TOKEN_BUDGET ?? 400000);
+  const budget = dailyBudget();
   const used = await tokensUsedToday(db);
   if (used >= budget) throw new BudgetExceededError(used, budget);
 }

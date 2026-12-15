@@ -18,9 +18,14 @@ export function SettingsMenu({ budget }: { budget: { used: number; limit: number
       </button>
       {open && (
         <div className="absolute right-0 mt-1 w-80 rounded-card border border-line bg-white p-3 text-sm shadow-sm">
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Claude usage today</div>
+          <div className="mb-2 flex items-center justify-between">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted">Claude usage</div>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${pct >= 100 ? "bg-warning-soft text-warning" : pct >= 80 ? "bg-warning-soft text-warning" : "bg-brand-soft text-brand"}`}>
+              Tokens today: {budget.used.toLocaleString("en-IN")} / {budget.limit.toLocaleString("en-IN")}
+            </span>
+          </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-page"><div className={`h-full ${pct >= 100 ? "bg-warning" : "bg-brand"}`} style={{ width: `${pct}%` }} /></div>
-          <div className="mt-1 text-xs text-muted">{budget.used.toLocaleString("en-IN")} of {budget.limit.toLocaleString("en-IN")} budget tokens{pct >= 100 ? ". Live calls are paused until tomorrow; cached results still work." : "."}</div>
+          <div className="mt-1 text-xs text-muted">{pct}% of today&apos;s budget, read from llm_usage. Resets at midnight IST.{pct >= 100 ? " Live calls are paused until then; cached results still work." : ""}</div>
           <div className="my-3 h-px bg-line" />
           <button
             disabled={pending}

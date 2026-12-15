@@ -25,7 +25,7 @@ npm run dev                     # http://localhost:3000
 | `ANTHROPIC_MODEL_EXTRACT` / `_CHAT` / `_LIGHT` | Model per role (Sonnet 5.5 / Sonnet 5.5 / Haiku 5.5) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_DB_PASSWORD` | Supabase project (Mumbai) |
 | `DEMO_MODE` | `cache_first` (default, zero API calls when cached) or `live` |
-| `DAILY_TOKEN_BUDGET` | Hard daily cap checked before every LLM call |
+| `DAILY_TOKEN_BUDGET` | Hard daily cap checked before every LLM call. `.env.example` and Vercel use **300000** for the demo; local build and testing used 800000. The day resets at midnight Asia/Kolkata (IST), not UTC. Fresh input, output and cache-write tokens count; cache reads do not. Settings menu shows "Tokens today: used / limit" from `llm_usage`. |
 | `FX_USD_INR`, `FX_RATE_DATE` | Locked FX rate shown wherever USD is converted |
 | `DEMO_PASSWORD` | Password gate on the deployed demo |
 

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Bell, ChevronDown, LayoutGrid, Search, Sparkles } from "lucide-react";
 import { db } from "@/lib/server/db";
-import { tokensUsedToday } from "@/lib/llm/client";
+import { dailyBudget, tokensUsedToday } from "@/lib/llm/client";
 import { SettingsMenu } from "./settings-menu";
 
 export async function TopBar() {
-  const limit = Number(process.env.DAILY_TOKEN_BUDGET ?? 400000);
+  const limit = dailyBudget();
   const used = await tokensUsedToday(db()).catch(() => 0);
   const over = used >= limit;
   const rfxs = ((await db().from("rfx").select("code").order("created_at")).data ?? []).map((r) => r.code as string);
@@ -49,7 +49,7 @@ export async function TopBar() {
         </button>
         <SettingsMenu budget={{ used, limit }} />
         {over ? (
-          <span title="Today's Claude token budget is used up. Cached results still work; live calls resume tomorrow." className="flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-xs font-medium text-warning">
+          <span title="Today's Claude token budget is used up. Cached results still work; live calls resume after midnight IST." className="flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-xs font-medium text-warning">
             <span className="h-1.5 w-1.5 rounded-full bg-warning" /> Cached only
           </span>
         ) : (

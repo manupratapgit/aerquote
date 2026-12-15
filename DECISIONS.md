@@ -111,6 +111,8 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **Unknown RFQ codes show the not-found page with HTTP 200,** because the loading skeleton starts streaming before the check runs. Accepted for a prototype; the page itself is correct.
 - **`next build` can run beside `next dev`** by building into `NEXT_DIST_DIR=.next-build`.
 
+- **Budget day and limits.** The daily token window starts at midnight Asia/Kolkata on every server (Vercel runs in UTC, so local midnight would have reset at 05:30 IST). The deployed demo runs at 300,000 tokens a day, which covers about ten fresh Analyst questions plus re-reading a file or two, while replays stay free; local build and testing used 800,000. An unset value falls back to 300,000.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).

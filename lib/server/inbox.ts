@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { estimateUsd } from "@/lib/llm/pricing";
-import { tokensUsedToday } from "@/lib/llm/client";
+import { tokensUsedToday, budgetDayStart, dailyBudget } from "@/lib/llm/client";
 
 export interface InboxFile {
   id: string;
@@ -38,7 +38,7 @@ export async function loadInbox(rfxId: string): Promise<{ vendors: InboxVendor[]
     db().from("vendor_files").select("id, vendor_id, file_name, mime, channel, version, received_at, status").eq("rfx_id", rfxId).order("received_at"),
     db().from("extraction_runs").select("vendor_file_id, from_cache, status, error, created_at").order("created_at", { ascending: false }),
     db().from("extracted_items").select("id, vendor_id, vendor_file_id, line_mappings(status, rfx_line_id)"),
-    db().from("llm_usage").select("model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens").gte("at", new Date(new Date().setHours(0, 0, 0, 0)).toISOString()),
+    db().from("llm_usage").select("model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens").gte("at", budgetDayStart().toISOString()),
   ]);
   const lastRun = new Map<string, { from_cache: boolean; error: string | null; status: string }>();
   const lastGood = new Map<string, { from_cache: boolean }>();
@@ -73,7 +73,7 @@ export async function loadInbox(rfxId: string): Promise<{ vendors: InboxVendor[]
   });
   return {
     vendors: out,
-    spend: { usd: estimateUsd(usage.data ?? []), tokens: await tokensUsedToday(db()), budget: Number(process.env.DAILY_TOKEN_BUDGET ?? 400000) },
+    spend: { usd: estimateUsd(usage.data ?? []), tokens: await tokensUsedToday(db()), budget: dailyBudget() },
   };
 }
 
