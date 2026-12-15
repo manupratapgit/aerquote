@@ -21,6 +21,31 @@ export function fxParams() {
   return { fxUsdInr: Number(process.env.FX_USD_INR ?? 84.5), fxDate: process.env.FX_RATE_DATE ?? "2026-12-14" };
 }
 
+/** A file that answers the buyer: a pasted or uploaded reply to a clarification, or anything sent through AerSell. */
+export function isReplyFile(f: { reply_to_draft?: string | null; channel?: string | null }): boolean {
+  return !!f.reply_to_draft || f.channel === "aersell";
+}
+
+type FileStamp = { received_at: string; reply_to_draft: string | null; channel: string | null };
+
+/**
+ * Latest version wins per field. When a reply states a term (lead time, freight, duty...), the same kind of term from
+ * that vendor's earlier files no longer counts. The earlier rows stay in the database as history. Without a reply,
+ * different values across files remain a conflict for the buyer, never silently picked.
+ */
+export function supersedeTerms<T extends { vendor_id: string; term_type: string; vendor_files: FileStamp | null }>(terms: T[]): T[] {
+  const latestReply = new Map<string, string>(); // vendor|term_type -> received_at of the newest reply stating it
+  for (const t of terms) {
+    if (!t.vendor_files || !isReplyFile(t.vendor_files)) continue;
+    const k = `${t.vendor_id}|${t.term_type}`;
+    if (!latestReply.has(k) || latestReply.get(k)! < t.vendor_files.received_at) latestReply.set(k, t.vendor_files.received_at);
+  }
+  return terms.filter((t) => {
+    const cut = latestReply.get(`${t.vendor_id}|${t.term_type}`);
+    return !cut || (t.vendor_files?.received_at ?? "") >= cut;
+  });
+}
+
 // Supabase infers joined rows as arrays; callers state the real shape.
 async function must<T>(p: PromiseLike<{ data: unknown; error: { message: string } | null }>, what: string): Promise<T> {
   const r = await p;
@@ -71,10 +96,10 @@ export async function computeRfx(db: SupabaseClient, rfxId: string, overrides: P
   });
 
   const vendors = await must<VendorInput[]>(db.from("vendors").select("id, short_code, name").order("short_code"), "vendors");
-  type ItemRow = Omit<ItemInput, "received_at" | "mappings"> & { vendor_files: { received_at: string; rfx_id: string; reply_to_draft: string | null }; line_mappings: ItemInput["mappings"] };
+  type ItemRow = Omit<ItemInput, "received_at" | "mappings"> & { vendor_files: { received_at: string; rfx_id: string; reply_to_draft: string | null; channel: string | null }; line_mappings: ItemInput["mappings"] };
   const itemRows = await must<ItemRow[]>(
     db.from("extracted_items")
-      .select("id, vendor_id, scope, group_text, raw_price, raw_currency, raw_uom, raw_pack_size, raw_gst_text, raw_lead_time, offered_brand, is_alternate, confidence, reason, bundle_components, printed_price_before_correction, condition, vendor_files!inner(received_at, rfx_id, reply_to_draft), line_mappings(rfx_line_id, status, approved_alternate)")
+      .select("id, vendor_id, scope, group_text, raw_price, raw_currency, raw_uom, raw_pack_size, raw_gst_text, raw_lead_time, offered_brand, is_alternate, confidence, reason, bundle_components, printed_price_before_correction, condition, vendor_files!inner(received_at, rfx_id, reply_to_draft, channel), line_mappings(rfx_line_id, status, approved_alternate)")
       .eq("vendor_files.rfx_id", rfxId),
     "extracted_items",
   );
@@ -85,11 +110,16 @@ export async function computeRfx(db: SupabaseClient, rfxId: string, overrides: P
     printed_price_before_correction: r.printed_price_before_correction == null ? null : Number(r.printed_price_before_correction),
     bundle_components: r.bundle_components ?? [],
     received_at: vendor_files.received_at,
-    is_reply: !!vendor_files.reply_to_draft,
+    is_reply: isReplyFile(vendor_files),
     mappings: line_mappings ?? [],
   }));
 
-  const terms = await must<TermInput[]>(db.from("vendor_terms").select("vendor_id, term_type, value, condition").eq("rfx_id", rfxId), "vendor_terms");
+  const terms: TermInput[] = supersedeTerms(
+    await must<(TermInput & { vendor_files: FileStamp | null })[]>(
+      db.from("vendor_terms").select("vendor_id, term_type, value, condition, vendor_files(received_at, reply_to_draft, channel)").eq("rfx_id", rfxId),
+      "vendor_terms",
+    ),
+  );
   const questions = await must<QuestionInput[]>(db.from("questionnaire_questions").select("id, q_no, text, is_gate, gate_rule, applies_to_category").eq("rfx_id", rfxId), "questions");
   const answers = await must<(AnswerInput & { vendor_id: string })[]>(
     db.from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status").in("question_id", questions.map((q) => q.id)),
@@ -139,7 +169,12 @@ export interface RecomputeSummary {
 }
 
 /** Compute and persist. Idempotent: the same inputs and buyer decisions always give the same rows. */
-export async function recomputeRfx(db: SupabaseClient, rfxId: string): Promise<RecomputeSummary> {
+export interface RecomputeOptions {
+  /** Set when this recompute follows a vendor's reply: what the reply cleared is resolved, with an audit entry. */
+  reply?: { vendorId: string; version: number };
+}
+
+export async function recomputeRfx(db: SupabaseClient, rfxId: string, opts: RecomputeOptions = {}): Promise<RecomputeSummary> {
   const s = await computeRfx(db, rfxId);
   const lineIds = s.lines.map((l) => l.id);
 
@@ -189,10 +224,19 @@ export async function recomputeRfx(db: SupabaseClient, rfxId: string): Promise<R
     inserted = toInsert.length;
   }
   const stale = existing.filter((e) => !want.has(exceptionKey(e)));
-  const staleOpen = stale.filter((e) => e.status === "open").map((e) => e.id);
+  // The vendor's reply answered these: close them as resolved and keep them as a record.
+  const byReply = opts.reply ? stale.filter((e) => e.vendor_id === opts.reply!.vendorId && (e.status === "open" || e.status === "sent_to_vendor")) : [];
+  if (byReply.length) {
+    const reason = `Resolved by vendor reply v${opts.reply!.version}`;
+    const at = new Date().toISOString();
+    await must(db.from("exceptions").update({ status: "resolved", resolution: { reason, by: "vendor_reply", version: opts.reply!.version, at } }).in("id", byReply.map((e) => e.id)), "resolve by reply");
+    await must(db.from("audit_log").insert(byReply.map((e) => ({ actor: "system", action: "exception_resolved_by_reply", entity: "exceptions", entity_id: e.id, before: { status: e.status, message: e.message }, after: { status: "resolved", reason: reason.toLowerCase() } }))), "audit");
+  }
+  const replyIds = new Set(byReply.map((e) => e.id));
+  const staleOpen = stale.filter((e) => e.status === "open" && !replyIds.has(e.id)).map((e) => e.id);
   if (staleOpen.length) await must(db.from("exceptions").delete().in("id", staleOpen), "remove stale exceptions");
   // Asked of the vendor and no longer firing: the vendor's reply cleared it. Kept as a record, marked resolved.
-  const cleared = stale.filter((e) => e.status === "sent_to_vendor").map((e) => e.id);
+  const cleared = stale.filter((e) => e.status === "sent_to_vendor" && !replyIds.has(e.id)).map((e) => e.id);
   if (cleared.length) {
     await must(db.from("exceptions").update({ status: "resolved", resolution: { reason: "Cleared by the vendor's reply.", at: new Date().toISOString() } }).in("id", cleared), "resolve answered exceptions");
     await must(db.from("audit_log").insert(cleared.map((id) => ({ actor: "system", action: "exception_cleared_by_reply", entity: "exceptions", entity_id: id, after: { status: "resolved" } }))), "audit");

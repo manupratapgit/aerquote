@@ -27,17 +27,21 @@ export interface MapSummary {
   llm_error?: string;
 }
 
-export async function mapVendor(db: SupabaseClient, rfxId: string, vendorId: string, opts: { live?: boolean } = {}): Promise<MapSummary> {
+/**
+ * opts.onlyFile: map just that file's items (a vendor's reply) and leave every earlier mapping as it was. A reply
+ * should not change how the vendor's original quote was read, nor pay to map it again.
+ */
+export async function mapVendor(db: SupabaseClient, rfxId: string, vendorId: string, opts: { live?: boolean; onlyFile?: string } = {}): Promise<MapSummary> {
   const ctx = await loadRfxContext(db, rfxId);
   const files = await db.from("vendor_files").select("id, status").eq("rfx_id", rfxId).eq("vendor_id", vendorId);
   const fileIds = (files.data ?? []).map((f) => f.id);
   // The AI pass needs the vendor's whole reply ("rest" means lines not priced in ANY of its files), and a stable
   // input keeps it cacheable. Until every file is read, leftovers stay unmapped.
-  const allRead = (files.data ?? []).every((f) => f.status === "extracted");
+  const allRead = (files.data ?? []).filter((f) => !opts.onlyFile || f.id === opts.onlyFile).every((f) => f.status === "extracted");
   const itemsRes = await db
     .from("extracted_items")
-    .select("id, scope, group_text, raw_item_code, raw_mpn, raw_description, offered_brand, is_alternate, against_reference, bundle_components, raw_price, condition")
-    .in("vendor_file_id", fileIds.length ? fileIds : ["00000000-0000-0000-0000-000000000000"])
+    .select("id, vendor_file_id, scope, group_text, raw_item_code, raw_mpn, raw_description, offered_brand, is_alternate, against_reference, bundle_components, raw_price, condition")
+    .in("vendor_file_id", opts.onlyFile ? [opts.onlyFile] : fileIds.length ? fileIds : ["00000000-0000-0000-0000-000000000000"])
     .order("created_at");
   if (itemsRes.error) throw new Error(itemsRes.error.message);
   const items = (itemsRes.data ?? []) as ItemRow[];
@@ -56,6 +60,11 @@ export async function mapVendor(db: SupabaseClient, rfxId: string, vendorId: str
   const rows: Record<string, unknown>[] = [];
   const leftovers: { item: ItemRow; fallback: ReturnType<typeof matchItem> }[] = [];
   const pricedLines = new Set<string>(kept.filter((k) => k.status === "confirmed").map((k) => k.rfx_line_id));
+  if (opts.onlyFile) {
+    // lines the vendor's earlier files already priced, so "rest" in a reply means the rest of those
+    const earlier = await db.from("extracted_items").select("raw_price, line_mappings(rfx_line_id, status)").in("vendor_file_id", fileIds.filter((f) => f !== opts.onlyFile)).not("raw_price", "is", null);
+    for (const e of (earlier.data ?? []) as { line_mappings: { rfx_line_id: string; status: string }[] }[]) for (const m of e.line_mappings) if (m.status !== "rejected") pricedLines.add(m.rfx_line_id);
+  }
 
   for (const it of items) {
     if (decided.has(it.id)) continue;

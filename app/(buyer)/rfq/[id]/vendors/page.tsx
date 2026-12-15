@@ -1,6 +1,5 @@
-import Link from "next/link";
+import { CopySellLink } from "@/components/vendors/copy-sell-link";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Pill } from "@/components/ui/pill";
 import { db } from "@/lib/server/db";
@@ -60,7 +59,7 @@ export default async function VendorsPage({ params }: { params: Promise<{ id: st
                 <td className="num text-right tabular-nums">{priced} of {lines}</td>
                 <td className="px-3">{files.length ? <Pill tone={g.tone} className="py-0.5">{g.label}</Pill> : <span className="text-xs text-muted">n/a</span>}</td>
                 <td className="pr-5">
-                  {v.sell_token && <Link href={`/sell/${v.sell_token}?rfq=${id}`} target="_blank" className="inline-flex items-center gap-1 text-xs text-brand hover:underline">AerSell <ExternalLink className="h-3 w-3" /></Link>}
+                  {v.sell_token && <CopySellLink token={v.sell_token} rfqCode={id} />}
                 </td>
               </tr>
             );

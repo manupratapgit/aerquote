@@ -70,7 +70,7 @@ export interface ClarifyPayload {
 }
 
 /** Vendor-facing wording per exception type. Info types and buyer-only checks are not asked. */
-const ASK: Record<string, { topic: string; ask: string } | null> = {
+export const ASK: Record<string, { topic: string; ask: string } | null> = {
   missing_line: { topic: "Lines not quoted", ask: "Please quote these lines, or confirm that you will not quote them." },
   unit_ambiguous: { topic: "Price per unit", ask: "Please give a separate price per unit, in the unit the RFQ asks for, for each of these lines." },
   pack_size_assumed: { topic: "Pack size", ask: "Your quote does not state the pack size behind the price. Please confirm the pack size for these lines." },
@@ -91,7 +91,7 @@ const ASK: Record<string, { topic: string; ask: string } | null> = {
   currency_converted: null,
 };
 
-const ORDER = Object.keys(ASK);
+export const ORDER = Object.keys(ASK);
 
 const money = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
@@ -100,7 +100,7 @@ export function ownQuoteText(q: OwnQuote | undefined): string | undefined {
   return `${q.raw_currency ?? "INR"} ${money(q.raw_price)}${q.raw_uom ? ` per ${q.raw_uom}` : ""}`;
 }
 
-const SHOW_OWN_PRICE = new Set(["price_outlier", "conflicting_values", "low_confidence_read", "unit_ambiguous", "pack_size_assumed", "gst_mismatch"]);
+export const SHOW_OWN_PRICE = new Set(["price_outlier", "conflicting_values", "low_confidence_read", "unit_ambiguous", "pack_size_assumed", "gst_mismatch"]);
 
 export function buildQuestions(
   vendor: ClarifyVendor,

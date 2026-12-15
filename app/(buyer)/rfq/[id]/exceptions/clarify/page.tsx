@@ -27,7 +27,7 @@ export default async function ClarifyPage({ params, searchParams }: { params: Pr
     db().from("vendors").select("id, short_code, name, contact_email").order("short_code"),
     db().from("exceptions").select("vendor_id, type, status").eq("rfx_id", rfx.id),
     db().from("clarification_drafts").select("id, vendor_id, subject, body, status, generated_by, guard, exception_ids, created_at, approved_at, sent_at").eq("rfx_id", rfx.id).order("created_at", { ascending: false }),
-    db().from("vendor_files").select("vendor_id, file_name, version, reply_to_draft, status").eq("rfx_id", rfx.id).not("reply_to_draft", "is", null),
+    db().from("vendor_files").select("vendor_id, file_name, version, reply_to_draft, status").eq("rfx_id", rfx.id).or("reply_to_draft.not.is.null,channel.eq.aersell"),
   ]);
   const vendors = vendorsR.data ?? [];
   const ex = exR.data ?? [];
@@ -73,7 +73,7 @@ export default async function ClarifyPage({ params, searchParams }: { params: Pr
               <div className="font-semibold">{cur.short_code} {cur.name}</div>
               <span className="text-xs text-muted">{cur.contact_email ?? "no email on file"}</span>
             </div>
-            <ClarifyEditor key={latest?.id ?? cur.id} rfqCode={id} vendorId={cur.id} draft={latest} openCount={counts(cur.id).open + counts(cur.id).asked} replies={replies.map((r) => `${r.file_name} (${r.status})`)} />
+            <ClarifyEditor key={latest?.id ?? cur.id} rfqCode={id} vendorId={cur.id} draft={latest} openCount={counts(cur.id).open + counts(cur.id).asked} replies={replies.map((r) => `v${r.version} ${r.file_name} (${r.status})`)} vendors={vendors.map(({ id, short_code, name }) => ({ id, short_code, name }))} />
           </Card>
           {mine.length > 1 && (
             <Card className="p-4">

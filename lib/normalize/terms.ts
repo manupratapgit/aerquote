@@ -22,6 +22,8 @@ export interface DiscountTerm {
 export interface VendorTermFacts {
   freightExcluded: boolean;
   freightText: string | null;
+  /** Freight the vendor stated as a percentage of value ("freight 1.5% of basic value"). Replaces the buyer's estimate. */
+  freightPct: number | null;
   dutyExcluded: boolean;
   dutyText: string | null;
   validityDays: number | null;
@@ -33,7 +35,7 @@ export interface VendorTermFacts {
   paymentDays: number | null;
 }
 
-const FREIGHT_EXCLUDED = /(freight|carriage|transport)[^.]{0,40}\b(extra|excluded|not included|at actuals|to (?:the )?buyer|buyer'?s account|to pay)\b|\bex[- ]?works\b|\bCIF\b|\bFOB\b|\bto buyer'?s account\b/i;
+const FREIGHT_EXCLUDED = /(freight|carriage|transport)[^.]{0,40}\b(extra|excluded|not included|at actuals|to (?:the )?buyer|buyer'?s account|to pay|charged at)\b|\bex[- ]?works\b|\bCIF\b|\bFOB\b|\bto buyer'?s account\b/i;
 const FREIGHT_INCLUDED = /\b(included|inclusive|F\.?O\.?R\.?\s*destination|door delivery|free delivery)\b/i;
 const DUTY_EXCLUDED = /(duty|customs|clearance)[^.]{0,60}\b(not included|excluded|extra|buyer|borne by)\b|\b(buyer|borne by)[^.]{0,40}(duty|customs)/i;
 
@@ -57,7 +59,7 @@ function days(t: TermInput): number | null {
 
 export function analyzeTerms(terms: TermInput[]): VendorTermFacts {
   const f: VendorTermFacts = {
-    freightExcluded: false, freightText: null, dutyExcluded: false, dutyText: null, validityDays: null, validityText: null,
+    freightExcluded: false, freightText: null, freightPct: null, dutyExcluded: false, dutyText: null, validityDays: null, validityText: null,
     escalation: [], discounts: [], leadTimes: [], paymentText: null, paymentDays: null,
   };
   for (const t of terms) {
@@ -67,6 +69,8 @@ export function analyzeTerms(terms: TermInput[]): VendorTermFacts {
         if (FREIGHT_EXCLUDED.test(text)) {
           f.freightExcluded = true;
           f.freightText = t.value?.text ?? text;
+          const pct = t.value?.unit === "%" && t.value.amount != null ? Number(t.value.amount) : Number(text.match(/(\d+(?:\.\d+)?)\s*%/)?.[1] ?? NaN);
+          if (Number.isFinite(pct) && pct > 0 && pct < 50) f.freightPct = pct;
         } else if (!f.freightExcluded && FREIGHT_INCLUDED.test(text)) f.freightText = t.value?.text ?? text;
         if (DUTY_EXCLUDED.test(text)) {
           f.dutyExcluded = true;

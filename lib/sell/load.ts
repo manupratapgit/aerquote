@@ -1,0 +1,88 @@
+/**
+ * Loads one vendor's AerSell page. Every query is filtered to this vendor (or is the RFQ itself) and selects only
+ * columns safe to show that vendor: no buyer-internal exception messages (they can name other vendors and prices),
+ * no conversion details, no award snapshot (it holds every vendor). This matters beyond the page itself: in
+ * development React sends the result of every query a server component awaits to the browser for debugging.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ClarifyLine, OwnQuote } from "@/lib/clarify/build";
+import { buildSellerView, type AwardRow, type SellerException, type SellerView } from "./view";
+
+export interface SellerPage {
+  view: SellerView;
+  lines: { line_no: number; description: string; make: string; uom: string; annual_qty: number }[];
+  token: string;
+}
+
+export async function loadSellerPage(db: SupabaseClient, token: string, rfqCode: string): Promise<SellerPage | null> {
+  const vendor = (await db.from("vendors").select("id, name, short_code").eq("sell_token", token).maybeSingle()).data;
+  if (!vendor) return null;
+  const rfx = (await db.from("rfx").select("id, code, title, buyer_org, due_date, status").eq("code", rfqCode).maybeSingle()).data;
+  if (!rfx) return null;
+
+  const [linesR, exR, nqR, filesR, awardR] = await Promise.all([
+    db.from("rfx_lines").select("id, line_no, uom_requested, annual_qty, items(buyer_item_code, description, manufacturer, mpn)").eq("rfx_id", rfx.id).order("line_no"),
+    db.from("exceptions").select("id, vendor_id, rfx_line_id, type, status, created_at, resolution").eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).in("status", ["open", "sent_to_vendor", "resolved"]),
+    db.from("normalized_quotes").select("rfx_line_id, is_alternate, inputs:conversion->inputs, offered_brand:conversion->>offered_brand").eq("vendor_id", vendor.id),
+    db.from("vendor_files").select("id, received_at, reply_to_draft, channel").eq("rfx_id", rfx.id).eq("vendor_id", vendor.id),
+    db.from("award_outcomes").select("lines, value").eq("rfx_id", rfx.id).eq("status", "approved").eq("vendor", vendor.short_code).order("approved_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  // questionnaire numbers ("Q3, Q5") are the only part of an exception message the vendor sees; those messages carry nothing else
+  const qMsgs = (await db.from("exceptions").select("id, message").eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).eq("type", "questionnaire_unanswered")).data ?? [];
+  const qMsg = new Map(qMsgs.map((m) => [m.id, (m.message as string).match(/Q\d+/g)?.join(", ") ?? ""]));
+
+  type L = { id: string; line_no: number; uom_requested: string; annual_qty: number; items: { buyer_item_code: string; description: string; manufacturer: string | null; mpn: string | null } };
+  const rows = (linesR.data ?? []) as unknown as L[];
+  const lines: ClarifyLine[] = rows.map((l) => ({ id: l.id, line_no: l.line_no, code: l.items.buyer_item_code, description: l.items.description, manufacturer: l.items.manufacturer, mpn: l.items.mpn, uom_requested: l.uom_requested }));
+  const lineIds = new Set(lines.map((l) => l.id));
+
+  // this vendor's own quoted values, as they wrote them
+  type NQ = { rfx_line_id: string; is_alternate: boolean; inputs: { raw_price?: number | null; raw_currency?: string | null; raw_uom?: string | null } | null; offered_brand: string | null };
+  const own = new Map<string, OwnQuote>();
+  for (const q of ((nqR.data ?? []) as NQ[]).filter((q) => lineIds.has(q.rfx_line_id)).sort((a, b) => Number(a.is_alternate) - Number(b.is_alternate))) {
+    const prev = own.get(q.rfx_line_id);
+    const cur: OwnQuote = { rfx_line_id: q.rfx_line_id, raw_price: q.inputs?.raw_price ?? null, raw_currency: q.inputs?.raw_currency ?? null, raw_uom: q.inputs?.raw_uom ?? null, offered_brand: q.offered_brand ?? null };
+    own.set(q.rfx_line_id, prev ? { ...prev, raw_price: prev.raw_price ?? cur.raw_price, offered_brand: cur.offered_brand ?? prev.offered_brand } : cur);
+  }
+
+  // what this vendor's replies contained
+  const replies = (filesR.data ?? []).filter((f) => f.reply_to_draft || f.channel === "aersell");
+  const replyIds = replies.map((f) => f.id);
+  let termTypes: string[] = [];
+  let replyLines: string[] = [];
+  let answered = false;
+  if (replyIds.length) {
+    const [t, it, ans] = await Promise.all([
+      db.from("vendor_terms").select("term_type").in("vendor_file_id", replyIds),
+      db.from("extracted_items").select("line_mappings(rfx_line_id, status)").in("vendor_file_id", replyIds),
+      db.from("questionnaire_answers").select("id", { count: "exact", head: true }).eq("vendor_id", vendor.id).in("source->>vendor_file_id", replyIds),
+    ]);
+    termTypes = [...new Set((t.data ?? []).map((x) => x.term_type as string))];
+    replyLines = [...new Set(((it.data ?? []) as { line_mappings: { rfx_line_id: string; status: string }[] }[]).flatMap((x) => x.line_mappings.filter((m) => m.status !== "rejected").map((m) => m.rfx_line_id)))];
+    answered = (ans.count ?? 0) > 0;
+  }
+  const at = replies.map((f) => f.received_at as string).sort().at(-1) ?? null;
+
+  // An awarded RFQ with no row for this vendor means "not awarded this time".
+  if (awardR.error) console.warn(`AerSell award lookup: ${awardR.error.message} (apply migration 20261218000000_award_outcomes)`);
+  const awardRows: AwardRow[] | null = awardR.data
+    ? [{ vendor: vendor.short_code, lines: Number(awardR.data.lines), value: Number(awardR.data.value) }]
+    : rfx.status === "awarded" && !awardR.error
+      ? []
+      : null;
+
+  const view = buildSellerView({
+    vendor,
+    rfx,
+    lines,
+    exceptions: ((exR.data ?? []) as Omit<SellerException, "message">[]).map((e) => ({ ...e, message: qMsg.get(e.id) ?? "" })),
+    own: [...own.values()],
+    coverage: { termTypes, lineIds: replyLines, answeredQuestions: answered, at },
+    awardRows,
+  });
+  return {
+    view,
+    token,
+    lines: rows.map((l) => ({ line_no: l.line_no, description: l.items.description, make: [l.items.manufacturer, l.items.mpn].filter(Boolean).join(" ") || "Any make", uom: l.uom_requested, annual_qty: Number(l.annual_qty) })),
+  };
+}

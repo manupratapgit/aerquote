@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/server/db";
 import { generateDraft, checkText } from "@/lib/clarify/draft";
-import { ingestReply } from "@/lib/clarify/reply";
+import { replySummary, submitVendorReply, type ReplyPart } from "@/lib/clarify/reply";
+import { listSampleReplies, readSampleReply } from "@/lib/demo/replies";
 
 type Result = { ok: true; note?: string } | { ok: false; error: string };
 
@@ -72,11 +73,37 @@ export async function sendDraft(rfqCode: string, id: string): Promise<Result> {
 }
 
 /** "Simulate vendor reply": the pasted text runs through the same ingestion as any file, as the next version. */
-export async function simulateReply(rfqCode: string, draftId: string, text: string): Promise<Result> {
-  if (text.trim().length < 10) return { ok: false, error: "Paste the vendor's reply first." };
+/** "Use sample reply": the pre-written answer for this vendor, if there is one. Text fills the box; a file is attached. */
+export async function sampleReply(vendorShort: string): Promise<{ kind: "text"; file: string; text: string } | { kind: "file"; file: string } | null> {
+  const s = listSampleReplies().find((x) => x.vendor === vendorShort);
+  if (!s) return null;
+  if (s.kind === "file") return { kind: "file", file: s.file };
+  const r = readSampleReply(s.file);
+  return r ? { kind: "text", file: s.file, text: r.bytes.toString("utf8") } : null;
+}
+
+/** Simulate vendor reply: text, a dropped file or a sample, from email or WhatsApp. Saved as version N+1 and read. */
+export async function simulateReply(rfqCode: string, draftId: string, form: FormData): Promise<Result> {
   const d = await loadDraft(draftId);
   if (!d) return { ok: false, error: "Draft not found" };
-  const r = await ingestReply(db(), d.rfx_id, d.vendor_id, text, draftId);
-  if (!r.ok) return { ok: false, error: r.error };
-  return done(rfqCode, r.note);
+  const vendorId = String(form.get("vendor_id") || d.vendor_id);
+  const channel = form.get("channel") === "whatsapp" ? "whatsapp" : "email";
+  const text = String(form.get("text") ?? "").trim();
+  const file = form.get("file");
+  const sample = String(form.get("sample") ?? "");
+  const vendor = (await db().from("vendors").select("short_code").eq("id", vendorId).single()).data;
+  if (!vendor) return { ok: false, error: "Vendor not found" };
+  const parts: ReplyPart[] = [];
+  if (sample) {
+    const s = readSampleReply(sample);
+    if (!s) return { ok: false, error: "Sample reply not found." };
+    parts.push({ bytes: s.bytes, fileName: sample, mime: s.mime });
+  }
+  if (file instanceof File && file.size > 0) parts.push({ bytes: Buffer.from(await file.arrayBuffer()), fileName: file.name, mime: file.type || null });
+  if (text) parts.push({ bytes: Buffer.from(text + "\n", "utf8"), fileName: `${vendor.short_code}_${channel}_reply.txt`, mime: "text/plain" });
+  if (!parts.length) return { ok: false, error: "Paste the vendor's reply or attach a file first." };
+  const out = await submitVendorReply(db(), { rfxId: d.rfx_id, vendorId, channel, parts, draftId: vendorId === d.vendor_id ? draftId : null, actor: "vendor" });
+  revalidatePath(`/rfq/${rfqCode}`, "layout");
+  if (!out.ok) return { ok: false, error: replySummary(out) + " Files not read are in the Quote Inbox for review." };
+  return done(rfqCode, replySummary(out));
 }

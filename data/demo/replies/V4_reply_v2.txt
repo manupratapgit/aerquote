@@ -1,0 +1,23 @@
+From: Faisal Khan <faisal@lionsgate-fze.example>
+To: ananya.rao@narmada-auto.example
+Date: Wed, 16 Dec 2026 09:40:12 +0400
+Subject: RE: RFQ-MRO-26-0142: clarifications on your quotation
+
+Dear Ms. Rao,
+
+Thank you for your questions. We confirm that customs duty and clearance are not included in our prices and are to the buyer's account. Prices remain USD, CIF Nhava Sheva.
+
+HS codes for the items we quoted:
+- Ball bearings (lines 1, 2, 4): HS 8482.10
+- Spherical roller bearing (line 3): HS 8482.30
+- Miniature circuit breakers (lines 17, 20): HS 8536.20
+- Contactors (lines 18, 19, 22): HS 8536.49
+- Thermal overload relay (line 21): HS 8536.30
+- Push button (line 23): HS 8536.50
+- Hydraulic and gear oils (lines 26, 28, 29): HS 2710.19
+
+Our other points remain as per our price list.
+
+Best regards,
+Faisal Khan
+Lionsgate Trading FZE, Jebel Ali

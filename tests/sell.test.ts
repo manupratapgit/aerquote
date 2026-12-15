@@ -1,0 +1,90 @@
+import { describe, it, expect } from "vitest";
+import { buildSellerView, type SellerException } from "@/lib/sell/view";
+import { findLeaks } from "@/lib/clarify/build";
+
+/**
+ * AerSell must never show other vendors' names, prices or ranks. The inputs below are deliberately poisoned: buyer-
+ * internal exception messages name other vendors and their prices, the award holds every vendor's row, and other
+ * vendors' exceptions are passed in. None of it may reach the view.
+ */
+const ME = { id: "v3", name: "Deccan Tools & Safety", short_code: "V3" };
+const OTHERS = [
+  { name: "Kaveri Industrial Supplies", short_code: "V1" },
+  { name: "Prakash Bearings & Transmission", short_code: "V2" },
+  { name: "Lionsgate Trading FZE", short_code: "V4" },
+];
+const RFX = { code: "RFQ-MRO-26-0142", title: "MRO annual rate contract CY2027", buyer_org: "Narmada Auto Components Pvt Ltd", due_date: "2026-12-08", status: "in_progress" };
+const LINES = [
+  { id: "l19", line_no: 19, code: "NAC-ELE-0303", description: "TeSys D contactor", manufacturer: "Schneider Electric", mpn: "LC1D18M7", uom_requested: "piece" },
+  { id: "l9", line_no: 9, code: "NAC-FST-0201", description: "Socket head cap screw", manufacturer: "Unbrako", mpn: "119351", uom_requested: "piece" },
+  { id: "l1", line_no: 1, code: "NAC-BRG-0101", description: "Deep groove ball bearing", manufacturer: "SKF", mpn: "6205-2RSH/C3", uom_requested: "piece" },
+];
+const ex = (o: Partial<SellerException>): SellerException => ({ id: Math.random().toString(36), vendor_id: "v3", rfx_line_id: null, type: "missing_line", status: "open", created_at: "2026-12-10T00:00:00Z", resolution: null, message: "", ...o });
+const EXCEPTIONS: SellerException[] = [
+  ex({ id: "e1", rfx_line_id: "l19", type: "price_outlier", message: "NAC-ELE-0303: INR 228.7 is 11% of the reference INR 2,127.3 (median of 4 vendor quotes: Kaveri Industrial Supplies 2,279, Prakash 2,334). L1 is V1." }),
+  ex({ id: "e2", rfx_line_id: "l9", type: "missing_line", message: "V3 did not quote NAC-FST-0201. Last PO was with Kaveri Industrial Supplies at INR 4.60; V2 quoted INR 4.45, rank 1." }),
+  ex({ id: "e3", type: "conflicting_values", message: "Files disagree: lead time stated as 7 and 15 days in different places." }),
+  ex({ id: "e4", rfx_line_id: "l1", type: "alternate_not_approved", status: "resolved", resolution: { by: "vendor_reply", version: 2, reason: "Resolved by vendor reply v2" }, message: "NBC is not approved; Prakash Bearings quotes SKF at INR 242." }),
+  ex({ id: "e5", type: "validity_short", status: "accepted", message: "buyer accepted" }), // buyer decision: not shown
+  ex({ id: "x1", vendor_id: "v1", rfx_line_id: "l9", type: "price_outlier", message: "Kaveri Industrial Supplies INR 4.60" }), // another vendor
+  ex({ id: "x2", vendor_id: "v2", type: "freight_excluded", message: "Prakash Bearings & Transmission freight" }),
+];
+const OWN = [
+  { rfx_line_id: "l19", raw_price: 228.7, raw_currency: "INR", raw_uom: "piece", offered_brand: null },
+  { rfx_line_id: "l1", raw_price: 205, raw_currency: "INR", raw_uom: "piece", offered_brand: "NBC" },
+];
+const AWARD = [
+  { vendor: "V1", lines: 20, value: 21000000 },
+  { vendor: "V2", lines: 7, value: 9100000 },
+  { vendor: "V3", lines: 3, value: 650000 },
+];
+const COVERAGE = { termTypes: [] as string[], lineIds: [] as string[], answeredQuestions: false, at: null as string | null };
+
+const view = (o: Partial<Parameters<typeof buildSellerView>[0]> = {}) =>
+  buildSellerView({ vendor: ME, rfx: RFX, lines: LINES, exceptions: EXCEPTIONS, own: OWN, coverage: COVERAGE, awardRows: null, ...o });
+
+describe("AerSell seller view", () => {
+  it("never shows other vendors' names, short codes, prices or ranks", () => {
+    for (const v of [view(), view({ awardRows: AWARD, rfx: { ...RFX, status: "awarded" } })]) {
+      const text = JSON.stringify(v);
+      for (const o of OTHERS) {
+        expect(text).not.toContain(o.name);
+        expect(text).not.toMatch(new RegExp(`\\b${o.short_code}\\b`));
+      }
+      expect(text).not.toContain("Kaveri");
+      expect(text).not.toContain("Prakash");
+      for (const price of ["2,279", "2,334", "2,127", "4.45", "4.60", "242", "21000000", "9100000"]) expect(text).not.toContain(price);
+      expect(text).not.toMatch(/\b(rank|L1|median|cheapest|lowest|other vendors?|competitor)\b/i);
+      const leaks = findLeaks(v.groups.flatMap((g) => [g.topic, g.ask, ...g.items.map((i) => i.text)]).join("\n"), {
+        others: OTHERS, own_short_code: "V3", forbidden_prices: [2279, 2334, 2127.3, 4.45, 4.6, 242], own_prices: [228.7, 205],
+        rfx_numbers: [26, 142, 2027, 19, 9, 1, 6205, 2, 3, 18, 7, 119351],
+      });
+      expect(leaks).toEqual([]);
+    }
+  });
+
+  it("shows only this vendor's own questions, in plain language, with its own quoted value", () => {
+    const v = view();
+    const items = v.groups.flatMap((g) => g.items);
+    expect(items.map((i) => i.id).sort()).toEqual(["e1", "e2", "e3", "e4"]); // not e5 (buyer decision), not x1/x2
+    expect(items.find((i) => i.id === "e1")!.text).toBe("Line 19 (Schneider Electric LC1D18M7): please confirm your price per piece; you quoted INR 228.7 per piece");
+    expect(items.find((i) => i.id === "e2")!.text).toBe("Line 9 (Unbrako 119351): please quote this line, or confirm you will not quote it");
+    expect(items.find((i) => i.id === "e4")!.text).toContain("you offered NBC");
+  });
+
+  it("marks questions resolved by the vendor's reply, and answered ones the buyer is still reviewing", () => {
+    const v = view({ coverage: { termTypes: ["lead_time"], lineIds: ["l19"], answeredQuestions: false, at: "2026-12-16T00:00:00Z" } });
+    const state = Object.fromEntries(v.groups.flatMap((g) => g.items).map((i) => [i.id, i.state]));
+    expect(state).toEqual({ e1: "answered", e2: "open", e3: "answered", e4: "resolved" });
+    expect(v.counts).toEqual({ open: 1, answered: 2, resolved: 1 });
+  });
+
+  it("after award shows only this vendor's own outcome", () => {
+    const won = view({ awardRows: AWARD.filter((r) => r.vendor === "V3"), rfx: { ...RFX, status: "awarded" } });
+    expect(won.award).toEqual({ kind: "awarded", lines: 3, value: 650000 });
+    expect(won.closed).toBe(true);
+    expect(view({ awardRows: [] }).award).toEqual({ kind: "not_awarded" });
+    // even if the whole award table were passed in, only this vendor's row is used
+    expect(view({ awardRows: AWARD }).award).toEqual({ kind: "awarded", lines: 3, value: 650000 });
+  });
+});

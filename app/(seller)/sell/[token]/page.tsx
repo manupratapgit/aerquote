@@ -1,82 +1,116 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CircleHelp, ListChecks } from "lucide-react";
+import { Award, CheckCircle2, CircleDot, CircleHelp, Clock, ListChecks } from "lucide-react";
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { db } from "@/lib/server/db";
 import { SellerReply } from "@/components/sell/reply";
 import { DEMO_RFX } from "@/lib/demo/reset";
+import { loadSellerPage } from "@/lib/sell/load";
+import { formatINR } from "@/lib/format";
+import type { QuestionState } from "@/lib/sell/view";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "AerSell", robots: { index: false, follow: false } };
 
-/**
- * AerSell: one vendor's view of one RFQ. Shows only what the buyer has sent this vendor (the RFQ lines, which every
- * vendor gets, and clarification emails the buyer approved and sent). Never other vendors, prices or analysis.
- */
+const STATE: Record<QuestionState, { label: string; cls: string; Icon: typeof CircleDot }> = {
+  open: { label: "Open", cls: "bg-warning-soft text-warning", Icon: CircleDot },
+  answered: { label: "Answered, buyer reviewing", cls: "bg-brand-soft text-brand", Icon: Clock },
+  resolved: { label: "Resolved by your reply", cls: "bg-success-soft text-success", Icon: CheckCircle2 },
+};
+
+/** AerSell: one vendor's view of one RFQ. Everything shown comes from buildSellerView (lib/sell/view.ts). */
 export default async function SellPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ rfq?: string }> }) {
   const { token } = await params;
   const { rfq } = await searchParams;
-  const vendor = (await db().from("vendors").select("id, name").eq("sell_token", token).maybeSingle()).data;
-  if (!vendor) notFound();
-  const rfx = (await db().from("rfx").select("id, code, title, buyer_org, plant, due_date, status").eq("code", rfq ?? DEMO_RFX).maybeSingle()).data;
-  if (!rfx) notFound();
-  const [linesR, draftsR, mineR] = await Promise.all([
-    db().from("rfx_lines").select("line_no, uom_requested, annual_qty, items(description, manufacturer, mpn)").eq("rfx_id", rfx.id).order("line_no"),
-    db().from("clarification_drafts").select("id, subject, body, sent_at").eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).eq("status", "sent_stub").order("sent_at", { ascending: false }),
-    db().from("vendor_files").select("file_name, version, received_at, channel").eq("rfx_id", rfx.id).eq("vendor_id", vendor.id).order("version"),
-  ]);
-  const asked = draftsR.data ?? [];
-  const sent = mineR.data ?? [];
-  const due = rfx.due_date ? new Date(rfx.due_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null;
+  const page = await loadSellerPage(db(), token, rfq ?? DEMO_RFX);
+  if (!page) notFound();
+  const { view } = page;
+  const due = view.due_date ? new Date(view.due_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null;
+  const total = view.counts.open + view.counts.answered + view.counts.resolved;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <div className="text-xs font-medium uppercase tracking-wide text-muted">For {vendor.name}</div>
-        <h1 className="mt-1 text-2xl font-bold">{rfx.code}</h1>
-        <p className="text-sm text-muted">{rfx.title} · {rfx.buyer_org}{rfx.plant ? ` · ${rfx.plant}` : ""}{due ? ` · quotes due ${due}` : ""}</p>
-        <p className="mt-3 rounded-card bg-brand-soft px-4 py-3 text-sm text-brand">Reply in your own format. Only answer what&apos;s needed. A spreadsheet, a PDF, a photo of your rate card or a short note all work; nothing has to be retyped into a template.</p>
-      </div>
+    <>
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3">
+          <span className="text-xl font-bold tracking-tight text-ink">Aer<span className="text-brand">Sell</span></span>
+          <span className="text-sm font-medium">{view.vendor_name}</span>
+          <span className="ml-auto flex items-center gap-3 text-xs text-muted">
+            <span className="rounded-full bg-page px-2 py-0.5 font-medium text-ink">{view.rfx_code}</span>
+            {due && <span>Quotes due {due}</span>}
+          </span>
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl space-y-5 px-6 py-8">
+        <div>
+          <h1 className="text-xl font-bold">{view.rfx_title}</h1>
+          <p className="text-sm text-muted">{view.buyer_org}</p>
+          {!view.closed && <p className="mt-3 rounded-card bg-brand-soft px-4 py-3 text-sm text-brand">Reply in your own format. Only answer what&apos;s needed. A spreadsheet, a PDF, a photo of your rate card or a short note all work; nothing has to be retyped into a template.</p>}
+        </div>
 
-      <GradientCard title={<span>Your open questions <span className="ml-1 text-xs font-normal text-muted">{asked.length ? `${asked.length} message${asked.length === 1 ? "" : "s"} from the buyer` : "none"}</span></span>} icon={<IconTile><CircleHelp className="h-5 w-5" /></IconTile>}>
-        {asked.length ? (
-          asked.map((d) => (
-            <div key={d.id} className="mb-4 last:mb-0">
-              <div className="text-sm font-semibold">{d.subject}</div>
-              <div className="mb-2 text-xs text-muted">{d.sent_at ? new Date(d.sent_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : ""}</div>
-              <pre className="whitespace-pre-wrap rounded-input bg-page p-3 font-sans text-sm leading-relaxed">{d.body}</pre>
-            </div>
-          ))
-        ) : (
-          <p className="text-sm text-muted">{sent.length ? "The buyer has no questions for you right now. You can still send a revised quote below." : "The buyer is waiting for your quote. Send it below, in any format."}</p>
+        {view.award && (
+          <Card className={`flex items-center gap-3 p-5 ${view.award.kind === "awarded" ? "border-success" : ""}`}>
+            <IconTile><Award className="h-5 w-5" /></IconTile>
+            {view.award.kind === "awarded" ? (
+              <div><div className="text-lg font-semibold text-success">Awarded: {view.award.lines} line{view.award.lines === 1 ? "" : "s"}, {formatINR(view.award.value)}</div><div className="text-sm text-muted">Annual value at your quoted prices. The buyer will send the purchase order.</div></div>
+            ) : (
+              <div><div className="text-lg font-semibold">Not awarded this time</div><div className="text-sm text-muted">Thank you for quoting. We will invite you to future RFQs.</div></div>
+            )}
+          </Card>
         )}
-      </GradientCard>
 
-      <Card className="p-5">
-        <div className="mb-3 text-[15px] font-semibold">Reply</div>
-        {rfx.status === "awarded" ? <p className="text-sm text-muted">This RFQ has been awarded; replies are closed.</p> : <SellerReply token={token} rfqCode={rfx.code} />}
-        {sent.length > 0 && <p className="mt-3 text-xs text-muted">Received from you so far: {sent.length} file{sent.length === 1 ? "" : "s"}, the latest on {new Date(sent[sent.length - 1].received_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}.</p>}
-      </Card>
+        <GradientCard
+          title={<span>Your open questions <span className="ml-1 text-xs font-normal text-muted">{total ? `${view.counts.open} open${view.counts.answered ? `, ${view.counts.answered} answered` : ""}${view.counts.resolved ? `, ${view.counts.resolved} resolved` : ""}` : "none"}</span></span>}
+          icon={<IconTile><CircleHelp className="h-5 w-5" /></IconTile>}
+        >
+          {total === 0 ? (
+            <p className="text-sm text-muted">The buyer has no questions for you right now.</p>
+          ) : (
+            <div className="space-y-4">
+              {view.groups.map((g) => (
+                <div key={g.topic}>
+                  <div className="text-sm font-semibold">{g.topic}</div>
+                  {g.items.some((i) => i.line_no != null) && <div className="mb-1 text-xs text-muted">{g.ask}</div>}
+                  <ul className="space-y-1.5">
+                    {g.items.map((i) => {
+                      const s = STATE[i.state];
+                      return (
+                        <li key={i.id} className="flex items-start gap-2 text-sm">
+                          <span className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${s.cls}`}><s.Icon className="h-3 w-3" />{s.label}</span>
+                          <span className={i.state === "resolved" ? "text-muted line-through decoration-line" : ""}>{i.text}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </GradientCard>
 
-      <GradientCard title={<span>Lines requested <span className="ml-1 text-xs font-normal text-muted">{(linesR.data ?? []).length} lines</span></span>} icon={<IconTile><ListChecks className="h-5 w-5" /></IconTile>}>
-        <table className="w-full text-sm">
-          <thead><tr className="text-left text-[11px] uppercase tracking-wide text-muted"><th className="py-1.5">#</th><th>Item</th><th>Make / part no.</th><th>Unit</th><th className="text-right">Annual qty</th></tr></thead>
-          <tbody>
-            {(linesR.data ?? []).map((l) => {
-              const it = l.items as unknown as { description: string; manufacturer: string | null; mpn: string | null };
-              return (
+        {!view.closed && (
+          <Card className="p-5">
+            <div className="mb-3 text-[15px] font-semibold">Reply</div>
+            <SellerReply token={token} rfqCode={view.rfx_code} />
+          </Card>
+        )}
+
+        <GradientCard title={<span>Lines requested <span className="ml-1 text-xs font-normal text-muted">{page.lines.length} lines</span></span>} icon={<IconTile><ListChecks className="h-5 w-5" /></IconTile>}>
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-[11px] uppercase tracking-wide text-muted"><th className="py-1.5">#</th><th>Item</th><th>Make / part no.</th><th>Unit</th><th className="text-right">Annual qty</th></tr></thead>
+            <tbody>
+              {page.lines.map((l) => (
                 <tr key={l.line_no} className="border-t border-line">
                   <td className="py-1.5 pr-2 text-muted">{l.line_no}</td>
-                  <td className="pr-2">{it.description}</td>
-                  <td className="pr-2 text-xs">{[it.manufacturer, it.mpn].filter(Boolean).join(" ") || "Any make"}</td>
-                  <td className="pr-2 text-xs">{l.uom_requested}</td>
-                  <td className="text-right tabular-nums">{Number(l.annual_qty).toLocaleString("en-IN")}</td>
+                  <td className="pr-2">{l.description}</td>
+                  <td className="pr-2 text-xs">{l.make}</td>
+                  <td className="pr-2 text-xs">{l.uom}</td>
+                  <td className="text-right tabular-nums">{l.annual_qty.toLocaleString("en-IN")}</td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </GradientCard>
-    </div>
+              ))}
+            </tbody>
+          </table>
+        </GradientCard>
+      </main>
+    </>
   );
 }

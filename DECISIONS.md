@@ -106,12 +106,25 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **Overview summary is computed and says so.** The reference calls the card "AI Summary"; ours is a template over the qualified L1 scenario, labelled "Computed from normalized quotes, not written by a model", with a link to ask the Analyst. Paying for a model to restate four numbers adds risk and no information.
 - **Reset demo keeps what was read** (files, extracted items, mappings) and every cache, so a reset costs nothing and the Analyst's recorded answers replay again. Mapping decisions are kept too; re-running mapping is a separate step.
 - **Buyer and seller pages are separate route groups** (`app/(buyer)`, `app/(seller)`), so the seller page cannot render buyer navigation, names or the RFQ list.
-- **AerSell shows only what the buyer chose to send:** the RFQ lines (sent to every vendor anyway) and clarification emails in status "sent". Drafts and unapproved questions are never shown. The sell token is the only credential, as in a magic link; a production version would add expiry and per-RFQ tokens.
 - **Vendors are told about file problems only** (unreadable, wrong format), phrased for them. Budget, mapping or exception details stay with the buyer.
 - **Unknown RFQ codes show the not-found page with HTTP 200,** because the loading skeleton starts streaming before the check runs. Accepted for a prototype; the page itself is correct.
 - **`next build` can run beside `next dev`** by building into `NEXT_DIST_DIR=.next-build`.
 
 - **Budget day and limits.** The daily token window starts at midnight Asia/Kolkata on every server (Vercel runs in UTC, so local midnight would have reset at 05:30 IST). The deployed demo runs at 300,000 tokens a day, which covers about ten fresh Analyst questions plus re-reading a file or two, while replays stay free; local build and testing used 800,000. An unset value falls back to 300,000.
+
+## AerSell and vendor replies (scope change)
+
+- **AerSell is in scope, minimal, as part of clarifications.** It shows a vendor its own open questions, takes a reply in any format and shows the award outcome. No vendor accounts, no quote builder, no messaging thread.
+- **AerSell shows the vendor's open questions directly, without waiting for the buyer to send an email.** The wording is the same fixed, vendor-safe wording as the clarification emails, built from exception type, line and the vendor's own quoted value. Exception messages are never shown (they can name other vendors, the incumbent or the median).
+- **Three question states.** Resolved: the reply made the exception stop firing (closed automatically, audited). Answered, buyer reviewing: the reply carried something of the right kind (a duty term for a duty question, a price for that line) but the exception still applies, like duty still excluded. Open: nothing yet. "Answered" never closes anything; the buyer decides.
+- **Latest version wins only for replies.** A reply (linked to a clarification, or sent on AerSell) supersedes earlier values field by field. Two original files that disagree stay a conflict, as before; the planted V3 lead-time conflict still fires until Deccan answers.
+- **"Not supplied" counts only in a reply.** In an original quote the same words leave the line flagged as missing, because the buyer still has a coverage gap to act on; in a reply it is the answer to "quote or confirm you will not".
+- **Stated freight replaces the estimate only as a percentage.** A flat amount per consignment cannot be spread over unit prices without guessing order sizes, so it stays an open freight question.
+- **A reply maps only its own items.** Re-mapping the vendor's whole history on every reply cost tokens and, in testing, let the model re-read V5's original "rest: same rate as last PO" onto the fastener lines. Earlier mappings are left exactly as they were.
+- **Questionnaire history.** One answer row per vendor and question is kept; a reply's answer replaces it and carries the earlier answer inside `source.supersedes`. Reset demo restores those earlier answers.
+- **Award outcome view.** `award_outcomes` (migration 20261218000000) gives one row per vendor per award, so the vendor page reads only its own row and never loads the snapshot, which holds every vendor's allocation.
+- **Sample replies are files, not seed data.** They live in `data/demo/replies/` and enter the system only when submitted, so the demo starts from the original seven files.
+- **The sell token is the only credential**, as in a magic link. A production version would add expiry and per-RFQ tokens.
 
 ## Out of scope (logged, not built)
 

@@ -30,7 +30,14 @@ export async function resetDemo(db: SupabaseClient) {
   if (files.length) {
     await db.storage.from("vendor-files").remove(files.map((f) => f.storage_path));
     const ids = files.map((f) => f.id);
-    await must(db.from("questionnaire_answers").delete().in("source->>vendor_file_id", ids), "answers from added files");
+    // answers a reply replaced go back to what the original files said; answers only the added files gave are removed
+    const fromAdded = (await must(db.from("questionnaire_answers").select("id, vendor_id, question_id, source").in("source->>vendor_file_id", ids), "answers from added files")) ?? [];
+    for (const a of fromAdded) {
+      let prev = (a.source as { supersedes?: Record<string, unknown> } | null)?.supersedes;
+      while (prev && ids.includes(((prev.source as { vendor_file_id?: string } | null)?.vendor_file_id) ?? "")) prev = (prev.source as { supersedes?: Record<string, unknown> }).supersedes;
+      if (prev) await must(db.from("questionnaire_answers").update({ answer_text: prev.answer_text, answer_value: prev.answer_value, evidence_file: prev.evidence_file, status: prev.status, source: prev.source }).eq("id", a.id), "restore answer");
+      else await must(db.from("questionnaire_answers").delete().eq("id", a.id), "remove answer");
+    }
     await must(db.from("vendor_files").delete().in("id", ids), "added files");
   }
   if (extra.length) await must(db.from("rfx").delete().in("id", extra.map((r) => r.id)), "studio RFxs");

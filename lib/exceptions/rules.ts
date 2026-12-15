@@ -152,7 +152,7 @@ export function buildExceptions(input: BuildInput): ExceptionDraft[] {
     const f = input.facts[v.id];
     const quoted = input.quotes.filter((q) => q.vendor_id === v.id && q.status !== "missing");
     if (quoted.length === 0 && !f) continue;
-    if (f?.freightExcluded) add(v.id, null, "freight_excluded", `Freight not in the price: ${said(f.freightText)}.`);
+    if (f?.freightExcluded && f.freightPct == null) add(v.id, null, "freight_excluded", `Freight not in the price: ${said(f.freightText)}.`);
     if (f?.dutyExcluded) add(v.id, null, "duty_excluded", `Customs duty not in the price: ${said(f.dutyText)}.`);
     if (f?.validityDays != null && f.validityDays < MIN_VALIDITY_DAYS)
       add(v.id, null, "validity_short", `Validity ${f.validityDays} days (${said(f.validityText)}); the RFx asks for 90 and award needs at least ${MIN_VALIDITY_DAYS}.`);

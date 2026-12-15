@@ -151,7 +151,10 @@ interface Reading {
   notes: string[];
   flags: LineFlag[];
   descriptorOnly?: boolean; // a group statement that names items but carries no price
+  declined?: boolean; // the vendor wrote that they do not supply this line
 }
+
+const DECLINED = /\b(not (?:supply|supplied|available|quoting|quoted|offered)|do(?:es)? not (?:supply|deal|stock|quote)|don'?t (?:supply|deal|stock)|cannot supply|can'?t supply|regret|no quote|unable to (?:supply|quote))\b/i;
 
 function readItem(item: ItemInput, line: LineInput, vendor: VendorInput, mapping: MappingInput, p: NormalizeParams): Reading {
   const flags: LineFlag[] = [];
@@ -168,6 +171,9 @@ function readItem(item: ItemInput, line: LineInput, vendor: VendorInput, mapping
   }
 
   if (item.raw_price == null) {
+    // In a reply, "we do not supply this item" answers the question: the line is not quoted, and that is now known.
+    if (item.is_reply && item.scope === "line" && DECLINED.test(`${item.condition ?? ""} ${item.reason ?? ""} ${item.group_text ?? ""}`))
+      return { item, price: null, status: "missing", steps: [], notes: ["Vendor confirmed in a reply that they do not supply this item."], flags, declined: true };
     if (item.scope === "group") {
       const basis = groupBasis(item);
       if (basis === "last_po") {
@@ -270,7 +276,11 @@ function landed(q: NormalizedQuote, line: LineInput, terms: VendorTermFacts, p: 
     s.push(`Estimate: + ${p.dutyPct}% customs duty on INR ${money(r2(v))} = INR ${money(r2(nv))}`);
     v = nv;
   }
-  if (terms.freightExcluded || q.flags.some((f) => f.type === "freight_excluded")) {
+  if (terms.freightPct != null) {
+    const nv = v * (1 + terms.freightPct / 100);
+    s.push(`Vendor-stated: + ${terms.freightPct}% freight on INR ${money(r2(v))} = INR ${money(r2(nv))}`);
+    v = nv;
+  } else if (terms.freightExcluded || q.flags.some((f) => f.type === "freight_excluded")) {
     const nv = v * (1 + p.freightPct / 100);
     s.push(`Estimate: + ${p.freightPct}% freight on INR ${money(r2(v))} = INR ${money(r2(nv))}`);
     v = nv;
@@ -309,7 +319,8 @@ export function normalizeVendor(
       const q = emptyQuote(line, vendor, isAlt);
       // Later files win when values agree; different values across files are a conflict, never silently picked.
       readings.sort((a, b) => b.r.item.received_at.localeCompare(a.r.item.received_at));
-      const priced = readings.filter((x) => x.r.price != null);
+      // the newest file saying "not supplied" wins over an older price
+      const priced = readings[0].r.declined ? [] : readings.filter((x) => x.r.price != null);
       const best = priced[0] ?? readings[0];
       const r = best.r;
       q.source_item_ids = readings.map((x) => x.r.item.id);
@@ -324,7 +335,9 @@ export function normalizeVendor(
       };
       q.conversion.formula = "unit_price_rfx = raw_price x fx / pack_qty_quoted x pack_qty_rfx";
       const seen = new Set<string>();
-      q.flags = readings.flatMap((x) => x.r.flags).filter((f) => (seen.has(f.type) ? false : (seen.add(f.type), true)));
+      q.flags = (r.declined ? [] : readings.flatMap((x) => x.r.flags))
+        .filter((f) => !(f.type === "freight_excluded" && terms.freightPct != null)) // freight is known, nothing to ask
+        .filter((f) => (seen.has(f.type) ? false : (seen.add(f.type), true)));
       if (r.price != null) q.unit_price_inr_ex_gst = r2(r.price);
 
       const distinct = [...new Set(priced.map((x) => r2(x.r.price!)))];

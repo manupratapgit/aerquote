@@ -11,7 +11,7 @@ import { precheck } from "./precheck";
 import { getCached, putCached, sha256, demoMode } from "@/lib/llm/cache";
 import * as EX from "@/lib/llm/prompts/extract.v1";
 import { mapVendor, type MapSummary } from "@/lib/mapping/map";
-import { recomputeRfx } from "@/lib/pipeline/recompute";
+import { isReplyFile, recomputeRfx } from "@/lib/pipeline/recompute";
 
 export interface IngestResult {
   file_id: string;
@@ -29,9 +29,10 @@ export interface IngestResult {
 const MAX_TOKENS = 16000; // a 30-line spreadsheet with sources used ~11k; only tokens used are billed
 
 export async function ingestFile(db: SupabaseClient, fileId: string, opts: { live?: boolean } = {}): Promise<IngestResult> {
-  const f = await db.from("vendor_files").select("id, vendor_id, rfx_id, storage_path, file_name, mime, sha256, status").eq("id", fileId).single();
+  const f = await db.from("vendor_files").select("id, vendor_id, rfx_id, storage_path, file_name, mime, sha256, status, version, channel, reply_to_draft").eq("id", fileId).single();
   if (f.error) throw new Error(`vendor file ${fileId}: ${f.error.message}`);
   const file = f.data;
+  const reply = isReplyFile(file);
   const base = { file_id: file.id, file_name: file.file_name };
   const model = modelFor("extract");
   const live = opts.live || demoMode() === "live";
@@ -173,11 +174,14 @@ export async function ingestFile(db: SupabaseClient, fileId: string, opts: { liv
         status: a.status,
         gate_result: "unknown", // gates are evaluated in Phase 3
       }));
-    // One answer per question. If another file from this vendor already answered differently, keep both and mark it conflicting.
-    const prior = (await db.from("questionnaire_answers").select("question_id, answer_text, answer_value, source").eq("vendor_id", file.vendor_id)).data ?? [];
+    // One answer per question. If another file from this vendor already answered differently, keep both and mark it
+    // conflicting. A reply to a clarification is the vendor's correction: it replaces the earlier answer, which is kept
+    // inside the new row's source (history, and what Reset demo restores).
+    const prior = (await db.from("questionnaire_answers").select("question_id, answer_text, answer_value, evidence_file, status, source").eq("vendor_id", file.vendor_id)).data ?? [];
     const merged = rows.map((r) => {
       const p = prior.find((x) => x.question_id === r.question_id && x.source?.vendor_file_id !== file.id);
       if (!p || r.status === "unanswered") return p && r.status === "unanswered" ? null : r;
+      if (reply) return { ...r, source: { ...r.source, supersedes: { answer_text: p.answer_text, answer_value: p.answer_value, evidence_file: p.evidence_file, status: p.status, source: p.source } } };
       if (p.answer_value && r.answer_value && String(p.answer_value).trim().toLowerCase() !== String(r.answer_value).trim().toLowerCase())
         return {
           ...r,
@@ -204,9 +208,9 @@ export async function ingestFile(db: SupabaseClient, fileId: string, opts: { liv
   await db.from("vendor_files").update({ status: "extracted", sha256: fileHash }).eq("id", file.id);
   await db.from("audit_log").insert({ actor: "llm", action: fromCache ? "extraction_from_cache" : "extracted", entity: "vendor_files", entity_id: file.id, after: { items: extraction.items.length, terms: extraction.terms.length, answers } });
 
-  const mapping = await mapVendor(db, file.rfx_id, file.vendor_id, { live: opts.live });
+  const mapping = await mapVendor(db, file.rfx_id, file.vendor_id, { live: opts.live, onlyFile: reply ? file.id : undefined });
   // Deterministic, no LLM: rebuild normalized quotes, gates and exceptions for the whole RFx (outliers compare vendors).
-  await recomputeRfx(db, file.rfx_id);
+  await recomputeRfx(db, file.rfx_id, reply ? { reply: { vendorId: file.vendor_id, version: file.version } } : {});
   const result = { ...base, from_cache: fromCache, items: extraction.items.length, terms: extraction.terms.length, answers, tokens, mapping };
 
   // Read fine, but is it a quote for this RFx? Nothing priced and no terms, or nothing that maps to a line, goes to review.

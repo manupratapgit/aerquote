@@ -12,7 +12,7 @@ export interface StoreArgs {
   bytes: Buffer;
   fileName: string;
   mime: string | null;
-  channel: "email" | "upload" | "aersell";
+  channel: "email" | "whatsapp" | "upload" | "aersell";
   draftId?: string | null;
   actor: "buyer" | "vendor";
 }

@@ -24,7 +24,8 @@ Also worth showing: the Scenarios tab (same engine; run a split with a cap, clic
 3. **Award tab.** Pick the 60% cap split. Show risks (single source, concentration, V2's conditional discount). Override one line with a reason and watch totals and risks update; undo it. Approve award: the modal lists what will happen; confirm. Download the approved memo and open the source appendix.
 4. **RFx Studio.** Answer the chips (categories, plant, skip one), add proposed lines, add the questionnaire. Type "add 100 litres of gear oil" or "line 3 qty 400" to show a live edit checked against the item master. Send to vendors: status Sent, 5 invitations logged.
 
-5. **AerSell.** Vendors tab, V3 "AerSell" link: Deccan sees only its own questions and the RFQ lines. Reply with text or a file; it lands in the Quote Inbox as an AerSell version.
-6. **Graceful failure.** Quote Inbox, Upload reply: a blank photo or a non-quote PDF gets a plain reason and no tokens are spent on a file that cannot be read.
+5. **Vendor replies.** Send V5's clarification, then "Simulate vendor reply", "Use sample reply", "Ingest as next version": 18 questions resolve (SKF net prices, line 17 declined, freight 1.5%). Do the same for V3 (the sample is a PDF with the ISO certificate): the lead-time conflict resolves and Q4 passes.
+6. **AerSell.** Vendors tab, "Copy AerSell link" for V4, open it: Lionsgate sees only its own questions, no other vendor. Paste `data/demo/replies/V4_reply_v2.txt` and send: the duty question shows "Answered, buyer reviewing". Open V5's link to see its resolved questions struck through.
+7. **Graceful failure.** Quote Inbox, Upload reply: a blank photo or a non-quote PDF gets a plain reason and no tokens are spent on a file that cannot be read.
 
 Before recording again: Settings (gear icon), Reset demo, or `npm run demo:clean`.
