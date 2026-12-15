@@ -163,7 +163,7 @@ export function CompareGrid({
         {ls.map((l) => {
           const best = l1.get(l.id);
           return (
-            <tr key={l.id} className="align-top hover:bg-page/60">
+            <tr key={l.id} id={`line-${l.line_no}`} className="scroll-mt-24 align-top hover:bg-page/60 target:bg-brand-soft/60">
               <td className="sticky left-0 z-10 border-b border-line bg-white px-4 py-2.5">
                 <div className="flex items-start gap-2.5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

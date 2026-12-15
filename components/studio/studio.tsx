@@ -293,7 +293,10 @@ export function Studio({ master: initialMaster, questionnaire, terms, templateCo
             <div className="w-full space-y-2 text-sm">
               <div className="font-semibold text-success">{sent.code} &ldquo;{sent.title}&rdquo; sent to {sent.invites.length} vendor{sent.invites.length === 1 ? "" : "s"} (stub: logged, nothing emailed). Status: Sent.</div>
               <ul className="space-y-0.5 text-xs text-muted">{sent.invites.map((x) => <li key={x.vendor}>{x.vendor}: AerSell link {x.link}</li>)}</ul>
-              <Link href={`/rfq/${sent.code}`} className="text-brand hover:underline">Open {sent.code}</Link>
+              <div className="flex flex-wrap gap-4">
+                <Link href={`/rfq/${sent.code}/rfx`} className="font-medium text-brand hover:underline">View RFx</Link>
+                <Link href={`/rfq/${sent.code}`} className="text-brand hover:underline">Open {sent.code}</Link>
+              </div>
             </div>
           ) : (
             <>

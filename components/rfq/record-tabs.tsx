@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import {
   Award,
   Columns3,
+  FileText,
   Inbox,
   LayoutDashboard,
   ListChecks,
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 export const RFQ_TABS = [
   { slug: "", label: "Overview", icon: LayoutDashboard },
+  { slug: "rfx", label: "RFx", icon: FileText },
   { slug: "vendors", label: "Vendors", icon: Users },
   { slug: "inbox", label: "Quote Inbox", icon: Inbox },
   { slug: "compare", label: "Compare", icon: Columns3 },

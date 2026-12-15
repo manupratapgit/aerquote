@@ -24,6 +24,7 @@ export const RFX = {
     price_basis: "Prices in INR, ex-GST. GST shown separately per line.",
     freight: "State freight separately if not included in unit price.",
     contract_period: "1 Jan 2027 to 31 Dec 2027, call-off as needed",
+    contract_type: "Annual rate contract",
   },
 };
 

@@ -30,3 +30,10 @@ export function formatDateTimeIST(iso: string | Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]} ${t.getUTCFullYear()}, ${p(t.getUTCHours())}:${p(t.getUTCMinutes())} IST`;
 }
+
+/** A date (YYYY-MM-DD or ISO timestamp) as "8 Dec 2026", in IST, without locale data. */
+export function formatDayIST(iso: string | null | undefined): string {
+  if (!iso) return "n/a";
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T00:00:00Z`) : new Date(new Date(iso).getTime() + 330 * 60_000);
+  return `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
+}
