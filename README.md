@@ -135,6 +135,8 @@ npx vercel link
 npx vercel deploy --prod
 ```
 
+Deploys go from the CLI only; the Vercel project is not connected to Git. Vercel blocks deploys whose latest commit author is not a Vercel account (this repo's commits use the Mac's default address), so the demo was deployed from a copy of the project without `.git`. `.vercelignore` keeps `.env*`, build output and local tooling out of every upload.
+
 `scripts/vercel-env.sh` refuses to run without `DEMO_PASSWORD`, skips CLI-only secrets (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`), and sets `DAILY_TOKEN_BUDGET=300000` and `NEXT_PUBLIC_UPLOAD_LIMIT_MB=4` for the demo.
 
 **Password gate** (`middleware.ts`, production builds only; `npm run dev` stays open): every page, API route and server action, AerSell included, redirects to `/gate` until the demo password is entered. The cookie holds a SHA-256 of the password, never the password, is httpOnly, and lasts 14 days; changing `DEMO_PASSWORD` signs everyone out.

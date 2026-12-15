@@ -1,0 +1,9 @@
+# never upload secrets or local build output; env vars live in Vercel project settings
+.env*
+!.env.example
+node_modules
+.next
+.next-build
+.git
+supabase/.temp
+.claude
