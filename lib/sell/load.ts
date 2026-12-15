@@ -10,12 +10,25 @@ import { isInvited } from "@/lib/server/invited";
 import { buildSellerView, questionnaireKeys, type AwardRow, type SellerException, type SellerView } from "./view";
 import { formProgress, formState, sellerQuestions, type SellQuestion, type StoredAnswer, type StoredQuestion } from "./questionnaire";
 import { todayIST } from "@/lib/studio/studio";
+import { readLetterData } from "@/lib/award/issue-letters";
+import { vendorLetter } from "@/lib/award/vendor-letter";
+import type { LetterData } from "@/lib/award/letters";
+
+/** This vendor's own sent letter: its data comes from the vendor's JSON copy, never from the award snapshot. */
+export interface SellerLetter {
+  kind: "award" | "regret";
+  data: LetterData | null;
+  viewed_at: string | null;
+  acknowledged_at: string | null;
+  acknowledged_by_name: string | null;
+}
 
 export interface SellerPage {
   view: SellerView;
   lines: { line_no: number; description: string; make: string; uom: string; annual_qty: number }[];
   token: string;
   questionnaire: { questions: SellQuestion[]; editable: boolean; note: string; submitted_at: string | null; draft_at: string | null };
+  letter: SellerLetter | null;
 }
 
 /** The questionnaire as this vendor may see it: question text and type, never the gate rule or result. */
@@ -99,10 +112,15 @@ export async function loadSellerPage(db: SupabaseClient, token: string, rfqCode:
     awardRows,
   });
   const qn = await loadSellerQuestionnaire(db, rfx, vendor.id, (filesR.data ?? []) as { id: string; received_at: string; channel: string }[]);
+  const lt = await vendorLetter(rfx.id, vendor.id);
+  const letter: SellerLetter | null = lt?.sent_at
+    ? { kind: lt.kind as "award" | "regret", data: await readLetterData(db, lt.storage_path), viewed_at: lt.viewed_at, acknowledged_at: lt.acknowledged_at, acknowledged_by_name: lt.acknowledged_by_name }
+    : null;
   return {
     view,
     token,
     questionnaire: { questions: qn.questions, editable: qn.editable, note: qn.note, submitted_at: qn.submitted_at, draft_at: qn.draft_at },
+    letter,
     lines: rows.map((l) => ({ line_no: l.line_no, description: l.items.description, make: [l.items.manufacturer, l.items.mpn].filter(Boolean).join(" ") || "Any make", uom: l.uom_requested, annual_qty: Number(l.annual_qty) })),
   };
 }

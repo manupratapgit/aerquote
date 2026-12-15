@@ -8,6 +8,7 @@ import { submitVendorReply, type ReplyPart } from "@/lib/clarify/reply";
 import { loadSellerQuestionnaire } from "@/lib/sell/load";
 import { EMPTY_ANSWER, requiredBlank, toAnswerRow, validateAnswers, type SellAnswer } from "@/lib/sell/questionnaire";
 import { recomputeRfx } from "@/lib/pipeline/recompute";
+import { vendorLetter } from "@/lib/award/vendor-letter";
 
 /** Pre-check messages are written for the buyer ("ask the vendor..."); say it to the vendor directly. */
 const forVendor = (m: string) =>
@@ -147,4 +148,24 @@ export async function saveQuestionnaire(token: string, rfqCode: string, mode: "s
     ? ` Left blank: ${blank.map((n) => `Q${n}`).join(", ")} (required to qualify, if it applies to what you quoted).`
     : openAfter ? " Some answers still need a document or a clearer answer; the buyer may ask you about them." : openBefore ? " Nothing else is needed on the questionnaire." : "";
   return { ok: true, message: `Thank you. ${written} answer${written === 1 ? "" : "s"} submitted.${tail}` };
+}
+
+/** The awarded vendor acknowledges their award letter, by name. Once only; regret letters need no acknowledgement. */
+export async function acknowledgeAward(token: string, rfqCode: string, name: string): Promise<{ ok: boolean; message: string }> {
+  const d = db();
+  const who = name.trim().replace(/\s+/g, " ");
+  if (who.length < 3) return { ok: false, message: "Type the name of the person acknowledging." };
+  const vendor = (await d.from("vendors").select("id").eq("sell_token", token).maybeSingle()).data;
+  const rfx = (await d.from("rfx").select("id").eq("code", rfqCode).maybeSingle()).data;
+  if (!vendor || !rfx || !(await isInvited(rfx.id, vendor.id))) return { ok: false, message: "This link is not valid any more." };
+  const letter = await vendorLetter(rfx.id, vendor.id);
+  if (!letter?.sent_at || letter.kind !== "award") return { ok: false, message: "There is no award letter to acknowledge." };
+  if (letter.acknowledged_at) return { ok: true, message: `Already acknowledged by ${letter.acknowledged_by_name}.` };
+  const at = new Date().toISOString();
+  const up = await d.from("award_letters").update({ acknowledged_at: at, acknowledged_by_name: who.slice(0, 80), viewed_at: letter.viewed_at ?? at }).eq("id", letter.id).is("acknowledged_at", null);
+  if (up.error) return { ok: false, message: up.error.message };
+  await d.from("audit_log").insert({ actor: "vendor", action: "award_acknowledged", entity: "award_letters", entity_id: letter.id, after: { by: who.slice(0, 80) } });
+  revalidatePath(`/sell/${token}`);
+  revalidatePath(`/rfq/${rfqCode}`, "layout");
+  return { ok: true, message: "Thank you. Your acknowledgement is recorded; the buyer can see it." };
 }

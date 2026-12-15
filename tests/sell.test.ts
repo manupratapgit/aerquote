@@ -100,3 +100,18 @@ describe("AerSell questionnaire fields are vendor-safe", () => {
     expect(JSON.stringify(out)).not.toMatch(/expect|gate|pass|fail|V2_|conflict/i);
   });
 });
+
+import { buildLetters } from "@/lib/award/letters";
+describe("AerSell letter fields are vendor-safe", () => {
+  it("each vendor's letter data names only that vendor and its own prices; a regret letter has none", () => {
+    const row = (line_no: number, vendor: string, unit_price: number) => ({ line_no, code: `C${line_no}`, category: "B", vendor, unit_price, annual_qty: 10, annual_value: unit_price * 10, is_alternate: false, last_po_price: null, saving_vs_last_po: null });
+    const { award, regret } = buildLetters({
+      award_code: "A", date: "2026-12-15", rfx: { code: "R", title: "T", buyer_org: "B", plant: "P", terms: {} }, basis: "unit_ex_gst",
+      rows: [row(1, "V1", 101.25), row(2, "V2", 202.5)], vendors: [{ short_code: "V1", name: "Kaveri" }, { short_code: "V2", name: "Prakash" }, { short_code: "V3", name: "Deccan" }],
+      quoted: ["V1", "V2", "V3"], lineInfo: new Map(), spot: false, signatory: { name: "S", title: "T" },
+    });
+    expect(JSON.stringify(award[0])).not.toMatch(/Prakash|Deccan|202\.5|2025/);
+    expect(JSON.stringify(award[1])).not.toMatch(/Kaveri|Deccan|101\.25|1012/);
+    expect(JSON.stringify(regret[0])).not.toMatch(/Kaveri|Prakash|101\.25|202\.5|unit_price|total|lines/);
+  });
+});

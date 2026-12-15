@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/server/db";
 import { loadAwardContext, type AwardContext } from "@/lib/award/load";
 import { OverrideError, type Override } from "@/lib/award/award";
-import { formatINRCompact } from "@/lib/format";
+import { issueLetters } from "@/lib/award/issue-letters";
 
 type Res<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -16,7 +16,7 @@ export async function previewAward(rfqCode: string, scenarioId: string, override
   }
 }
 
-/** Freezes the award as approved, sets the RFx to Awarded, and logs stubbed award letters. Nothing is sent. */
+/** Freezes the award as approved, sets the RFx to Awarded, and issues award and regret letters (stub: nothing is emailed). */
 export async function approveAward(rfqCode: string, scenarioId: string, overrides: Override[], remarks: string, notify: boolean): Promise<Res<{ id: string; code: string }>> {
   let ctx: AwardContext;
   try {
@@ -35,26 +35,16 @@ export async function approveAward(rfqCode: string, scenarioId: string, override
     .single();
   if (ins.error) return { ok: false, error: ins.error.message };
   await db().from("rfx").update({ status: "awarded" }).eq("id", ctx.rfx.id);
-  if (notify) {
-    const letters = ctx.award.by_vendor.map((v) => {
-      const vend = ctx.vendors.find((x) => x.short_code === v.vendor)!;
-      const lines = ctx.award.rows.filter((r) => r.vendor === v.vendor).map((r) => r.line_no);
-      return {
-        rfx_id: ctx.rfx.id,
-        vendor_id: null as string | null,
-        short: v.vendor,
-        kind: "award_letter",
-        to_email: vend.email,
-        subject: `${rfqCode}: award of ${v.lines} lines (${code})`,
-        body: `Dear ${v.name} team,\n\nWe are pleased to award you lines ${lines.join(", ")} of ${rfqCode} (${ctx.rfx.title}), about ${formatINRCompact(v.value)} of annual business at the prices in your quotation. Purchase orders will follow.\n\nRegards,\nAnanya Rao\nCategory Buyer`,
-      };
-    });
-    const ids = new Map(((await db().from("vendors").select("id, short_code")).data ?? []).map((v) => [v.short_code, v.id]));
-    await db().from("outbox").insert(letters.map(({ short, ...l }) => ({ ...l, vendor_id: ids.get(short) ?? null })));
+  // letters are generated on every approval; with notify they are also sent (stub: logged in the outbox)
+  let letters = { award: 0, regret: 0 };
+  try {
+    letters = await issueLetters(db(), { id: ins.data.id, code }, ctx, notify);
+  } catch (e) {
+    await db().from("audit_log").insert({ actor: "system", action: "award_letters_failed", entity: "awards", entity_id: ins.data.id, after: { error: e instanceof Error ? e.message : String(e) } });
   }
   await db().from("audit_log").insert({
     actor: "buyer", action: "award_approved", entity: "awards", entity_id: ins.data.id,
-    after: { code, scenario: ctx.scenario.name, total: ctx.award.total, savings: ctx.award.savings, overrides, notify }, reason: remarks.trim() || null,
+    after: { code, scenario: ctx.scenario.name, total: ctx.award.total, savings: ctx.award.savings, overrides, notify, letters }, reason: remarks.trim() || null,
   });
   revalidatePath(`/rfq/${rfqCode}`, "layout");
   return { ok: true, data: { id: ins.data.id, code } };

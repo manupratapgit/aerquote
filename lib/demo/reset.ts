@@ -56,6 +56,9 @@ export async function resetDemo(db: SupabaseClient) {
     else await must(db.from("questionnaire_answers").delete().eq("id", a.id), "remove answer");
   }
   if (extra.length) await must(db.from("rfx").delete().in("id", extra.map((r) => r.id)), "studio RFxs");
+  // award and regret letter files (their rows go with the awards)
+  const letterPaths = ((await must(db.from("award_letters").select("storage_path"), "award letters")) ?? []).flatMap((l) => [l.storage_path, `${l.storage_path}.json`]);
+  if (letterPaths.length) await db.storage.from("award-letters").remove(letterPaths);
   await must(db.from("awards").delete().not("id", "is", null), "awards");
   await must(db.from("outbox").delete().not("id", "is", null), "outbox");
   await must(db.from("clarification_drafts").delete().not("id", "is", null), "clarification drafts");

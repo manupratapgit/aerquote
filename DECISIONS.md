@@ -170,3 +170,12 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - Answers are open until the due date, and after it only while the buyer has a questionnaire question open to that vendor (the way a late answer is asked for). Never after award.
 - A file question is Yes/No plus a document or a certificate number and date; a Yes without either is stored as partial.
 - Uploaded certificates are stored as AerSell vendor files with status needs_review: for the buyer to look at, never sent to the model, and not requeued by db:reset.
+
+## Award letters (item 8)
+- Letters are generated on every approval and stored; they are marked sent (and logged in the outbox, nothing emailed) only when the buyer ticks notify.
+- Regret letters go to invited vendors that quoted at least one line and won nothing. Invited vendors that never quoted get no letter.
+- AerSell never loads the award snapshot (it holds every vendor). Each letter is stored with a JSON copy of that vendor's own letter data, which the vendor page reads.
+- The letter's price column follows the award basis: "Unit price (INR, ex-GST)", or "Landed unit price" for a landed-cost award. GST is stated as extra.
+- Terms the RFQ did not record (delivery plan on RFQ-0142) read "As per the RFQ"; nothing is invented.
+- "Viewed" is set the first time the vendor downloads the letter from AerSell, not when the page loads.
+- Acknowledgement records the typed name once; a regret letter needs none.

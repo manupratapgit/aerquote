@@ -5,6 +5,7 @@ import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { db } from "@/lib/server/db";
 import { SellerReply } from "@/components/sell/reply";
 import { SellerQuestionnaire } from "@/components/sell/questionnaire";
+import { AwardLetterCard } from "@/components/sell/award-letter";
 import { DEMO_RFX } from "@/lib/demo/reset";
 import { loadSellerPage } from "@/lib/sell/load";
 import { formatINR } from "@/lib/format";
@@ -48,7 +49,8 @@ export default async function SellPage({ params, searchParams }: { params: Promi
           {!view.closed && <p className="mt-3 rounded-card bg-brand-soft px-4 py-3 text-sm text-brand">Reply in your own format. Only answer what&apos;s needed. A spreadsheet, a PDF, a photo of your rate card or a short note all work; nothing has to be retyped into a template.</p>}
         </div>
 
-        {view.award && (
+        {page.letter && <AwardLetterCard token={token} rfqCode={view.rfx_code} letter={page.letter} />}
+        {!page.letter && view.award && (
           <Card className={`flex items-center gap-3 p-5 ${view.award.kind === "awarded" ? "border-success" : ""}`}>
             <IconTile><Award className="h-5 w-5" /></IconTile>
             {view.award.kind === "awarded" ? (

@@ -6,6 +6,7 @@ import { getRfxByCode } from "@/lib/server/inbox";
 import { db } from "@/lib/server/db";
 import { loadAwardContext } from "@/lib/award/load";
 import type { Override } from "@/lib/award/award";
+import { AwardLetters, type LetterRow } from "@/components/award/letters";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,14 @@ export default async function AwardPage({ params, searchParams }: { params: Prom
   const pick = scenarios.find((x) => x.id === s) ?? scenarios.find((x) => x.id === approved?.scenario_id) ?? scenarios.find((x) => x.created_by === "buyer") ?? scenarios[0];
   const overrides = (pick.id === approved?.scenario_id ? (approved?.overrides as Override[]) : []) ?? [];
   const ctx = await loadAwardContext(db(), id, pick.id, overrides);
+  type LR = Omit<LetterRow, "short_code" | "name"> & { vendors: { short_code: string; name: string } };
+  const letters: LetterRow[] = approved
+    ? (((await db().from("award_letters").select("kind, sent_at, viewed_at, acknowledged_at, acknowledged_by_name, vendors(short_code, name)").eq("award_id", approved.id)).data ?? []) as unknown as LR[])
+        .map(({ vendors, ...l }) => ({ ...l, short_code: vendors.short_code, name: vendors.name }))
+        .sort((a, b) => (a.kind === b.kind ? a.short_code.localeCompare(b.short_code) : a.kind === "award" ? -1 : 1))
+    : [];
   return (
+    <div className="space-y-5">
     <AwardWorkspace
       rfqCode={id}
       scenarios={scenarios.map((x) => ({ id: x.id, name: x.name, by: x.created_by }))}
@@ -33,6 +41,8 @@ export default async function AwardPage({ params, searchParams }: { params: Prom
       initialOverrides={overrides}
       approved={approved ? { id: approved.id, code: approved.code, at: approved.approved_at, remarks: approved.remarks, scenario_id: approved.scenario_id, total: (approved.snapshot as { award: { total: number } }).award.total } : null}
     />
+    {approved && <AwardLetters rfqCode={id} awardCode={approved.code} letters={letters} />}
+    </div>
   );
 }
 

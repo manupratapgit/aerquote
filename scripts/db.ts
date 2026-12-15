@@ -22,6 +22,7 @@ export function must<T>(res: { data: T; error: { message: string } | null }, wha
 
 /** Tables rebuilt by the pipeline. reset wipes these; extraction_cache and llm_usage survive. */
 export const DERIVED_TABLES = [
+  "award_letters",
   "awards",
   "outbox",
   "exceptions",
