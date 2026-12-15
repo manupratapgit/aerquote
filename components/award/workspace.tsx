@@ -6,7 +6,7 @@ import { AlertTriangle, CheckCircle2, Download, IndianRupee, ListChecks, Loader2
 import { Button } from "@/components/ui/button";
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { KpiCard } from "@/components/ui/kpi";
-import { formatINR, formatINRCompact } from "@/lib/format";
+import { formatINR, formatINRCompact, formatDateTimeIST } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AwardContext } from "@/lib/award/load";
 import type { Override } from "@/lib/award/award";
@@ -52,7 +52,7 @@ export function AwardWorkspace({ rfqCode, scenarios, initial, initialOverrides, 
         <div className="flex flex-wrap items-center gap-3 rounded-card border border-success/30 bg-success-soft px-4 py-3 text-sm">
           <CheckCircle2 className="h-5 w-5 text-success" />
           <div className="flex-1">
-            <span className="font-semibold">{approved.code} approved</span> on {new Date(approved.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} for {formatINRCompact(approved.total)}.
+            <span className="font-semibold">{approved.code} approved</span> on {formatDateTimeIST(approved.at)} for {formatINRCompact(approved.total)}.
             {approved.remarks && <span className="text-muted"> Remarks: &quot;{approved.remarks}&quot;</span>}
           </div>
           <a href={`/api/export/award-memo?rfq=${rfqCode}&award=${approved.id}`} className="inline-flex items-center gap-1.5 rounded-input border border-success/40 bg-white px-3 py-1.5 font-medium text-success hover:bg-success-soft">

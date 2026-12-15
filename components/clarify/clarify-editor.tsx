@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTimeIST } from "@/lib/format";
 import { useState, useTransition } from "react";
 import { Check, FileText, Loader2, Send, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -73,7 +74,7 @@ export function ClarifyEditor({ rfqCode, vendorId, draft, openCount, replies, ve
           {pending && <Loader2 className="h-4 w-4 animate-spin self-center text-muted" />}
         </div>
       )}
-      {sent && <p className="text-sm text-success">Logged as sent {draft.sent_at ? new Date(draft.sent_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : ""}. Nothing left the app (stub). The questions are marked &quot;asked&quot;.</p>}
+      {sent && <p className="text-sm text-success">Logged as sent {draft.sent_at ? formatDateTimeIST(draft.sent_at) : ""}. Nothing left the app (stub). The questions are marked &quot;asked&quot;.</p>}
       {msg && <p className={msg.tone === "err" ? "text-sm text-danger" : "text-sm text-success"}>{msg.text}</p>}
 
       {sent && <SimulateReply rfqCode={rfqCode} draftId={draft.id} vendorId={vendorId} vendors={vendors} replies={replies} />}

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTimeIST } from "@/lib/format";
 import { useCallback, useEffect, useState } from "react";
 import { X, Loader2, FileSpreadsheet, FileText, Mail, FileImage, Calculator, History, TriangleAlert } from "lucide-react";
 import { StatusPill } from "@/components/ui/pill";
@@ -259,7 +260,7 @@ export function CellDrawer({
                 <ul className="space-y-1 text-xs">
                   {d.audit.map((a, i) => (
                     <li key={i}>
-                      <span className="text-muted">{new Date(a.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span> · {a.actor} · {a.action.replace(/_/g, " ")}
+                      <span className="text-muted">{formatDateTimeIST(a.at)}</span> · {a.actor} · {a.action.replace(/_/g, " ")}
                       {a.reason ? ` · "${a.reason}"` : ""}
                     </li>
                   ))}

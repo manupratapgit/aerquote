@@ -18,3 +18,15 @@ export function formatINRCompact(value: number): string {
   if (abs >= 1e5) return `INR ${(value / 1e5).toFixed(1)} L`;
   return formatINR(value);
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * A timestamp in IST as "15 Dec 2026, 18:13 IST". Built by hand, not with toLocaleString: the server's and the browser's
+ * locale data differ ("pm" vs "PM"), which breaks hydration of client components.
+ */
+export function formatDateTimeIST(iso: string | Date): string {
+  const t = new Date(new Date(iso).getTime() + 330 * 60_000); // IST is UTC+5:30, no daylight saving
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]} ${t.getUTCFullYear()}, ${p(t.getUTCHours())}:${p(t.getUTCMinutes())} IST`;
+}
