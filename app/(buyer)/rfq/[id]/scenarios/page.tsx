@@ -81,7 +81,7 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
               <Link key={x.id} href={`/rfq/${id}/scenarios?s=${x.id}`} className={cn("block rounded-input px-2 py-2 text-sm hover:bg-page", x.id === cur.id && "bg-brand-soft text-brand")}>
                 <div className="font-medium">{x.name}</div>
                 <div className="text-[11px] text-muted">
-                  {formatINRCompact(x.result.total)} · {x.result.lines_covered}/{x.result.lines_total} lines · by {x.created_by}
+                  {formatINRCompact(x.result.total)} · {x.result.lines_covered}/{x.result.lines_total} lines
                 </div>
               </Link>
             ))}

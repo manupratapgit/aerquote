@@ -71,7 +71,7 @@ export function AwardWorkspace({ rfqCode, scenarios, initial, initialOverrides, 
           }}
           className="min-w-[320px] rounded-input border border-line bg-white px-3 py-2 text-sm"
         >
-          {scenarios.map((s) => <option key={s.id} value={s.id}>{s.name} (by {s.by})</option>)}
+          {scenarios.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
         {pending && <Loader2 className="h-4 w-4 animate-spin text-muted" />}
         <div className="ml-auto flex gap-2">
