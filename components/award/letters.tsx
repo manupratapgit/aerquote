@@ -44,8 +44,8 @@ export function AwardLetters({ rfqCode, awardCode, letters }: { rfqCode: string;
                 <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", l.kind === "award" ? "bg-brand-soft text-brand" : "bg-page text-muted")}>{l.kind === "award" ? "Award letter" : "Regret letter"}</span>
                 <div className="flex flex-wrap gap-1.5">
                   <Pill on={!!l.sent_at} label={l.sent_at ? "Sent" : "Not sent"} at={l.sent_at} />
-                  <Pill on={!!l.viewed_at} label="Viewed" at={l.viewed_at} />
-                  {l.kind === "award" && <Pill on={!!l.acknowledged_at} label={l.acknowledged_at ? `Acknowledged by ${l.acknowledged_by_name}` : "Acknowledged"} at={l.acknowledged_at} />}
+                  <Pill on={!!l.viewed_at} label={l.viewed_at ? "Viewed" : "Not viewed yet"} at={l.viewed_at} />
+                  {l.kind === "award" && <Pill on={!!l.acknowledged_at} label={l.acknowledged_at ? `Acknowledged by ${l.acknowledged_by_name}` : "Awaiting acknowledgement"} at={l.acknowledged_at} />}
                 </div>
                 <div className="flex gap-1 text-muted">
                   <a aria-label={`View the letter to ${l.name}`} href={`${base}&vendor=${l.short_code}`} target="_blank" rel="noreferrer" className="p-1 hover:text-brand"><Eye className="h-4 w-4" /></a>
