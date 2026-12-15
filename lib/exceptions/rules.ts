@@ -4,7 +4,7 @@
  */
 import type { LineInput, NormalizedQuote, VendorInput } from "@/lib/normalize/normalize";
 import { isTrusted, r2 } from "@/lib/normalize/normalize";
-import { distinctLeadTimes, type VendorTermFacts } from "@/lib/normalize/terms";
+import { conflictingLeadTimes, type VendorTermFacts } from "@/lib/normalize/terms";
 import type { GateSummary } from "./gates";
 
 export const EXCEPTION_TYPES = [
@@ -163,10 +163,12 @@ export function buildExceptions(input: BuildInput): ExceptionDraft[] {
       const thr = d.minOrderValueInr;
       const note = thr != null
         ? ` The annual value of this vendor's priced lines is INR ${fmt(r2(annual))}${annual >= thr ? ", above" : ", below"} the INR ${fmt(thr)} threshold, but "order value" may mean per PO. Not applied to unit prices.`
-        : " No minimum order stated. Not applied to unit prices until the vendor confirms net prices.";
+        : d.thresholdStated
+          ? ' A minimum order is stated, but "order value" may mean per PO or per contract. Not applied to unit prices; threshold not checked.'
+          : " No minimum order stated. Not applied to unit prices until the vendor confirms net prices.";
       add(v.id, null, "conditional_discount", `${d.pct}% discount with a condition: ${said(d.text)}.${note}`);
     }
-    const leads = f ? distinctLeadTimes(f) : [];
+    const leads = f ? conflictingLeadTimes(f) : [];
     const conflictQs = input.conflictingAnswers[v.id] ?? [];
     if (leads.length > 1 || conflictQs.length) {
       const parts = [];

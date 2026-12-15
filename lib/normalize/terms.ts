@@ -15,6 +15,8 @@ export interface DiscountTerm {
   text: string;
   /** INR threshold on order value, when the condition names one */
   minOrderValueInr: number | null;
+  /** a minimum order is stated in any currency ("above USD 15,000 per PO"), even when not in INR */
+  thresholdStated: boolean;
   /** "8% below list": a discount off a list price the vendor did not give */
   offListPrice: boolean;
 }
@@ -30,13 +32,20 @@ export interface VendorTermFacts {
   validityText: string | null;
   escalation: string[];
   discounts: DiscountTerm[];
-  leadTimes: { days: number; text: string }[];
+  /** scope is what the vendor said it applies to ("lines 1 and 2", "oil"), or null for everything */
+  leadTimes: { days: number; text: string; scope: string | null }[];
   paymentText: string | null;
   paymentDays: number | null;
 }
 
 const FREIGHT_EXCLUDED = /(freight|carriage|transport)[^.]{0,40}\b(extra|excluded|not included|at actuals|to (?:the )?buyer|buyer'?s account|to pay|charged at)\b|\bex[- ]?works\b|\bCIF\b|\bFOB\b|\bto buyer'?s account\b/i;
 const FREIGHT_INCLUDED = /\b(included|inclusive|F\.?O\.?R\.?\s*destination|door delivery|free delivery)\b/i;
+/** "prices are firm", "no escalation": the opposite of an escalation clause */
+const NO_ESCALATION = /\bno (price )?escalation\b|\b(firm|fixed)\b[^.]{0,40}\b(prices?|rates?|contract|period|validity)\b|\b(prices?|rates?)\b[^.]{0,20}\b(firm|fixed)\b|\bnot subject to (any )?(price )?(change|escalation|revision)\b/i;
+/** an exchange rate given for reference only, which does not let the price move */
+const FX_REFERENCE = /\b(reference|indicative|for your information)\b[^.]{0,30}\b(fx|exchange|conversion) rate\b|\b(fx|exchange|conversion) rate\b[^.]{0,40}\b(reference|indicative)\b|^\s*(reference )?(fx|exchange) rate\b/i;
+/** a discount the vendor withdrew or says it does not offer */
+const NO_DISCOUNT = /\bwithdr[ae]wn?\b|^\s*(no|nil|without)( any)? discounts?\b/i;
 const DUTY_EXCLUDED = /(duty|customs|clearance)[^.]{0,60}\b(not included|excluded|extra|buyer|borne by)\b|\b(buyer|borne by)[^.]{0,40}(duty|customs)/i;
 
 /** Indian number words: "10,00,000" or "10 lakh" or "1 crore". */
@@ -78,7 +87,7 @@ export function analyzeTerms(terms: TermInput[]): VendorTermFacts {
         }
         break;
       case "duty":
-        if (DUTY_EXCLUDED.test(text) || !/\bincluded\b/i.test(text)) {
+        if (DUTY_EXCLUDED.test(text) || !/\b(included|inclusive|including|DDP)\b/i.test(text)) {
           f.dutyExcluded = true;
           f.dutyText ??= t.value?.text ?? text;
         }
@@ -92,22 +101,23 @@ export function analyzeTerms(terms: TermInput[]): VendorTermFacts {
         break;
       }
       case "escalation":
-        f.escalation.push(t.value?.text ?? text);
+        if (!NO_ESCALATION.test(text) && !FX_REFERENCE.test(text)) f.escalation.push(t.value?.text ?? text);
         break;
       case "discount": {
         const pct = t.value?.amount ?? Number(text.match(/(\d+(?:\.\d+)?)\s*%/)?.[1] ?? NaN);
-        if (!Number.isFinite(pct)) break;
+        if (!Number.isFinite(pct) || NO_DISCOUNT.test(t.value?.text ?? "")) break;
         f.discounts.push({
           pct: Number(pct),
           text: t.value?.text ?? text,
           minOrderValueInr: /above|over|exceed|more than|minimum/i.test(text) ? parseInrAmount(text) : null,
+          thresholdStated: /\b(above|over|exceed\w*|more than|minimum)\b[^.]{0,20}(INR|Rs\.?|₹|USD|US\$|\$|EUR|AED|\d)/i.test(text),
           offListPrice: /\blist\b/i.test(text),
         });
         break;
       }
       case "lead_time": {
         const d = days(t);
-        if (d != null) f.leadTimes.push({ days: d, text: t.value?.text ?? text });
+        if (d != null) f.leadTimes.push({ days: d, text: t.value?.text ?? text, scope: t.value?.applies_to ?? null });
         break;
       }
       case "payment":
@@ -124,6 +134,20 @@ export function analyzeTerms(terms: TermInput[]): VendorTermFacts {
 /** Distinct lead times the vendor wrote. More than one means the files disagree. */
 export function distinctLeadTimes(f: VendorTermFacts): number[] {
   return [...new Set(f.leadTimes.map((l) => l.days))].sort((a, b) => a - b);
+}
+
+/**
+ * Lead times that disagree: two different values for the same scope. "21 days for lines 1 and 2, 30 days for line 4"
+ * is not a conflict; "7 days" and "15 days" for everything is.
+ */
+export function conflictingLeadTimes(f: VendorTermFacts): number[] {
+  const byScope = new Map<string, Set<number>>();
+  for (const l of f.leadTimes) {
+    const k = (l.scope ?? "").toLowerCase().replace(/\s+/g, " ").trim() || "all";
+    byScope.set(k, (byScope.get(k) ?? new Set()).add(l.days));
+  }
+  const clash = [...byScope.values()].find((s) => s.size > 1);
+  return clash ? [...clash].sort((a, b) => a - b) : [];
 }
 
 /** Freight stated on an extracted item itself ("all fasteners Rs 4.20 per pc ... freight extra"). */

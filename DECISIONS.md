@@ -204,3 +204,7 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - db:reset now also sets awarded RFQs back to in progress, since it clears the awards.
 - AerSell shows a questionnaire question as "Answered, buyer reviewing" only when the vendor's reply answered every question it names, not when any answer arrived.
 - A discount with no minimum order is still not applied to prices; the vendor is asked whether unit prices already include it or for net prices, instead of the per-PO or per-contract threshold question.
+- "Prices are firm" or "no escalation" is not an escalation clause, and neither is an exchange rate given for reference.
+- Lead times conflict only when two different values cover the same scope; "21 days for lines 1 and 2, 30 days for line 4" is not a conflict.
+- A discount's minimum order counts as stated in any currency (USD included); the threshold itself is only compared when it is in INR. A withdrawn discount is not a discount.
+- "Inclusive of customs duty" and DDP prices count as duty included.
