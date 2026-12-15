@@ -118,6 +118,27 @@ export interface OpResult {
   rejected: string[];
 }
 
+const CODE_COLS = ["buyer_item_code", "item_code", "code", "sku", "item"];
+const QTY_COLS = ["rfq_qty", "qty", "quantity", "annual_qty", "required_qty"];
+const UOM_COLS = ["rfq_uom", "uom", "unit", "uom_base"];
+
+/** Reads add-line operations from a table (header keys lower-case): an item code column and a quantity column. */
+export function linesFromTable(objs: Record<string, string | undefined>[]): { ok: true; ops: Op[]; skipped: string[] } | { ok: false; error: string } {
+  const keys = new Set(objs.flatMap((o) => Object.keys(o)));
+  const code = CODE_COLS.find((c) => keys.has(c)), qty = QTY_COLS.find((c) => keys.has(c)), uom = UOM_COLS.find((c) => keys.has(c));
+  if (!code) return { ok: false, error: `No item code column. Name one of: ${CODE_COLS.join(", ")}.` };
+  const ops: Op[] = [], skipped: string[] = [];
+  objs.forEach((o, i) => {
+    const c = o[code]?.trim();
+    if (!c) return void skipped.push(`Row ${i + 2}: no item code; skipped.`);
+    const raw = qty ? o[qty]?.replace(/[,\s]/g, "") : undefined;
+    const n = raw ? Number(raw) : null;
+    if (raw && !(n! > 0)) skipped.push(`Row ${i + 2}: quantity "${o[qty!]}" is not a number above zero; added without a quantity.`);
+    ops.push({ op: "add", item_code: c, annual_qty: n != null && n > 0 ? n : null, uom: uom ? o[uom]?.trim().toLowerCase() || null : null, notes: null });
+  });
+  return { ok: true, ops, skipped };
+}
+
 /** A spot buy is one purchase, so its quantities are totals, not yearly volumes. */
 export const isSpot = (s: Pick<StudioState, "contract_type">) => /spot/i.test(s.contract_type ?? "");
 

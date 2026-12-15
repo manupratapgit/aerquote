@@ -41,9 +41,10 @@ async function itemsSheet() {
   ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF5B3DF5" } };
   const how = wb.addWorksheet("How to use");
   [
-    "1. Item master > Import CSV or Excel > choose this file. The first sheet (Items) is imported; rfq_qty is ignored there.",
-    "2. RFx Studio > New RFQ > pick the 5 categories, then type the lines, e.g.:",
-    "   add 800 NAC-BRG-0120, 120 NAC-ELE-0320, 25000 NAC-FST-0220, 2000 litre NAC-LUB-0420, 6000 NAC-SAF-0501",
+    "1. RFx Studio > New RFQ > click the paperclip in the co-pilot chat and attach this file.",
+    "   New item codes are added to the item master, and each row becomes an RFQ line with its rfq_qty.",
+    "   (Or import it in Item master > Import CSV or Excel first; then type the lines in Studio.)",
+    "2. Answer the remaining questions: plant, contract type, delivery, questionnaire, due date.",
     "3. Invite Kaveri Industrial Supplies, Prakash Bearings & Transmission and Deccan Tools & Safety, then Send.",
     "4. Quote Inbox > upload each vendor file against that vendor.",
     "Companies and prices are fictional. Part numbers are public manufacturer part numbers.",

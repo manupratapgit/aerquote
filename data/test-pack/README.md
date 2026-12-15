@@ -11,11 +11,12 @@ Regenerate with `npx tsx scripts/dataset/gen-test-pack.ts`. Companies and prices
 
 ## Steps
 
-1. **Item master > Import CSV or Excel**: choose `AerQuote_TestRFQ_5_SKUs.xlsx`. You should see "5 items imported", and "Safety and PPE" becomes a category.
-2. **RFx Studio > New RFQ**:
-   - Pick all 5 categories, Hosur, Spot buy and Single delivery, then Skip the proposed lines.
-   - Type: `add 800 NAC-BRG-0120, 120 NAC-ELE-0320, 25000 NAC-FST-0220, 2000 litre NAC-LUB-0420, 6000 NAC-SAF-0501, and rename to Test RFQ 5 SKUs`
+1. **RFx Studio > New RFQ**: click the paperclip in the co-pilot chat and attach `AerQuote_TestRFQ_5_SKUs.xlsx`. You should see "Added 5 new items to the item master", the 5 lines with their quantities, and all 5 categories selected, including the new "Safety and PPE".
+   - Alternative: import the file in **Item master > Import CSV or Excel**, then type in Studio: `add 800 NAC-BRG-0120, 120 NAC-ELE-0320, 25000 NAC-FST-0220, 2000 litre NAC-LUB-0420, 6000 NAC-SAF-0501`
+2. Finish the RFQ in Studio:
+   - Answer the questions: Hosur, Spot buy, Single delivery.
    - Click Add questionnaire and terms, and set a due date.
+   - Optionally rename it, e.g. "rename to Test RFQ 5 SKUs".
    - Untick V4 and V5, then Send.
 3. **Quote Inbox**: upload each file against its vendor (V1, V2, V3).
 

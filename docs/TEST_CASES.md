@@ -42,6 +42,7 @@ Note the case ID and what you saw for anything that fails. Fixes are made and te
 | ID | Steps | Expected |
 |---|---|---|
 | C1 | Dashboard > New RFQ | The co-pilot asks for categories. Scope fields on the right can be edited |
+| C1b | Click the paperclip and attach `data/test-pack/AerQuote_TestRFQ_5_SKUs.xlsx` (a PDF instead should give a clear message) | New item codes are added to the item master. Each row becomes a line with its quantity, and the categories are filled in |
 | C2 | Type "add 200 V-belts" and "rename to Lubricants Q1 spot buy" | The line is added from the item master, with its unit. The title changes |
 | C3 | Before adding the questionnaire, look at the Send button | Send is disabled, with a list of what's missing |
 | C4 | Add standard questionnaire and terms, set the due date and plant | The blockers list clears |

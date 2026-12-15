@@ -7,7 +7,8 @@ import { getCached, putCached, sha256 } from "@/lib/llm/cache";
 import * as CP from "@/lib/llm/prompts/copilot.v2";
 import { friendlyError } from "@/lib/llm/errors";
 import { loadStudioData, masterText } from "@/lib/studio/load";
-import { applyOps, applyScope, blockers, CONTRACT_TYPES, DELIVERY_PLANS, missingFields, PLANTS, type Op, type StudioState } from "@/lib/studio/studio";
+import { asObjects, readTable, upsertItems, validateItems } from "@/lib/items/import";
+import { applyOps, applyScope, linesFromTable, blockers, CONTRACT_TYPES, DELIVERY_PLANS, missingFields, PLANTS, type MasterItem, type Op, type StudioState } from "@/lib/studio/studio";
 
 const OpZ = z.object({
   op: z.enum(["add", "update", "remove"]),
@@ -78,6 +79,43 @@ export async function copilotEdit(state: StudioState, message: string): Promise<
     ok: true, state: sc.state, reply: out.wants_send && !changed ? "" : out.reply, cached,
     applied: [...r.applied, ...sc.applied], rejected: [...rejected, ...r.rejected, ...sc.rejected],
     blockers: out.wants_send ? blockers(sc.state) : null,
+  };
+}
+
+export type AttachResult =
+  | { ok: true; state: StudioState; master: MasterItem[]; created: string[]; applied: string[]; rejected: string[] }
+  | { ok: false; error: string };
+
+/**
+ * A line list attached in the co-pilot chat (Excel or CSV): rows with an item code and a quantity become RFQ lines.
+ * Rows for codes not in the item master, that carry the item master columns, are added to it first. No model call.
+ */
+export async function attachLines(state: StudioState, form: FormData): Promise<AttachResult> {
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a file first." };
+  if (!/\.(xlsx|xls|csv)$/i.test(file.name)) return { ok: false, error: "Attach an Excel or CSV line list (item code and quantity per row). For a PDF or Word file, paste the lines into the chat as text instead." };
+  if (file.size > 1_000_000) return { ok: false, error: "The file is over 1 MB." };
+  const { objs } = asObjects(await readTable(file));
+  if (!objs.length) return { ok: false, error: "The file has no rows under the header." };
+
+  let { master } = await loadStudioData(db());
+  const known = new Set(master.map((m) => m.code.toUpperCase()));
+  const parsed = linesFromTable(objs);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  // codes the master does not have yet, from rows that describe the item fully
+  const fresh = validateItems(objs.filter((o) => o.buyer_item_code && !known.has(o.buyer_item_code.toUpperCase()))).good;
+  const dbErr = await upsertItems(db(), fresh);
+  if (dbErr) return { ok: false, error: `Could not add the new items: ${dbErr}` };
+  if (fresh.length) master = (await loadStudioData(db())).master;
+
+  const r = applyOps(state, parsed.ops, master);
+  const added = r.state.lines.slice(state.lines.length).map((l) => master.find((m) => m.code === l.item_code)?.category).filter((c): c is string => !!c);
+  const categories = [...new Set([...r.state.categories, ...added])];
+  const intake_done = added.length ? [...new Set([...r.state.intake_done, "category", "lines"])] : r.state.intake_done;
+  return {
+    ok: true, master, created: fresh.map((f) => f.buyer_item_code),
+    state: { ...r.state, categories, intake_done },
+    applied: r.applied, rejected: [...parsed.skipped, ...r.rejected],
   };
 }
 

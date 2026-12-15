@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, applyScope, blockers, missingFields, proposeLines, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
+import { applyOps, applyScope, blockers, linesFromTable, missingFields, proposeLines, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
 
 const items: MasterItem[] = [
   { id: "1", code: "NAC-BRG-0101", category: "Bearings", description: "Ball bearing 6205", manufacturer: "SKF", mpn: "6205-2RSH/C3", uom_base: "piece", pack_options: [{ qty: 10, unit: "pack", label: "pack of 10" }], approved_alternates: [], last_qty: 6000 },
@@ -62,5 +62,18 @@ describe("spot buy wording", () => {
     const base = { lines: [], contract_type: "Spot buy" } as unknown as StudioState;
     expect(applyOps(base, [{ op: "add", item_code: "NAC-X-1", annual_qty: 10, uom: null, notes: null }], [item]).applied[0]).not.toMatch(/a year/);
     expect(applyOps({ ...base, contract_type: "Annual rate contract" }, [{ op: "add", item_code: "NAC-X-1", annual_qty: 10, uom: null, notes: null }], [item]).applied[0]).toMatch(/a year/);
+  });
+});
+
+describe("line list from a table", () => {
+  it("reads code, quantity and unit columns under common names", () => {
+    const r = linesFromTable([{ item_code: "NAC-BRG-0101", quantity: "1,200", uom: "Piece" }, { item_code: "NAC-X", quantity: "abc" }, { quantity: "5" }]);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.ops[0]).toMatchObject({ op: "add", item_code: "NAC-BRG-0101", annual_qty: 1200, uom: "piece" });
+    expect(r.ops[1]).toMatchObject({ item_code: "NAC-X", annual_qty: null });
+    expect(r.skipped).toHaveLength(2);
+  });
+  it("needs an item code column", () => {
+    expect(linesFromTable([{ name: "bolt", qty: "4" }]).ok).toBe(false);
   });
 });

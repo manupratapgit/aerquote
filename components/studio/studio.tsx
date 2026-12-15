@@ -2,12 +2,12 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ClipboardList, FileText, Loader2, Mic, Paperclip, Plus, Send, ShoppingCart, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { ClipboardList, FileText, Loader2, Paperclip, Plus, Send, ShoppingCart, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { applyOps, blockers, CONTRACT_TYPES, DELIVERY_PLANS, intakeSteps, isSpot, missingFields, noAlternates, PLANTS, proposeLines, standardQuestionnaire, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
-import { copilotEdit, sendToVendors } from "@/app/(buyer)/rfq/new/actions";
+import { attachLines, copilotEdit, sendToVendors } from "@/app/(buyer)/rfq/new/actions";
 
 type Msg = { role: "copilot" | "buyer"; text: string; chips?: string[]; step?: string; multi?: boolean; tone?: "warn" | "ok" };
 
@@ -23,13 +23,14 @@ export interface StudioVendor {
   is_incumbent: boolean;
 }
 
-export function Studio({ master, questionnaire, terms, templateCode, vendors }: { master: MasterItem[]; questionnaire: StudioQuestion[]; terms: Record<string, unknown>; templateCode: string; vendors: StudioVendor[] }) {
+export function Studio({ master: initialMaster, questionnaire, terms, templateCode, vendors }: { master: MasterItem[]; questionnaire: StudioQuestion[]; terms: Record<string, unknown>; templateCode: string; vendors: StudioVendor[] }) {
+  const [master, setMaster] = useState(initialMaster);
   const categories = useMemo(() => [...new Set(master.map((m) => m.category))], [master]);
   const steps = useMemo(() => intakeSteps(categories), [categories]);
   const byCode = useMemo(() => new Map(master.map((m) => [m.code, m])), [master]);
   const [s, setS] = useState<StudioState>(() => blank(terms));
   const [msgs, setMsgs] = useState<Msg[]>([
-    { role: "copilot", text: `Hello Ananya. Let's build the RFQ. I will ask a few questions; you can skip any of them, fill in the template on the right yourself, or type a change at any time, like "add 200 V-belts", "rename to Lubricants Q1 spot buy", "deliver to Hosur" or "add the questionnaire".` },
+    { role: "copilot", text: `Hello Ananya. Let's build the RFQ. I will ask a few questions; you can skip any of them, fill in the template on the right yourself, or type a change at any time, like "add 200 V-belts", "rename to Lubricants Q1 spot buy", "deliver to Hosur" or "add the questionnaire". To add many lines at once, attach an Excel or CSV line list with the paperclip.` },
     { role: "copilot", text: steps[0].ask, chips: steps[0].chips, step: steps[0].key, multi: true },
   ]);
   const [picked, setPicked] = useState<string[]>([]);
@@ -116,6 +117,29 @@ export function Studio({ master, questionnaire, terms, templateCode, vendors }: 
     });
   };
 
+  // a line list attached in the chat: Excel or CSV with an item code and a quantity per row
+  const fileRef = useRef<HTMLInputElement>(null);
+  const attach = (file: File | undefined) => {
+    if (!file) return;
+    say({ role: "buyer", text: `Attached ${file.name}` });
+    const fd = new FormData();
+    fd.set("file", file);
+    start(async () => {
+      setErr(null);
+      const r = await attachLines(s, fd);
+      if (fileRef.current) fileRef.current.value = "";
+      if (!r.ok) return say({ role: "copilot", tone: "warn", text: r.error });
+      setMaster(r.master);
+      setS(r.state);
+      say(
+        ...(r.created.length ? [{ role: "copilot" as const, tone: "ok" as const, text: `Added ${r.created.length} new item${r.created.length === 1 ? "" : "s"} to the item master: ${r.created.join(", ")}. Part numbers stay unverified until checked.` }] : []),
+        ...(r.applied.length ? [{ role: "copilot" as const, tone: "ok" as const, text: r.applied.join(" ") }] : [{ role: "copilot" as const, tone: "warn" as const, text: "No lines were added from the file." }]),
+        ...(r.rejected.length ? [{ role: "copilot" as const, tone: "warn" as const, text: r.rejected.join(" ") }] : []),
+        ...checks(r.state), ...askNext(r.state),
+      );
+    });
+  };
+
   const current = msgs[msgs.length - 1];
   const miss = missingFields(s);
   const block = blockers(s);
@@ -161,7 +185,8 @@ export function Studio({ master, questionnaire, terms, templateCode, vendors }: 
         </div>
         <div className="border-t border-line p-3">
           <div className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5">
-            <Paperclip className="h-4 w-4 text-muted" />
+            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => attach(e.target.files?.[0])} />
+            <button onClick={() => fileRef.current?.click()} disabled={pending || !!sent} title="Attach a line list: Excel or CSV with an item code and a quantity per row. New item codes with the item master columns are added to the master." aria-label="Attach a line list (Excel or CSV)" className="text-muted hover:text-brand disabled:opacity-40"><Paperclip className="h-4 w-4" /></button>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -170,7 +195,6 @@ export function Studio({ master, questionnaire, terms, templateCode, vendors }: 
               className="flex-1 bg-transparent text-sm outline-none"
               disabled={pending || !!sent}
             />
-            <Mic className="h-4 w-4 text-muted" />
             <button onClick={send} disabled={pending || !input.trim()} className="text-brand disabled:text-muted" aria-label="Send"><Send className="h-4 w-4" /></button>
           </div>
         </div>
