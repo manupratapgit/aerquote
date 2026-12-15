@@ -9,6 +9,7 @@ import { KpiCard } from "@/components/ui/kpi";
 import { formatINR, formatINRCompact, formatDateTimeIST } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AwardContext } from "@/lib/award/load";
+import { vendorLabel, withVendorNames } from "@/lib/vendor-names";
 import type { Override } from "@/lib/award/award";
 import { approveAward, previewAward } from "@/app/(buyer)/rfq/[id]/award/actions";
 
@@ -21,6 +22,8 @@ const LEVEL = {
 type Approved = { id: string; code: string; at: string; remarks: string | null; scenario_id: string | null; total: number } | null;
 
 export function AwardWorkspace({ rfqCode, scenarios, initial, initialOverrides, approved }: { rfqCode: string; scenarios: { id: string; name: string; by: string }[]; initial: AwardContext; initialOverrides: Override[]; approved: Approved }) {
+  const names = Object.fromEntries(initial.vendors.map((v) => [v.short_code, v.name]));
+  const named = (t: string) => withVendorNames(t, names);
   const router = useRouter();
   const [ctx, setCtx] = useState(initial);
   const [overrides, setOverrides] = useState<Override[]>(initialOverrides);
@@ -86,7 +89,7 @@ export function AwardWorkspace({ rfqCode, scenarios, initial, initialOverrides, 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <KpiCard icon={<IndianRupee className="h-5 w-5" />} tone="brand" label="Award total" value={formatINRCompact(a.total)} trend={`${a.lines_covered} of ${a.lines_total} lines · ${a.basis === "landed" ? "landed" : "ex-GST"}`} />
         <KpiCard icon={<PiggyBank className="h-5 w-5" />} tone="success" label="Savings vs last PO" value={formatINRCompact(a.savings)} trend={a.savings_pct != null ? `${a.savings_pct}% on the same lines` : undefined} trendTone={a.savings >= 0 ? "success" : "danger"} />
-        <KpiCard icon={<Users className="h-5 w-5" />} tone="info" label="Vendors awarded" value={a.by_vendor.length} trend={a.by_vendor[0] ? `Top: ${a.by_vendor[0].vendor} at ${a.by_vendor[0].share_pct}%` : undefined} />
+        <KpiCard icon={<Users className="h-5 w-5" />} tone="info" label="Vendors awarded" value={a.by_vendor.length} trend={a.by_vendor[0] ? `Top: ${names[a.by_vendor[0].vendor] ?? a.by_vendor[0].vendor} at ${a.by_vendor[0].share_pct}%` : undefined} />
         <KpiCard icon={<ListChecks className="h-5 w-5" />} tone={overrides.length ? "warning" : "success"} label="Buyer overrides" value={overrides.length} trend={overrides.length ? "Each with a reason" : "Scenario as computed"} />
       </div>
 
@@ -125,9 +128,9 @@ export function AwardWorkspace({ rfqCode, scenarios, initial, initialOverrides, 
                       <tr key={x.line_no} className={cn("border-t border-line align-top", r?.overridden && "bg-brand-soft/40")}>
                         <td className="px-5 py-2.5"><div className="font-medium">{x.line_no}</div><div className="text-[11px] text-muted">{r?.code ?? (x.kind === "none" ? x.u.code : "")}</div></td>
                         <td className="py-2.5">
-                          {r ? <><span className="font-medium">{r.vendor}</span>{r.is_alternate && <span className="ml-1 rounded-full bg-brand-soft px-1.5 text-[10px] font-semibold text-brand">ALTERNATE</span>}</> : <span className="text-warning">No award</span>}
-                          {r?.overridden && <div className="text-[11px] text-brand">Override from {r.overridden.from ?? "none"}: &quot;{r.overridden.reason}&quot;</div>}
-                          {x.kind === "none" && <div className="max-w-[320px] text-[11px] text-muted">{x.u.reason}</div>}
+                          {r ? <><span className="inline-block max-w-[220px] truncate align-bottom font-medium" title={names[r.vendor]}>{vendorLabel(r.vendor, names)}</span>{r.is_alternate && <span className="ml-1 rounded-full bg-brand-soft px-1.5 text-[10px] font-semibold text-brand">ALTERNATE</span>}</> : <span className="text-warning">No award</span>}
+                          {r?.overridden && <div className="text-[11px] text-brand">Override from {r.overridden.from ? names[r.overridden.from] ?? r.overridden.from : "none"}: &quot;{r.overridden.reason}&quot;</div>}
+                          {x.kind === "none" && <div className="max-w-[320px] text-[11px] text-muted">{named(x.u.reason)}</div>}
                         </td>
                         <td className="py-2.5 text-right tabular-nums">{r ? formatINR(r.unit_price, { decimals: true }) : ""}</td>
                         <td className="py-2.5 text-right tabular-nums">{r ? formatINR(r.annual_value) : ""}</td>
@@ -139,7 +142,7 @@ export function AwardWorkspace({ rfqCode, scenarios, initial, initialOverrides, 
                             <div className="space-y-1.5 text-left">
                               <select value={to} onChange={(e) => setTo(e.target.value)} className="w-full rounded-input border border-line px-2 py-1 text-xs">
                                 <option value="">Vendor...</option>
-                                {choices.filter((c) => c.vendor !== r?.vendor).map((c) => <option key={c.vendor + c.is_alternate} value={c.vendor}>{c.vendor} · {formatINR(c.unit_price, { decimals: true })}{c.is_alternate ? " (alt)" : ""}</option>)}
+                                {choices.filter((c) => c.vendor !== r?.vendor).map((c) => <option key={c.vendor + c.is_alternate} value={c.vendor}>{vendorLabel(c.vendor, names)} · {formatINR(c.unit_price, { decimals: true })}{c.is_alternate ? " (alt)" : ""}</option>)}
                               </select>
                               <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (required)" className="w-full rounded-input border border-line px-2 py-1 text-xs" />
                               <div className="flex gap-1">
@@ -169,7 +172,7 @@ export function AwardWorkspace({ rfqCode, scenarios, initial, initialOverrides, 
                   <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", LEVEL[r.level].dot)} />
                   <div>
                     <div className="text-sm font-medium">{r.label}</div>
-                    <div className="text-xs text-muted">{r.detail}</div>
+                    <div className="text-xs text-muted">{named(r.detail)}</div>
                   </div>
                 </li>
               ))}
@@ -178,7 +181,7 @@ export function AwardWorkspace({ rfqCode, scenarios, initial, initialOverrides, 
           <Card className="p-4 text-xs text-muted">
             <div className="mb-1 flex items-center gap-1.5 font-semibold text-ink"><ShieldCheck className="h-4 w-4 text-success" /> How this was calculated</div>
             <ul className="list-disc space-y-0.5 pl-4">
-              {ctx.scenario.method.map((m, i) => <li key={i}>{m}</li>)}
+              {ctx.scenario.method.map((m, i) => <li key={i}>{named(m)}</li>)}
               <li>USD at {ctx.fx.rate} INR/USD as of {ctx.fx.date}. Savings compare with the last PO price on the same lines at RFx quantities.</li>
             </ul>
           </Card>

@@ -19,7 +19,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
   const s = await loadRfxSummary(rfx);
   const q = s.qualified;
   const hasQuotes = s.filesRead > 0 && s.covered > 0;
-  const passing = s.gates.filter((g) => g.gate === "pass").map((g) => g.code);
+  const passing = s.gates.filter((g) => g.gate === "pass").map((g) => `${g.name} (${g.code})`);
 
   const chips: { ok: boolean; text: string }[] = hasQuotes
     ? [
@@ -60,7 +60,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
             <p className="mt-2 text-sm leading-6 text-ink">
               Lowest countable price per line among {s.gateQuestions === 0 ? "all vendors (this RFQ has no quality gate)" : <>vendors that pass the quality gate ({passing.join(", ") || "none"})</>} comes to <b>{formatINRCompact(q.total)}</b> a year on {q.lines_covered} of {s.linesTotal} lines,
               {" "}{q.savings >= 0 ? "saving" : "costing"} {formatINRCompact(Math.abs(q.savings))}{q.savings_pct != null ? ` (${Math.abs(q.savings_pct)}%)` : ""} against last PO prices.
-              {q.by_vendor[0] && <> {q.by_vendor.map((v) => `${v.vendor} ${v.share_pct}%`).join(", ")} of value.</>}
+              {q.by_vendor[0] && <> {q.by_vendor.map((v) => `${v.name ?? v.vendor} ${v.share_pct}%`).join(", ")} of value.</>}
               {s.gateQuestions > 0 && <>{" "}Across all vendors, unqualified ones included, L1 would be {formatINRCompact(s.anyL1.total)}; the difference is the price of the quality gate.</>}
               {s.openRed > 0 && <> {s.openRed} red exceptions are still open: resolve or ask vendors before award.</>}
             </p>

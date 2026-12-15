@@ -1,5 +1,6 @@
 "use client";
 
+import { withVendorNames, type VendorNames } from "@/lib/vendor-names";
 import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { sensitivityAction } from "@/app/(buyer)/rfq/[id]/scenarios/actions";
@@ -11,7 +12,7 @@ const CASES = [
   { variable: "duty_pct", delta: 25, label: "Duty estimate +25%" },
 ];
 
-export function SensitivityPanel({ rfqCode, scenarioId }: { rfqCode: string; scenarioId: string }) {
+export function SensitivityPanel({ rfqCode, scenarioId, names }: { rfqCode: string; scenarioId: string; names: VendorNames }) {
   const [rows, setRows] = useState<Record<string, Record<string, unknown>>>({});
   const [pending, start] = useTransition();
   const [which, setWhich] = useState<string | null>(null);
@@ -38,11 +39,11 @@ export function SensitivityPanel({ rfqCode, scenarioId }: { rfqCode: string; sce
       {Object.entries(rows).map(([label, r]) => (
         <div key={label} className="rounded-input bg-page px-3 py-2 text-xs">
           {"error" in r ? (
-            <span className="text-danger">{String(r.error)}</span>
+            <span className="text-danger">{withVendorNames(String(r.error), names)}</span>
           ) : (
             <>
               <span className="font-medium">{label}</span> ({String(r.assumption_changed)}): total {String(r.base_total)} to {String(r.new_total)}, change {String(r.change)}.{" "}
-              {(r.lines_changing_vendor as unknown[]).length ? `${(r.lines_changing_vendor as unknown[]).length} lines change vendor.` : "No line changes vendor."} <span className="text-muted">{String(r.note)}</span>
+              {(r.lines_changing_vendor as unknown[]).length ? `${(r.lines_changing_vendor as unknown[]).length} lines change vendor.` : "No line changes vendor."} <span className="text-muted">{withVendorNames(String(r.note), names)}</span>
             </>
           )}
         </div>

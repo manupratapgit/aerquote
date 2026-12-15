@@ -2,6 +2,7 @@
  * Award memo PDF. Deterministic: every figure comes from the award computed in TypeScript; no LLM writes this memo.
  */
 import PDFDocument from "pdfkit";
+import { withVendorNames } from "@/lib/vendor-names";
 import { formatINR, formatINRCompact } from "@/lib/format";
 import type { AwardContext, SourceRef } from "./load";
 
@@ -22,6 +23,8 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "
 
 export function renderMemo(m: MemoInput): Promise<Buffer> {
   const { ctx } = m;
+  // bullets come from the engines, which write vendor codes; the reader gets names
+  const names = Object.fromEntries(ctx.vendors.map((v) => [v.short_code, v.name]));
   const a = ctx.award;
   const doc = new PDFDocument({ size: "A4", margins: { top: 48, bottom: 56, left: 48, right: 48 }, bufferPages: true, info: { Title: `Award memo ${ctx.rfx.code}` } });
   const chunks: Buffer[] = [];
@@ -38,7 +41,7 @@ export function renderMemo(m: MemoInput): Promise<Buffer> {
   const bullet = (t: string, color = C.ink) => {
     const y = doc.y;
     doc.circle(54, y + 5, 1.6).fill(color);
-    doc.font("Helvetica").fontSize(10).fillColor(C.ink).text(t, 62, y, { width: W - 14, lineGap: 2 });
+    doc.font("Helvetica").fontSize(10).fillColor(C.ink).text(withVendorNames(t, names), 62, y, { width: W - 14, lineGap: 2 });
     doc.x = 48;
   };
   const table = (cols: { label: string; w: number; align?: "left" | "right" }[], rows: string[][], size = 9) => {

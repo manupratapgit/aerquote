@@ -56,8 +56,8 @@ export default async function ExceptionsPage({ params, searchParams }: { params:
         <span className="mx-1 h-4 w-px bg-line" />
         <Link href={q({ vendor: undefined })} className={cn("rounded-full px-3 py-1 text-xs", !sp.vendor ? "bg-brand-soft font-medium text-brand" : "text-muted")}>All vendors</Link>
         {vendors.map((v) => (
-          <Link key={v.id} href={q({ vendor: v.id })} className={cn("rounded-full px-3 py-1 text-xs", sp.vendor === v.id ? "bg-brand-soft font-medium text-brand" : "text-muted")}>
-            {v.short_code}
+          <Link key={v.id} href={q({ vendor: v.id })} className={cn("rounded-full px-3 py-1 text-xs", sp.vendor === v.id ? "bg-brand-soft font-medium text-brand" : "text-muted")} title={v.name}>
+            {v.short_code} {v.name.split(" ")[0]}
           </Link>
         ))}
         <Link href={`/rfq/${id}/exceptions/clarify`} className="ml-auto inline-flex items-center gap-1.5 rounded-input border border-line bg-white px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">

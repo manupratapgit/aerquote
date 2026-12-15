@@ -12,6 +12,8 @@ import type { ScenarioResult } from "@/lib/scenarios/engine";
 import { cn } from "@/lib/utils";
 import { invitedFrom, onlyInvited } from "@/lib/rfx/invited";
 
+import { vendorLabel, withVendorNames, type VendorNames } from "@/lib/vendor-names";
+
 export const dynamic = "force-dynamic";
 
 /** Comparison figures; scenarios saved before lead times were tracked have none, and say so. */
@@ -36,6 +38,8 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
   ]);
   const invited = invitedFrom((await db().from("rfx").select("terms").eq("id", rfx.id).single()).data?.terms);
   const scenarios = (list.data ?? []) as { id: string; name: string; created_by: string; created_at: string; result: ScenarioResult }[];
+  const names: VendorNames = Object.fromEntries((vendors.data ?? []).map((v) => [v.short_code, v.name]));
+  const named = (t: string) => withVendorNames(t, names);
   const cur = scenarios.find((x) => x.id === s) ?? scenarios[0];
   const r = cur?.result;
 
@@ -91,7 +95,7 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               <KpiCard icon={<IndianRupee className="h-5 w-5" />} tone="brand" label="Award total" value={formatINRCompact(r!.total)} trend={`${r!.lines_covered} of ${r!.lines_total} lines`} />
               <KpiCard icon={<PiggyBank className="h-5 w-5" />} tone="success" label="Savings vs last PO" value={formatINRCompact(r!.savings)} trend={r!.savings_pct != null ? `${r!.savings_pct}% on the same lines` : undefined} trendTone={r!.savings >= 0 ? "success" : "danger"} />
-              <KpiCard icon={<Users className="h-5 w-5" />} tone="info" label="Vendors awarded" value={r!.by_vendor.length} trend={r!.by_vendor[0] ? `Top: ${r!.by_vendor[0].vendor} at ${r!.by_vendor[0].share_pct}%` : undefined} />
+              <KpiCard icon={<Users className="h-5 w-5" />} tone="info" label="Vendors awarded" value={r!.by_vendor.length} trend={r!.by_vendor[0] ? `Top: ${names[r!.by_vendor[0].vendor] ?? r!.by_vendor[0].vendor} at ${r!.by_vendor[0].share_pct}%` : undefined} />
               <KpiCard icon={<ListChecks className="h-5 w-5" />} tone={r!.uncovered.length ? "warning" : "success"} label="Lines without an award" value={r!.uncovered.length} trend={r!.feasible ? "Constraints met" : "Constraints not fully met"} trendTone={r!.feasible ? "success" : "danger"} />
             </div>
 
@@ -99,8 +103,8 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="font-semibold">{cur.name}</div>
-                  <ul className="mt-1 space-y-0.5 text-xs text-muted">{r!.method.map((m, i) => <li key={i}>{m}</li>)}</ul>
-                  {r!.excluded_vendors.length > 0 && <p className="mt-1 text-xs text-muted">Excluded: {r!.excluded_vendors.map((e) => `${e.vendor} (${e.reason})`).join(", ")}</p>}
+                  <ul className="mt-1 space-y-0.5 text-xs text-muted">{r!.method.map((m, i) => <li key={i}>{named(m)}</li>)}</ul>
+                  {r!.excluded_vendors.length > 0 && <p className="mt-1 text-xs text-muted">Excluded: {r!.excluded_vendors.map((e) => `${vendorLabel(e.vendor, names)} (${named(e.reason)})`).join("; ")}</p>}
                 </div>
                 <a href={`/api/export/scenario?rfq=${id}&id=${cur.id}`} className="inline-flex items-center gap-1.5 rounded-input border border-line px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft">
                   <Download className="h-4 w-4" /> CSV
@@ -113,17 +117,17 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
                 {r!.vs_cost_saving && (
                   <span><span className="text-muted">Versus Cost saving on the same lines:</span> {r!.vs_cost_saving.premium >= 0 ? "+" : ""}{formatINRCompact(r!.vs_cost_saving.premium)}{r!.vs_cost_saving.premium_pct != null && ` (${r!.vs_cost_saving.premium_pct}%)`}</span>
                 )}
-                {r!.subset && <span><span className="text-muted">Vendor set:</span> {r!.subset.vendors.join(", ") || "none"} ({r!.subset.evaluated.toLocaleString("en-IN")} of {r!.subset.possible.toLocaleString("en-IN")} sets tried{r!.subset.capped ? ", stopped at the limit" : ""})</span>}
+                {r!.subset && <span><span className="text-muted">Vendor set:</span> {r!.subset.vendors.map((c) => vendorLabel(c, names)).join(", ") || "none"} ({r!.subset.evaluated.toLocaleString("en-IN")} of {r!.subset.possible.toLocaleString("en-IN")} sets tried{r!.subset.capped ? ", stopped at the limit" : ""})</span>}
               </div>
               {r!.constraint_moves.length > 0 && (
                 <div className="mt-3 rounded-input bg-page px-3 py-2 text-xs">
                   <div className="mb-1 font-medium">Moves to meet constraints</div>
-                  <ul className="space-y-0.5">{r!.constraint_moves.map((m, i) => <li key={i}>{m}</li>)}</ul>
+                  <ul className="space-y-0.5">{r!.constraint_moves.map((m, i) => <li key={i}>{named(m)}</li>)}</ul>
                 </div>
               )}
               <div className="mt-3">
                 <div className="mb-1.5 text-xs font-medium">Sensitivity</div>
-                <SensitivityPanel key={cur.id} rfqCode={id} scenarioId={cur.id} />
+                <SensitivityPanel key={cur.id} rfqCode={id} scenarioId={cur.id} names={names} />
               </div>
             </Card>
 
@@ -154,7 +158,7 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
                     {r!.allocation.map((a) => (
                       <tr key={a.line_no} className="border-t border-line">
                         <td className="py-1.5">{a.line_no}. {a.code}</td>
-                        <td>{a.vendor}{a.is_alternate && <span className="ml-1 rounded-full bg-alt-soft px-1.5 text-[10px] font-semibold text-alt">ALT</span>}</td>
+                        <td><span className="inline-block max-w-[220px] truncate align-bottom" title={names[a.vendor]}>{vendorLabel(a.vendor, names)}</span>{a.is_alternate && <span className="ml-1 rounded-full bg-alt-soft px-1.5 text-[10px] font-semibold text-alt">ALT</span>}</td>
                         <td className="num text-right">{price(a.unit_price)}</td>
                         <td className="num text-right">{formatINRCompact(a.annual_value)}</td>
                         <td className="num text-right">{price(a.last_po_price)}</td>
@@ -164,7 +168,7 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
                     ))}
                     {r!.uncovered.map((u) => (
                       <tr key={u.line_no} className="border-t border-line text-muted">
-                        <td className="py-1.5">{u.line_no}. {u.code}</td><td colSpan={6} className="text-xs">Not awarded: {u.reason}</td>
+                        <td className="py-1.5">{u.line_no}. {u.code}</td><td colSpan={6} className="text-xs">Not awarded: {named(u.reason)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -179,7 +183,7 @@ export default async function ScenariosPage({ params, searchParams }: { params: 
                     <div className="mt-0.5 text-[11px] text-muted">{v.lines} lines · {formatINRCompact(v.value)}</div>
                   </div>
                 ))}
-                {r!.single_source_lines.length > 0 && <p className="mt-2 text-[11px] text-muted">Single-source lines: {r!.single_source_lines.map((x) => `${x.line_no} (${x.vendor})`).join(", ")}</p>}
+                {r!.single_source_lines.length > 0 && <p className="mt-2 text-[11px] text-muted">Single-source lines: {[...new Set(r!.single_source_lines.map((x) => x.vendor))].map((v) => `${names[v] ?? v}: ${r!.single_source_lines.filter((x) => x.vendor === v).map((x) => x.line_no).join(", ")}`).join("; ")}</p>}
               </Card>
             </div>
           </div>
