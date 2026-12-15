@@ -27,7 +27,8 @@ npm run dev                     # http://localhost:3000
 | `DEMO_MODE` | `cache_first` (default, zero API calls when cached) or `live` |
 | `DAILY_TOKEN_BUDGET` | Hard daily cap checked before every LLM call. `.env.example` and Vercel use **300000** for the demo; local build and testing used 800000. The day resets at midnight Asia/Kolkata (IST), not UTC. Fresh input, output and cache-write tokens count; cache reads do not. Settings menu shows "Tokens today: used / limit" from `llm_usage`. |
 | `FX_USD_INR`, `FX_RATE_DATE` | Locked FX rate shown wherever USD is converted |
-| `DEMO_PASSWORD` | Password gate on the deployed demo |
+| `DEMO_PASSWORD` | Password gate on the deployed demo. Empty means no gate (local development). |
+| `NEXT_PUBLIC_UPLOAD_LIMIT_MB` | Largest file the browser sends. Unset locally (20 MB); 4 on Vercel, which caps request bodies at 4.5 MB. |
 
 ## Scripts
 
@@ -125,7 +126,20 @@ The rate card is rendered from SVG and degraded to look photographed. For the mo
 
 ## Deploy
 
-Phase 7: Vercel, env vars for Production and Preview, password gate via middleware.
+Vercel, region `bom1` (Mumbai, next to the Supabase project), same Supabase database as local, so every cached extraction, mapping and Analyst answer replays on the deployment at zero tokens.
+
+```bash
+npx vercel login
+npx vercel link
+./scripts/vercel-env.sh        # copies app env vars from .env.local to Production and Preview, printing no value
+npx vercel deploy --prod
+```
+
+`scripts/vercel-env.sh` refuses to run without `DEMO_PASSWORD`, skips CLI-only secrets (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`), and sets `DAILY_TOKEN_BUDGET=300000` and `NEXT_PUBLIC_UPLOAD_LIMIT_MB=4` for the demo.
+
+**Password gate** (`middleware.ts`): every page, API route and server action, AerSell included, redirects to `/gate` until the demo password is entered. The cookie holds a SHA-256 of the password, never the password, is httpOnly, and lasts 14 days; changing `DEMO_PASSWORD` signs everyone out.
+
+**Limits on Vercel:** reading a file or answering an Analyst question can take up to 120 s (`maxDuration` on the routes and on pages whose server actions call Claude); uploads are capped at 4 MB by the browser because Vercel rejects request bodies over 4.5 MB.
 
 ## Unverified MPNs
 

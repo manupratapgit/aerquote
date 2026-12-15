@@ -90,3 +90,6 @@ export default async function ClarifyPage({ params, searchParams }: { params: Pr
     </div>
   );
 }
+
+// reading a vendor file or calling Claude from a server action on this page can take a while
+export const maxDuration = 120;

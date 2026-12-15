@@ -126,6 +126,15 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 - **Sample replies are files, not seed data.** They live in `data/demo/replies/` and enter the system only when submitted, so the demo starts from the original seven files.
 - **The sell token is the only credential**, as in a magic link. A production version would add expiry and per-RFQ tokens.
 
+## Phase 7
+
+- **One database for local and deployed.** The deployment uses the same Supabase project, so the extraction, mapping, clarification and Analyst caches built while testing replay on Vercel at zero tokens. Reset demo works the same on both. A reviewer's actions on the deployment change the same demo data; Reset demo puts it back.
+- **Everything behind the gate, AerSell too.** A vendor's link would normally be its own credential; for this demo there is one audience, and gating every route also protects the token budget from anyone who finds a link.
+- **Gate cookie is a hash of the password,** compared in constant time, with a short delay on each attempt. No rate limiter or user accounts: a prototype with one shared password.
+- **Budget 300,000 tokens a day on Vercel,** resetting at midnight IST. Cached replays cost nothing; the budget covers roughly ten fresh Analyst questions and a few new files.
+- **4 MB browser upload limit on Vercel.** The platform rejects request bodies over 4.5 MB before the app sees them; saying so in the browser beats an opaque platform error. The demo files are all well under it.
+- **Region bom1 (Mumbai),** next to the Supabase project, to keep the many small queries per page fast.
+
 ## Out of scope (logged, not built)
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).

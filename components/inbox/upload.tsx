@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { tooLarge } from "@/lib/upload-limit";
 import { removeVendorFile, uploadVendorFile } from "@/app/(buyer)/rfq/[id]/inbox/actions";
 
 export function UploadFile({ rfqCode, vendors }: { rfqCode: string; vendors: { id: string; short_code: string; name: string }[] }) {
@@ -18,6 +19,8 @@ export function UploadFile({ rfqCode, vendors }: { rfqCode: string; vendors: { i
       action={(fd) =>
         start(async () => {
           setMsg(null);
+          const big = tooLarge(fd.get("file") as File | null);
+          if (big) return setMsg({ ok: false, text: big });
           const r = await uploadVendorFile(rfqCode, fd);
           setMsg({ ok: r.ok, text: r.message });
           if (r.ok) ref.current?.reset();

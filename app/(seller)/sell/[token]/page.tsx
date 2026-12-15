@@ -114,3 +114,6 @@ export default async function SellPage({ params, searchParams }: { params: Promi
     </>
   );
 }
+
+// reading a vendor file or calling Claude from a server action on this page can take a while
+export const maxDuration = 120;

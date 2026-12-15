@@ -143,3 +143,6 @@ export default async function InboxPage({ params }: { params: Promise<{ id: stri
     </div>
   );
 }
+
+// reading a vendor file or calling Claude from a server action on this page can take a while
+export const maxDuration = 120;

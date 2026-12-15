@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, FileText, Loader2, Paperclip, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { tooLarge } from "@/lib/upload-limit";
 import { sellerReply } from "@/app/(seller)/sell/[token]/actions";
 
 export function SellerReply({ token, rfqCode }: { token: string; rfqCode: string }) {
@@ -18,6 +19,8 @@ export function SellerReply({ token, rfqCode }: { token: string; rfqCode: string
   const submit = () =>
     start(async () => {
       setMsg(null);
+      const big = tooLarge(file);
+      if (big) return setMsg({ ok: false, text: big });
       const fd = new FormData();
       fd.set("text", text);
       if (file) fd.set("file", file);

@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { FileText, Inbox, Loader2, Mail, MessageCircle, Paperclip, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { tooLarge } from "@/lib/upload-limit";
 import { sampleReply, simulateReply } from "@/app/(buyer)/rfq/[id]/exceptions/clarify/actions";
 
 export interface VendorOption {
@@ -42,6 +43,8 @@ export function SimulateReply({ rfqCode, draftId, vendorId, vendors, replies }: 
   const submit = () =>
     start(async () => {
       setMsg(null);
+      const big = tooLarge(file);
+      if (big) return setMsg({ ok: false, text: big });
       const fd = new FormData();
       fd.set("vendor_id", vendor);
       fd.set("channel", channel);

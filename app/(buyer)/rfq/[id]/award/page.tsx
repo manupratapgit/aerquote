@@ -35,3 +35,6 @@ export default async function AwardPage({ params, searchParams }: { params: Prom
     />
   );
 }
+
+// reading a vendor file or calling Claude from a server action on this page can take a while
+export const maxDuration = 120;
