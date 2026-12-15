@@ -104,7 +104,7 @@ export function evaluateGates(questions: QuestionInput[], answers: AnswerInput[]
   const overall = fails.length ? "fail" : unknown.length ? "unknown" : "pass";
   const reasons =
     overall === "pass"
-      ? ["All applicable gate questions answered as required."]
+      ? [questions.some((q) => q.is_gate) ? "All applicable gate questions answered as required." : "No gate questions in this RFQ; every vendor is treated as qualified."]
       : [...fails, ...unknown].map((c) => `Gate ${c.q_no}: ${c.reason}`);
   return { overall, checks, reasons };
 }

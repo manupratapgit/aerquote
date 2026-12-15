@@ -4,6 +4,9 @@
  * so a line can never carry a part number the buyer's catalog does not have.
  */
 
+import { addQuestions, fromLibrary, suggestQuestions, type LibraryQuestion } from "./questions";
+export * from "./questions";
+
 export interface MasterItem {
   id: string;
   code: string;
@@ -68,7 +71,7 @@ export function intakeSteps(categories: string[]): IntakeStep[] {
     { key: "contract_type", ask: "What kind of contract is this?", chips: CONTRACT_TYPES },
     { key: "delivery_plan", ask: "How will you call off the material?", chips: DELIVERY_PLANS },
     { key: "lines", ask: "", chips: ["Add all proposed lines", "Only items bought last year"] },
-    { key: "questionnaire", ask: "Shall I add the standard supplier questionnaire and commercial terms?", chips: ["Add questionnaire and terms"] },
+    { key: "questionnaire", ask: "Shall I add the suggested supplier questions for these items? You can edit, remove or add your own in the template; the questionnaire is optional.", chips: ["Add suggested questions"] },
   ];
 }
 
@@ -193,12 +196,6 @@ export function applyOps(s: StudioState, ops: Op[], items: MasterItem[]): OpResu
   return { state: { ...s, lines }, applied, rejected };
 }
 
-/** The standard supplier questionnaire, narrowed to the chosen categories and renumbered. */
-export function standardQuestionnaire(all: StudioQuestion[], categories: string[]): StudioQuestion[] {
-  return all
-    .filter((q) => !q.applies_to_category || !categories.length || q.applies_to_category.some((c) => categories.includes(c)))
-    .map((q, i) => ({ ...q, q_no: i + 1 }));
-}
 
 /** What still stops this RFQ from being sent. Empty means ready. Checked again on the server when sending. */
 /** Today in IST as YYYY-MM-DD (quote due dates are plant dates). */
@@ -230,7 +227,6 @@ export function blockers(s: StudioState, today: string = todayIST()): string[] {
   if (!s.lines.length) out.push("Add at least one line.");
   const miss = missingFields(s);
   if (miss.length) out.push(`Fill in ${miss.map((m) => `line ${m.line_no} ${m.fields.join(" and ")}`).join("; ")}.`);
-  if (!s.questionnaire.length) out.push("Add the supplier questionnaire.");
   return out;
 }
 
@@ -248,7 +244,7 @@ export interface ScopeChange {
  * Applies scope changes from the co-pilot. Values must come from the same lists the form offers; anything else is
  * rejected with the allowed values, never guessed. Setting a field also marks its intake question as answered.
  */
-export function applyScope(s: StudioState, c: ScopeChange, ctx: { categories: string[]; questionnaire: StudioQuestion[]; today: string }): OpResult {
+export function applyScope(s: StudioState, c: ScopeChange, ctx: { categories: string[]; library: LibraryQuestion[]; master: MasterItem[]; today: string }): OpResult {
   let st: StudioState = { ...s, intake_done: [...s.intake_done] };
   const applied: string[] = [], rejected: string[] = [];
   const done = (k: string) => { if (!st.intake_done.includes(k)) st.intake_done.push(k); };
@@ -284,9 +280,10 @@ export function applyScope(s: StudioState, c: ScopeChange, ctx: { categories: st
     else { st.due_date = c.due_date; applied.push(`Quotes due ${c.due_date}.`); }
   }
   if (c.add_questionnaire) {
-    st.questionnaire = standardQuestionnaire(ctx.questionnaire, st.categories);
+    const add = suggestQuestions(st.lines, ctx.master, ctx.library, st.questionnaire).map((q) => fromLibrary(q));
+    st = addQuestions(st, add);
     done("questionnaire");
-    applied.push(`Added the standard questionnaire: ${st.questionnaire.length} questions, ${st.questionnaire.filter((q) => q.is_gate).length} of them pass/fail gates.`);
+    applied.push(`Added ${add.length} suggested questions for these items (${add.filter((q) => q.is_gate).length} are pass/fail gates).`);
   }
   return { state: st, applied, rejected };
 }

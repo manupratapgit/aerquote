@@ -8,11 +8,12 @@ import { countable } from "@/lib/compare/l1";
 /** Everything the Overview tab and the dashboard show for one RFx. Deterministic; no model call. */
 export async function loadRfxSummary(rfx: { id: string; code: string }) {
   const ctx: ToolCtx = { db: db(), rfxId: rfx.id, rfqCode: rfx.code, states: new Map(), refs: new Map(), artifacts: [], n: 0 };
-  const [s, files, award, full] = await Promise.all([
+  const [s, files, award, full, gq] = await Promise.all([
     state(ctx),
     db().from("vendor_files").select("id, vendor_id, status, received_at").eq("rfx_id", rfx.id),
     db().from("awards").select("code, approved_at, snapshot").eq("rfx_id", rfx.id).eq("status", "approved").order("approved_at", { ascending: false }).limit(1).maybeSingle(),
     db().from("rfx").select("terms, due_date, created_at, status").eq("id", rfx.id).single(),
+    db().from("questionnaire_questions").select("id", { count: "exact", head: true }).eq("rfx_id", rfx.id).eq("is_gate", true),
   ]);
   const quotes = await compareQuotes(ctx, s);
   const ex = await exceptionsOf(ctx);
@@ -35,6 +36,8 @@ export async function loadRfxSummary(rfx: { id: string; code: string }) {
     qualified,
     anyL1,
     gates: vendors.map((v) => ({ code: v.short_code, name: v.name, gate: v.gate })),
+    /** gate questions on this RFQ; with none, every vendor is treated as qualified */
+    gateQuestions: gq.count ?? 0,
     openRed: open.filter((e) => e.severity === "red").length,
     openAmber: open.filter((e) => e.severity === "amber").length,
     open: open.length,

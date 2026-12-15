@@ -95,7 +95,9 @@ export default async function RfxTab({ params }: { params: Promise<{ id: string 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card className="p-5">
           <div className="mb-2 text-[15px] font-semibold">Questionnaire as sent</div>
-          {v.questions.length === 0 && <p className="text-sm text-muted">No questionnaire was sent with this RFQ.</p>}
+          {v.questions.length === 0
+            ? <p className="text-sm text-muted">No questionnaire was sent with this RFQ: every vendor is treated as qualified.</p>
+            : v.issued_on && <p className="mb-2 text-xs text-muted">Sent to vendors on {formatDayIST(v.issued_on)}; questions cannot change after sending.</p>}
           <ol className="space-y-2">
             {v.questions.map((q) => (
               <li key={q.q_no} className="flex gap-3 border-b border-line pb-2 text-sm last:border-0">

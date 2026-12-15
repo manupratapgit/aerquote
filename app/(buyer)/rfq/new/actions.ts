@@ -4,11 +4,11 @@ import { z } from "zod";
 import { db } from "@/lib/server/db";
 import { callTool, modelFor } from "@/lib/llm/client";
 import { getCached, putCached, sha256 } from "@/lib/llm/cache";
-import * as CP from "@/lib/llm/prompts/copilot.v2";
+import * as CP from "@/lib/llm/prompts/copilot.v3";
 import { friendlyError } from "@/lib/llm/errors";
 import { loadStudioData, masterText } from "@/lib/studio/load";
 import { asObjects, readTable, upsertItems, validateItems } from "@/lib/items/import";
-import { applyOps, applyScope, linesFromTable, blockers, CONTRACT_TYPES, DELIVERY_PLANS, missingFields, PLANTS, type MasterItem, type Op, type StudioState } from "@/lib/studio/studio";
+import { applyOps, applyQuestionOps, applyScope, linesFromTable, type QuestionOp, blockers, CONTRACT_TYPES, DELIVERY_PLANS, missingFields, PLANTS, type MasterItem, type Op, type StudioState } from "@/lib/studio/studio";
 
 const OpZ = z.object({
   op: z.enum(["add", "update", "remove"]),
@@ -27,7 +27,16 @@ const ScopeZ = z.object({
   due_date: z.string().nullable(),
   add_questionnaire: z.boolean().nullable(),
 });
-const ReplyZ = z.object({ reply: z.string(), ops: z.array(OpZ).max(40), scope: ScopeZ, wants_send: z.boolean() });
+const QOpZ = z.object({
+  op: z.enum(["add_question", "edit_question", "remove_question"]),
+  library_key: z.string().nullable(),
+  q_no: z.number().int().nullable(),
+  text: z.string().nullable(),
+  type: z.enum(["yes_no", "number", "text", "file"]).nullable(),
+  is_gate: z.boolean().nullable(),
+  expect: z.enum(["yes", "no"]).nullable(),
+});
+const ReplyZ = z.object({ reply: z.string(), ops: z.array(OpZ).max(40), scope: ScopeZ, questions: z.array(QOpZ).max(30), wants_send: z.boolean() });
 
 type CopilotResult = { ok: true; state: StudioState; reply: string; applied: string[]; rejected: string[]; cached: boolean; blockers: string[] | null } | { ok: false; error: string };
 
@@ -37,12 +46,13 @@ type CopilotResult = { ok: true; state: StudioState; reply: string; applied: str
  */
 export async function copilotEdit(state: StudioState, message: string): Promise<CopilotResult> {
   if (!message.trim()) return { ok: false, error: "Type what to change." };
-  const { master, questionnaire } = await loadStudioData(db());
+  const { master, library } = await loadStudioData(db());
   const categories = [...new Set(master.map((m) => m.category))];
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const scopeNow = `Title: ${state.title} | Categories: ${state.categories.join(", ") || "not set"} | Plant: ${state.plant ?? "not set"} | Contract type: ${state.contract_type ?? "not set"} | Delivery plan: ${state.delivery_plan ?? "not set"} | Quote due: ${state.due_date ?? "not set"} | Questionnaire: ${state.questionnaire.length ? `${state.questionnaire.length} questions` : "not added"}`;
+  const scopeNow = `Title: ${state.title} | Categories: ${state.categories.join(", ") || "not set"} | Plant: ${state.plant ?? "not set"} | Contract type: ${state.contract_type ?? "not set"} | Delivery plan: ${state.delivery_plan ?? "not set"} | Quote due: ${state.due_date ?? "not set"} | Questionnaire: ${state.questionnaire.length ? `${state.questionnaire.length} questions` : "none"}`;
+  const questionsNow = state.questionnaire.map((q) => `Q${q.q_no} | ${q.type}${q.is_gate ? " | gate" : ""} | ${q.text}`).join("\n") || "(no questions)";
   const current = state.lines.map((l, i) => `${i + 1} | ${l.item_code} | qty ${l.annual_qty ?? "missing"} | ${l.uom ?? "unit missing"}${l.notes ? ` | note: ${l.notes}` : ""}`).join("\n") || "(no lines yet)";
-  const user = `Today: ${today}\nCurrent scope: ${scopeNow}\nCurrent RFQ lines (line | item code | annual qty | unit):\n${current}\n\nBuyer: ${message.trim()}`;
+  const user = `Today: ${today}\nCurrent scope: ${scopeNow}\nCurrent RFQ lines (line | item code | annual qty | unit):\n${current}\nCurrent questions (q | type | text):\n${questionsNow}\n\nBuyer: ${message.trim()}`;
   const model = modelFor("light");
   const key = sha256(user);
   let out: z.infer<typeof ReplyZ> | null = null, cached = false;
@@ -53,7 +63,7 @@ export async function copilotEdit(state: StudioState, message: string): Promise<
     cached = true;
   } else {
     try {
-      const res = await callTool({ db: db(), route: "copilot", role: "light", system: [CP.SYSTEM, CP.optionsText({ categories, plants: PLANTS, contractTypes: CONTRACT_TYPES, deliveryPlans: DELIVERY_PLANS }) + "\n" + masterText(master)], tool: CP.TOOL, user: [{ type: "text", text: user }], maxTokens: 1000, effort: "low" });
+      const res = await callTool({ db: db(), route: "copilot", role: "light", system: [CP.SYSTEM, CP.optionsText({ categories, plants: PLANTS, contractTypes: CONTRACT_TYPES, deliveryPlans: DELIVERY_PLANS, library }) + "\n" + masterText(master)], tool: CP.TOOL, user: [{ type: "text", text: user }], maxTokens: 1000, effort: "low" });
       if (!res.ok) return { ok: false, error: `The co-pilot could not answer: ${res.error} Edit the table directly instead.` };
       const p = ReplyZ.safeParse(res.input);
       if (!p.success) return { ok: false, error: "The co-pilot's answer did not validate. Edit the table directly instead." };
@@ -72,13 +82,19 @@ export async function copilotEdit(state: StudioState, message: string): Promise<
     else rejected.push(`Skipped an incomplete "${o.op}" operation.`);
   }
   const r = applyOps(state, ops, master);
-  const sc = applyScope(r.state, out.scope, { categories, questionnaire, today });
-  const changed = r.applied.length + sc.applied.length + r.rejected.length + sc.rejected.length + rejected.length > 0;
+  const sc = applyScope(r.state, out.scope, { categories, library, master, today });
+  const qops: QuestionOp[] = out.questions.flatMap((o): QuestionOp[] => {
+    if (o.op === "add_question") return [{ op: "add_question", library_key: o.library_key, text: o.text, type: o.type, is_gate: o.is_gate, expect: o.expect }];
+    if (o.q_no == null) { rejected.push(`Skipped an incomplete "${o.op}" operation.`); return []; }
+    return o.op === "edit_question" ? [{ op: "edit_question", q_no: o.q_no, text: o.text, type: o.type, is_gate: o.is_gate, expect: o.expect }] : [{ op: "remove_question", q_no: o.q_no }];
+  });
+  const qr = applyQuestionOps(sc.state, qops, library);
+  const changed = r.applied.length + sc.applied.length + qr.applied.length + r.rejected.length + sc.rejected.length + qr.rejected.length + rejected.length > 0;
   return {
     // a bare "send" gets only the app's own readiness check; the model cannot know what the server will accept
-    ok: true, state: sc.state, reply: out.wants_send && !changed ? "" : out.reply, cached,
-    applied: [...r.applied, ...sc.applied], rejected: [...rejected, ...r.rejected, ...sc.rejected],
-    blockers: out.wants_send ? blockers(sc.state) : null,
+    ok: true, state: qr.state, reply: out.wants_send && !changed ? "" : out.reply, cached,
+    applied: [...r.applied, ...sc.applied, ...qr.applied], rejected: [...rejected, ...r.rejected, ...sc.rejected, ...qr.rejected],
+    blockers: out.wants_send ? blockers(qr.state) : null,
   };
 }
 
@@ -150,8 +166,11 @@ export async function sendToVendors(state: StudioState, vendorIds: string[]): Pr
   const rfxId = ins.data.id;
   const l = await db().from("rfx_lines").insert(state.lines.map((x, i) => ({ rfx_id: rfxId, line_no: i + 1, item_id: idOf.get(x.item_code), uom_requested: x.uom, annual_qty: x.annual_qty, notes: x.notes })));
   if (l.error) return { ok: false, error: l.error.message };
-  const q = await db().from("questionnaire_questions").insert(state.questionnaire.map((x) => ({ rfx_id: rfxId, ...x })));
-  if (q.error) return { ok: false, error: q.error.message };
+  if (state.questionnaire.length) {
+    // only the stored columns; the library key and origin are Studio-only
+    const q = await db().from("questionnaire_questions").insert(state.questionnaire.map((x) => ({ rfx_id: rfxId, q_no: x.q_no, text: x.text, type: x.type, is_gate: x.is_gate, gate_rule: x.gate_rule, applies_to_category: x.applies_to_category })));
+    if (q.error) return { ok: false, error: q.error.message };
+  }
   const invites = vendors.map((v) => ({ vendor: `${v.short_code} ${v.name}`, link: `/sell/${v.sell_token}?rfq=${code}` }));
   await db().from("outbox").insert(vendors.map((v, i) => ({
     rfx_id: rfxId, vendor_id: v.id, kind: "rfx_invite", to_email: v.contact_email,

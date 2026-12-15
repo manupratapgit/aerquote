@@ -3,8 +3,9 @@
  * categories, plant, contract type, delivery plan, due date) and the questionnaire. It never sends the RFQ.
  * Every value is checked in code (applyOps, applyScope); the model's choices are suggestions until they pass.
  * v1 handled lines only, so "rename" or "add the questionnaire" got no edit and a misleading reply.
+ * v3 adds question operations (add from the library or custom, edit, remove), validated by applyQuestionOps.
  */
-export const PROMPT_VERSION = "copilot.v2";
+export const PROMPT_VERSION = "copilot.v3";
 
 export const SYSTEM = `You help an Indian manufacturer's procurement buyer build an RFQ. Call edit_rfx exactly once. Do not write any other reply.
 
@@ -18,7 +19,12 @@ What you can change
   - title: free text.
   - categories, plant, contract_type, delivery_plan: copy values exactly from the option lists below.
   - due_date: YYYY-MM-DD, only if the buyer gave a date. Today's date is given with the request.
-  - add_questionnaire: true if the buyer asks for the questionnaire, supplier questions or standard terms.
+  - add_questionnaire: true if the buyer asks for the questionnaire as a whole ("add the questionnaire", "suggested questions"). It adds every suggested library question that fits the RFQ's items.
+- Questions (questions): for single questions.
+  - op "add_question": library_key when a question in the library below fits the request (copy the key exactly); otherwise text and type (yes_no, number, text or file) for a new question, is_gate only if the buyer says it decides who qualifies, and expect ("yes" or "no") for a yes/no gate. Unused fields null.
+  - op "edit_question": q_no of a current question and only the fields the buyer asked to change.
+  - op "remove_question": q_no only.
+  - Never renumber questions yourself; the app does.
 - wants_send: true if the buyer asks to send, issue or float the RFQ. You cannot send it; the buyer clicks Send to vendors. Do not claim it is ready; the app checks that.
 
 reply: one or two short sentences to the buyer about what you changed or what you need. Plain words. No em dashes.`;
@@ -29,7 +35,7 @@ export const TOOL = {
   input_schema: {
     type: "object",
     additionalProperties: false,
-    required: ["reply", "ops", "scope", "wants_send"],
+    required: ["reply", "ops", "scope", "questions", "wants_send"],
     properties: {
       reply: { type: "string" },
       ops: {
@@ -62,14 +68,34 @@ export const TOOL = {
           add_questionnaire: { type: ["boolean", "null"] },
         },
       },
+      questions: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["op", "library_key", "q_no", "text", "type", "is_gate", "expect"],
+          properties: {
+            op: { type: "string", enum: ["add_question", "edit_question", "remove_question"] },
+            library_key: { type: ["string", "null"] },
+            q_no: { type: ["integer", "null"] },
+            text: { type: ["string", "null"] },
+            type: { type: ["string", "null"], enum: ["yes_no", "number", "text", "file", null] },
+            is_gate: { type: ["boolean", "null"] },
+            expect: { type: ["string", "null"], enum: ["yes", "no", null] },
+          },
+        },
+      },
       wants_send: { type: "boolean" },
     },
   },
 };
 
 /** Option lists the scope values must come from. */
-export function optionsText(o: { categories: string[]; plants: string[]; contractTypes: string[]; deliveryPlans: string[] }): string {
-  return `Option lists
+export function optionsText(o: { categories: string[]; plants: string[]; contractTypes: string[]; deliveryPlans: string[]; library: { key: string; text: string; categories: string[] | null }[] }): string {
+  return `Question library (key | question | categories):
+${o.library.map((q) => `${q.key} | ${q.text} | ${q.categories?.join(", ") ?? "all"}`).join("\n")}
+
+Option lists
 Categories: ${o.categories.join(" | ")}
 Plants: ${o.plants.join(" | ")}
 Contract types: ${o.contractTypes.join(" | ")}

@@ -23,12 +23,14 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
 
   const chips: { ok: boolean; text: string }[] = hasQuotes
     ? [
-        { ok: passing.length > 0, text: passing.length ? `Quality gate applied: ${passing.join(", ")} pass` : "No vendor passes the quality gate yet" },
+        s.gateQuestions === 0
+          ? { ok: true, text: "No quality gate: every vendor is treated as qualified" }
+          : { ok: passing.length > 0, text: passing.length ? `Quality gate applied: ${passing.join(", ")} pass` : "No vendor passes the quality gate yet" },
         { ok: q.lines_covered === s.linesTotal, text: `${q.lines_covered} of ${s.linesTotal} lines covered by qualified vendors` },
         { ok: true, text: `FX locked ${day(s.fx.fxDate)} at ${s.fx.fxUsdInr}` },
       ]
     : [
-        { ok: false, text: "Quality gate pending" },
+        s.gateQuestions === 0 ? { ok: true, text: "No quality gate: every vendor is treated as qualified" } : { ok: false, text: "Quality gate pending" },
         { ok: false, text: `0 of ${s.linesTotal} lines covered` },
         { ok: false, text: "FX not locked" },
       ];
@@ -56,10 +58,10 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
           <div className="text-[17px] font-semibold">Summary &amp; Recommendation</div>
           {hasQuotes ? (
             <p className="mt-2 text-sm leading-6 text-ink">
-              Lowest countable price per line among vendors that pass the quality gate ({passing.join(", ") || "none"}) comes to <b>{formatINRCompact(q.total)}</b> a year on {q.lines_covered} of {s.linesTotal} lines,
+              Lowest countable price per line among {s.gateQuestions === 0 ? "all vendors (this RFQ has no quality gate)" : <>vendors that pass the quality gate ({passing.join(", ") || "none"})</>} comes to <b>{formatINRCompact(q.total)}</b> a year on {q.lines_covered} of {s.linesTotal} lines,
               {" "}{q.savings >= 0 ? "saving" : "costing"} {formatINRCompact(Math.abs(q.savings))}{q.savings_pct != null ? ` (${Math.abs(q.savings_pct)}%)` : ""} against last PO prices.
               {q.by_vendor[0] && <> {q.by_vendor.map((v) => `${v.vendor} ${v.share_pct}%`).join(", ")} of value.</>}
-              {" "}Across all vendors, unqualified ones included, L1 would be {formatINRCompact(s.anyL1.total)}; the difference is the price of the quality gate.
+              {s.gateQuestions > 0 && <>{" "}Across all vendors, unqualified ones included, L1 would be {formatINRCompact(s.anyL1.total)}; the difference is the price of the quality gate.</>}
               {s.openRed > 0 && <> {s.openRed} red exceptions are still open: resolve or ask vendors before award.</>}
             </p>
           ) : (

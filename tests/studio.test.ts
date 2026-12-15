@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, applyScope, blockers, linesFromTable, missingFields, proposeLines, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
+import { applyOps, applyScope, blockers, linesFromTable, missingFields, proposeLines, type LibraryQuestion, type MasterItem, type StudioState } from "@/lib/studio/studio";
 
 const items: MasterItem[] = [
   { id: "1", code: "NAC-BRG-0101", category: "Bearings", description: "Ball bearing 6205", manufacturer: "SKF", mpn: "6205-2RSH/C3", uom_base: "piece", pack_options: [{ qty: 10, unit: "pack", label: "pack of 10" }], approved_alternates: [], last_qty: 6000 },
@@ -32,14 +32,14 @@ describe("RFx Studio rules", () => {
   });
 
   it("sets scope only from the form's own option lists, and marks those intake questions answered", () => {
-    const qs: StudioQuestion[] = [
-      { q_no: 1, text: "GST?", type: "yes_no", is_gate: true, gate_rule: null, applies_to_category: null },
-      { q_no: 2, text: "Authorised dealer?", type: "file", is_gate: true, gate_rule: null, applies_to_category: ["Bearings"] },
+    const library: LibraryQuestion[] = [
+      { key: "gst", text: "GST?", type: "yes_no", is_gate: true, gate_rule: { expect: "yes" }, categories: null, tags: [] },
+      { key: "dealer", text: "Authorised dealer?", type: "file", is_gate: true, gate_rule: { expect: "yes", requires_evidence: true }, categories: ["Bearings"], tags: [] },
     ];
-    const ctx = { categories: ["Bearings", "Lubricants"], questionnaire: qs, today: "2026-12-15" };
+    const ctx = { categories: ["Bearings", "Lubricants"], library, master: items, today: "2026-12-15" };
     const r = applyScope(empty, { title: "  Test RFQ ", categories: ["lubricants", "Paint"], plant: "hosur", contract_type: "Rental", delivery_plan: null, due_date: "2026-12-01", add_questionnaire: true }, ctx);
     expect(r.state).toMatchObject({ title: "Test RFQ", categories: ["Lubricants"], plant: "Hosur", contract_type: null });
-    expect(r.state.questionnaire.map((q) => q.text)).toEqual(["GST?"]); // the dealer question applies to bearings only
+    expect(r.state.questionnaire.map((q) => q.text)).toEqual(["GST?"]); // no bearing lines yet, so the dealer question is not suggested
     expect(r.state.intake_done.sort()).toEqual(["category", "plant", "questionnaire"]);
     expect(r.rejected.join(" ")).toMatch(/Paint is not a category/);
     expect(r.rejected.join(" ")).toMatch(/"Rental" is not a contract type option/);
@@ -49,9 +49,9 @@ describe("RFx Studio rules", () => {
   it("says what still stops sending, and nothing once it is ready", () => {
     const T = "2026-12-15";
     const scope = { categories: ["Lubricants"], plant: "Hosur", contract_type: "Spot buy", delivery_plan: "Single delivery", due_date: "2026-12-29" };
-    expect(blockers({ ...empty, ...scope }, T)).toEqual(["Add at least one line.", "Add the supplier questionnaire."]);
+    expect(blockers({ ...empty, ...scope }, T)).toEqual(["Add at least one line."]);
     const lines = proposeLines(items, ["Lubricants"]);
-    expect(blockers({ ...empty, ...scope, lines }, T)).toEqual(["Fill in line 1 annual quantity.", "Add the supplier questionnaire."]);
+    expect(blockers({ ...empty, ...scope, lines }, T)).toEqual(["Fill in line 1 annual quantity."]);
     const ready = { ...empty, ...scope, lines: [{ ...lines[0], annual_qty: 90 }], questionnaire: [{ q_no: 1, text: "GST?", type: "yes_no" as const, is_gate: true, gate_rule: null, applies_to_category: null }] };
     expect(blockers(ready, T)).toEqual([]);
     expect(blockers({ ...ready, title: " " }, T)).toEqual(["Give the RFQ a title."]);
@@ -102,5 +102,12 @@ describe("line list from a table", () => {
   });
   it("needs an item code column", () => {
     expect(linesFromTable([{ name: "bolt", qty: "4" }]).ok).toBe(false);
+  });
+});
+
+describe("optional questionnaire", () => {
+  it("does not block sending without questions", () => {
+    const ready: StudioState = { ...empty, categories: ["Lubricants"], plant: "Hosur", contract_type: "Spot buy", delivery_plan: "Single delivery", due_date: "2026-12-29", lines: [{ item_code: "NAC-LUB-0401", uom: "litre", annual_qty: 90, notes: null }] };
+    expect(blockers(ready, "2026-12-15")).toEqual([]);
   });
 });

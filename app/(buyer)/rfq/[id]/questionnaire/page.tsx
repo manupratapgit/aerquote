@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
 import { getRfxByCode } from "@/lib/server/inbox";
 import { db } from "@/lib/server/db";
+import { formatDayIST } from "@/lib/format";
 import { checkGate, evaluateGates, type AnswerInput, type GateResult, type QuestionInput } from "@/lib/exceptions/gates";
 import { cn } from "@/lib/utils";
 
@@ -26,8 +27,9 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
   const { id } = await params;
   const rfx = await getRfxByCode(id);
   if (!rfx) notFound();
-  const [qR, vR, aR, nR] = await Promise.all([
+  const [qR, sR, vR, aR, nR] = await Promise.all([
     db().from("questionnaire_questions").select("id, q_no, text, type, is_gate, gate_rule, applies_to_category").eq("rfx_id", rfx.id).order("q_no"),
+    db().from("rfx").select("terms, created_at").eq("id", rfx.id).single(),
     db().from("vendors").select("id, short_code, name").order("short_code"),
     db().from("questionnaire_answers").select("vendor_id, question_id, answer_text, answer_value, evidence_file, status, source"),
     db().from("normalized_quotes").select("vendor_id, is_alternate, status, rfx_lines!inner(rfx_id, items(category))").eq("rfx_lines.rfx_id", rfx.id),
@@ -38,7 +40,10 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
   type NQ = { vendor_id: string; is_alternate: boolean; status: string; rfx_lines: { items: { category: string } } };
   const nq = (nR.data ?? []) as unknown as NQ[];
   const vendors = (vR.data ?? []).filter((v) => nq.some((q) => q.vendor_id === v.id) || answers.some((a) => a.vendor_id === v.id));
-  if (!vendors.length || !questions.length)
+  const sentOn = ((sR.data?.terms as { issued_on?: string } | null)?.issued_on ?? (sR.data?.created_at as string | undefined)?.slice(0, 10)) || null;
+  if (!questions.length)
+    return <EmptyState icon={<ListChecks className="h-5 w-5" />} title="No questionnaire" body="This RFQ was sent without a questionnaire, so every vendor is treated as qualified." />;
+  if (!vendors.length)
     return <EmptyState icon={<ListChecks className="h-5 w-5" />} title="No answers yet" body="Questionnaire answers appear once vendor replies are read." />;
 
   const ctx = (vid: string) => {
@@ -50,6 +55,7 @@ export default async function QuestionnairePage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-4">
+      {sentOn && <p className="text-xs text-muted">Sent to vendors on {formatDayIST(sentOn)}; questions cannot change after sending.</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {vendors.map((v) => {
           const s = summaries.get(v.id)!;

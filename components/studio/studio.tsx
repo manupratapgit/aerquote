@@ -2,11 +2,12 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ClipboardList, FileText, Loader2, Paperclip, Plus, Send, ShoppingCart, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { FileText, Loader2, Paperclip, Plus, Send, ShoppingCart, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, GradientCard, IconTile } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { addDays, applyOps, blockers, MAX_DUE_DAYS, todayIST, CONTRACT_TYPES, DELIVERY_PLANS, intakeSteps, isSpot, missingFields, noAlternates, PLANTS, proposeLines, standardQuestionnaire, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
+import { addDays, addQuestions, applyOps, fromLibrary, questionnaireNote, suggestQuestions, type LibraryQuestion, blockers, MAX_DUE_DAYS, todayIST, CONTRACT_TYPES, DELIVERY_PLANS, intakeSteps, isSpot, missingFields, noAlternates, PLANTS, proposeLines, unitsFor, type MasterItem, type StudioQuestion, type StudioState } from "@/lib/studio/studio";
+import { QuestionnaireCard } from "./questionnaire-card";
 import { attachLines, copilotEdit, sendToVendors } from "@/app/(buyer)/rfq/new/actions";
 
 type Msg = { role: "copilot" | "buyer"; text: string; chips?: string[]; step?: string; multi?: boolean; tone?: "warn" | "ok" };
@@ -23,7 +24,7 @@ export interface StudioVendor {
   is_incumbent: boolean;
 }
 
-export function Studio({ master: initialMaster, questionnaire, terms, templateCode, vendors }: { master: MasterItem[]; questionnaire: StudioQuestion[]; terms: Record<string, unknown>; templateCode: string; vendors: StudioVendor[] }) {
+export function Studio({ master: initialMaster, questionnaire, library, terms, templateCode, vendors }: { master: MasterItem[]; questionnaire: StudioQuestion[]; library: LibraryQuestion[]; terms: Record<string, unknown>; templateCode: string; vendors: StudioVendor[] }) {
   const [master, setMaster] = useState(initialMaster);
   const categories = useMemo(() => [...new Set(master.map((m) => m.category))], [master]);
   const steps = useMemo(() => intakeSteps(categories), [categories]);
@@ -80,9 +81,9 @@ export function Studio({ master: initialMaster, questionnaire, terms, templateCo
         extra.push({ role: "copilot", tone: "ok", text: `Added ${st.lines.length} lines.` }, ...checks(st));
       }
       if (step === "questionnaire") {
-        const qs = standardQuestionnaire(questionnaire, st.categories);
-        st = { ...st, questionnaire: qs, terms };
-        extra.push({ role: "copilot", tone: "ok", text: `Added ${qs.length} questions (${qs.filter((q) => q.is_gate).length} are pass/fail gates) and the standard terms: price basis, validity, payment and delivery. Review the template, then Send to vendors.` });
+        const qs = suggestQuestions(st.lines, master, library, st.questionnaire).map((q) => fromLibrary(q));
+        st = { ...addQuestions(st, qs), terms };
+        extra.push({ role: "copilot", tone: "ok", text: `Added ${qs.length} suggested questions for these items (${qs.filter((q) => q.is_gate).length} are pass/fail gates). Edit, reorder or remove them in the Questionnaire card, or write your own. Then Send to vendors.` });
       }
     }
     setS(st);
@@ -269,24 +270,7 @@ export function Studio({ master: initialMaster, questionnaire, terms, templateCo
           {miss.length > 0 && <p className="mt-3 flex items-center gap-1.5 text-xs text-warning"><TriangleAlert className="h-3.5 w-3.5" /> {miss.length} lines need a quantity or unit before sending.</p>}
         </GradientCard>
 
-        <GradientCard title={<span>Questionnaire <span className="ml-1 text-xs font-normal text-muted">{s.questionnaire.length} questions · {s.questionnaire.filter((q) => q.is_gate).length} gates</span></span>} icon={<IconTile><ClipboardList className="h-5 w-5" /></IconTile>}>
-          {s.questionnaire.length === 0 ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="flex-1 text-sm text-muted">Not added yet. Vendors answer it in their own format; the gates (GST, ISO 9001, authorised dealer) decide who qualifies.</p>
-              <Button size="sm" variant="outline" onClick={() => edit((x) => ({ ...x, questionnaire: standardQuestionnaire(questionnaire, x.categories), terms, intake_done: x.intake_done.includes("questionnaire") ? x.intake_done : [...x.intake_done, "questionnaire"] }))}><Plus className="h-4 w-4" /> Add standard questionnaire and terms</Button>
-            </div>
-          ) : (
-            <ol className="space-y-1.5 text-sm">
-              {s.questionnaire.map((q) => <li key={q.q_no} className="flex gap-2"><span className="w-6 text-muted">Q{q.q_no}</span><span className="flex-1">{q.text}</span>{q.is_gate && <span className="h-fit rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand">GATE</span>}</li>)}
-            </ol>
-          )}
-          {Object.keys(s.terms).length > 0 && s.questionnaire.length > 0 && (
-            <div className="mt-4 rounded-input bg-page p-3 text-xs">
-              <div className="mb-1 font-semibold">Terms</div>
-              <ul className="space-y-0.5 text-muted">{Object.entries(s.terms).map(([k, v]) => <li key={k}><span className="text-ink">{k.replace(/_/g, " ")}:</span> {String(v)}</li>)}</ul>
-            </div>
-          )}
-        </GradientCard>
+        <QuestionnaireCard s={s} master={master} library={library} edit={edit} />
 
         <Card className="flex flex-wrap items-center gap-3 p-4">
           {sent ? (
@@ -319,6 +303,7 @@ export function Studio({ master: initialMaster, questionnaire, terms, templateCo
                   })}
                 </div>
               </div>
+              {questionnaireNote(s) && <div className="w-full rounded-input bg-brand-soft px-3 py-2 text-xs text-brand">{questionnaireNote(s)}</div>}
               <div className="flex-1 text-xs text-muted">Sending creates the RFQ, sets its status to Sent and logs one invitation per chosen vendor with their AerSell link. No email leaves the app.</div>
               {(block.length > 0 || chosen.length === 0) && (
                 <ul className="w-full space-y-0.5 text-sm text-warning">

@@ -152,3 +152,12 @@ Every judgment call, with a one-line why. Newest at the bottom of each section.
 
 - Attribute governance, taxonomy management, digital asset management (item master is a lightweight buyer catalog, not a PIM).
 - Should-cost modelling, autonomous negotiation, ERP PO push, real email / WhatsApp sending, multi-tenant auth.
+
+## Dynamic questionnaire (item 1)
+- Questions come from a `question_library` table (12 standard plus 8 category-specific), keyed by a stable `key` so a question is never suggested twice.
+- Suggestions follow the categories of the RFQ's lines, not the scope chips: the lines are what vendors quote on.
+- Only yes/no and document questions can be gates; a yes/no gate must say which answer qualifies, a document gate always needs evidence.
+- A suggested question whose category loses all its lines gets an amber note and a Remove button; nothing the buyer added is deleted automatically. An edited question counts as the buyer's and is never flagged.
+- The questionnaire is optional. With no gate questions every vendor that replies passes the gate, so scenarios, Overview and the Analyst need no special case.
+- The questionnaire is frozen once sent: the record only shows it, with the send date.
+- Co-pilot prompt bumped to copilot.v3 with add/edit/remove question operations, checked by the same validation as the form; library keys must exist.
