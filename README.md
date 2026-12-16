@@ -64,7 +64,7 @@ Award memos, award and regret letters, exceptions, gates, scenarios and the RFQ 
 | Normalization against the answer key | 147 of 150 cells exact, 3 held out for the buyer, 0 wrong; all 104 planted exceptions raised; all 5 gate results match | [NORMALIZATION_REPORT](docs/NORMALIZATION_REPORT.md) |
 | Analyst, 12 demo questions in one conversation | 39 of 39 checks on tool calls and parameters | [ANALYST_REPORT](docs/ANALYST_REPORT.md) |
 | Clarification emails, confidentiality | 5 of 5 vendors pass the leak check | [CLARIFY_REPORT](docs/CLARIFY_REPORT.md) |
-| Unit tests | 228, none call the API | `tests/` |
+| Unit tests | 228, none call the API; run by CI on every push | `tests/` |
 
 `data/demo/answer_key.json` is used only by evals. `tests/answer-key-guard.test.ts` fails if anything in `app/`, `lib/` or `components/` references it, so the demo cannot be hardcoded to the expected answers.
 
@@ -150,7 +150,7 @@ npm run dev                     # http://localhost:3000
 | `fixtures`, `usage` | Save the latest extractions to `data/fixtures/`; show today's tokens and cost |
 | `demo:clean` | Undo buyer activity (Studio RFQs, awards, emails, uploads, decisions) without reading any file again |
 
-End-to-end checks are a manual checklist in [docs/TEST_CASES.md](docs/TEST_CASES.md); there are no automated browser tests yet.
+CI (`.github/workflows/ci.yml`) runs typecheck, lint and the unit tests on every push, with no secrets. End-to-end checks are a manual checklist in [docs/TEST_CASES.md](docs/TEST_CASES.md); there are no automated browser tests yet.
 
 ## Demo dataset
 

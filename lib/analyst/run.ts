@@ -9,7 +9,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { callChat, modelFor } from "@/lib/llm/client";
 import { getCached, putCached, sha256, demoMode } from "@/lib/llm/cache";
-import * as P from "@/lib/llm/prompts/analyst.v3";
+import * as P from "@/lib/llm/prompts/analyst.v4";
 import { TOOL_DEFS, allRfqs, executeTool, dataVersion, switchRfq, type Artifact, type ToolCtx, type ToolTrace } from "./tools";
 import { fyQuarter } from "@/lib/scenarios/spend";
 
