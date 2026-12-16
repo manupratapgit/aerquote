@@ -5,6 +5,8 @@ import { db } from "@/lib/server/db";
 import { loadAwardContext, type AwardContext } from "@/lib/award/load";
 import { OverrideError, type Override } from "@/lib/award/award";
 import { issueLetters } from "@/lib/award/issue-letters";
+import { closeAtAward } from "@/lib/award/close-at-award";
+import { recomputeRfx } from "@/lib/pipeline/recompute";
 
 type Res<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -42,9 +44,17 @@ export async function approveAward(rfqCode: string, scenarioId: string, override
   } catch (e) {
     await db().from("audit_log").insert({ actor: "system", action: "award_letters_failed", entity: "awards", entity_id: ins.data.id, after: { error: e instanceof Error ? e.message : String(e) } });
   }
+  // the RFQ is decided: what is still open or asked is closed as accepted at award (each with its own audit row)
+  let closed = 0;
+  try {
+    closed = await closeAtAward(db(), ctx.rfx.id, code);
+    if (closed) await recomputeRfx(db(), ctx.rfx.id);
+  } catch (e) {
+    await db().from("audit_log").insert({ actor: "system", action: "close_at_award_failed", entity: "awards", entity_id: ins.data.id, after: { error: e instanceof Error ? e.message : String(e) } });
+  }
   await db().from("audit_log").insert({
     actor: "buyer", action: "award_approved", entity: "awards", entity_id: ins.data.id,
-    after: { code, scenario: ctx.scenario.name, total: ctx.award.total, savings: ctx.award.savings, overrides, notify, letters }, reason: remarks.trim() || null,
+    after: { code, scenario: ctx.scenario.name, total: ctx.award.total, savings: ctx.award.savings, overrides, notify, letters, exceptions_closed: closed }, reason: remarks.trim() || null,
   });
   revalidatePath(`/rfq/${rfqCode}`, "layout");
   return { ok: true, data: { id: ins.data.id, code } };

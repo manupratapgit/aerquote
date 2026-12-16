@@ -94,17 +94,19 @@ export async function sourceRefs(db: SupabaseClient, rfxId: string, award: Award
 /** Counts for the memo's audit summary. */
 export async function auditSummary(db: SupabaseClient, rfxId: string) {
   const [ex, files, drafts] = await Promise.all([
-    db.from("exceptions").select("status").eq("rfx_id", rfxId),
+    db.from("exceptions").select("status, resolution").eq("rfx_id", rfxId),
     db.from("vendor_files").select("id, status").eq("rfx_id", rfxId),
     db.from("clarification_drafts").select("status").eq("rfx_id", rfxId),
   ]);
   const by = (rows: { status: string }[] | null, st: string) => (rows ?? []).filter((r) => r.status === st).length;
+  const atAward = (ex.data ?? []).filter((r) => r.status === "accepted" && (r.resolution as { closed_at_award?: string } | null)?.closed_at_award).length;
   return {
     files_read: by(files.data, "extracted"),
     files_total: (files.data ?? []).length,
     exceptions_total: (ex.data ?? []).length,
     exceptions_open: by(ex.data, "open"),
-    accepted: by(ex.data, "accepted"),
+    accepted: by(ex.data, "accepted") - atAward,
+    closed_at_award: atAward,
     edited: by(ex.data, "edited"),
     ignored: by(ex.data, "ignored"),
     asked: by(ex.data, "sent_to_vendor"),

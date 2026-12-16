@@ -230,6 +230,7 @@ function ApproveModal({ rfqCode, ctx, overrides, onClose, onDone }: { rfqCode: s
                 <li>RFQ status changes to &quot;Awarded&quot;</li>
                 <li>The award and its memo are frozen as approved</li>
                 {notify && <li>Award letters logged for {n} vendor{n === 1 ? "" : "s"} (stub, nothing is sent)</li>}
+                <li>Exceptions still open or asked of vendors are closed as accepted, with the reason &quot;Closed at award&quot;</li>
                 <li>Decision and remarks written to the audit log</li>
                 <li>PO creation is out of scope for this prototype</li>
               </ul>

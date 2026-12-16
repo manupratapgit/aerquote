@@ -110,7 +110,7 @@ export function renderMemo(m: MemoInput): Promise<Buffer> {
   // ---------- audit
   h("Audit summary");
   const au = m.audit;
-  p(`${au.files_read} of ${au.files_total} vendor files read. ${au.exceptions_total} exceptions raised: ${au.accepted} accepted, ${au.edited} values edited, ${au.ignored} ignored with a reason, ${au.asked} asked of vendors, ${au.resolved} resolved, ${au.exceptions_open} still open. ${au.clarifications_sent} clarification email${au.clarifications_sent === 1 ? "" : "s"} sent. Every decision is in the audit log with the buyer's reason.`);
+  p(`${au.files_read} of ${au.files_total} vendor files read. ${au.exceptions_total} exceptions raised: ${au.accepted} accepted, ${au.edited} values edited, ${au.ignored} ignored with a reason, ${au.asked} asked of vendors, ${au.resolved} resolved, ${au.exceptions_open} still open${au.closed_at_award ? `, ${au.closed_at_award} closed as accepted at award` : ""}. ${au.clarifications_sent} clarification email${au.clarifications_sent === 1 ? "" : "s"} sent. Every decision is in the audit log with the buyer's reason.`);
 
   // ---------- value to seller
   h("Value to each seller");
