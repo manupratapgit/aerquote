@@ -8,7 +8,7 @@ import { executeTool, type ToolCtx } from "@/lib/analyst/tools";
 async function ctx(rfqCode: string): Promise<ToolCtx> {
   const r = (await db().from("rfx").select("id").eq("code", rfqCode).single()).data;
   if (!r) throw new Error("RFx not found");
-  return { db: db(), rfxId: r.id, rfqCode, states: new Map(), refs: new Map(), artifacts: [], n: 0 };
+  return { db: db(), rfxId: r.id, rfqCode, focus: rfqCode, states: new Map(), refs: new Map(), artifacts: [], n: 0 };
 }
 
 export async function runScenarioAction(rfqCode: string, input: Record<string, unknown>): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
