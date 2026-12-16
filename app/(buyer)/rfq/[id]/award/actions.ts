@@ -49,3 +49,27 @@ export async function approveAward(rfqCode: string, scenarioId: string, override
   revalidatePath(`/rfq/${rfqCode}`, "layout");
   return { ok: true, data: { id: ins.data.id, code } };
 }
+
+/**
+ * Creates the letters of the approved award when approval could not (the award stays approved even if letters fail).
+ * Uses the award's frozen snapshot and the notify choice made at approval; refuses if letters already exist.
+ */
+export async function createMissingLetters(rfqCode: string): Promise<Res<{ award: number; regret: number }>> {
+  const rfx = (await db().from("rfx").select("id").eq("code", rfqCode).maybeSingle()).data;
+  if (!rfx) return { ok: false, error: "RFx not found" };
+  const aw = (await db().from("awards").select("id, code, snapshot").eq("rfx_id", rfx.id).eq("status", "approved").order("approved_at", { ascending: false }).limit(1).maybeSingle()).data;
+  if (!aw) return { ok: false, error: "No approved award" };
+  const existing = (await db().from("award_letters").select("id", { count: "exact", head: true }).eq("award_id", aw.id)).count ?? 0;
+  if (existing) return { ok: false, error: "Letters already exist for this award." };
+  const approval = (await db().from("audit_log").select("after").eq("entity_id", aw.id).eq("action", "award_approved").limit(1).maybeSingle()).data;
+  const notify = !!(approval?.after as { notify?: boolean } | null)?.notify;
+  try {
+    const letters = await issueLetters(db(), { id: aw.id, code: aw.code }, aw.snapshot as AwardContext, notify);
+    revalidatePath(`/rfq/${rfqCode}`, "layout");
+    return { ok: true, data: letters };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    await db().from("audit_log").insert({ actor: "system", action: "award_letters_failed", entity: "awards", entity_id: aw.id, after: { error: msg } });
+    return { ok: false, error: msg };
+  }
+}

@@ -2,6 +2,7 @@ import { Download, Eye, FileText } from "lucide-react";
 import { GradientCard, IconTile } from "@/components/ui/card";
 import { formatDateTimeIST } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { CreateLettersButton } from "./create-letters";
 
 export interface LetterRow {
   short_code: string;
@@ -22,7 +23,7 @@ function Pill({ on, label, at, title }: { on: boolean; label: string; at: string
 }
 
 /** Award and regret letters of the approved award: what was sent, viewed and acknowledged. */
-export function AwardLetters({ rfqCode, awardCode, letters }: { rfqCode: string; awardCode: string; letters: LetterRow[] }) {
+export function AwardLetters({ rfqCode, awardCode, letters, failed }: { rfqCode: string; awardCode: string; letters: LetterRow[]; failed?: string | null }) {
   const base = `/api/award/letters?rfq=${encodeURIComponent(rfqCode)}`;
   return (
     <GradientCard
@@ -30,7 +31,15 @@ export function AwardLetters({ rfqCode, awardCode, letters }: { rfqCode: string;
       icon={<IconTile><FileText className="h-5 w-5" /></IconTile>}
     >
       {letters.length === 0 ? (
-        <p className="text-sm text-muted">No letters were issued for this award. Letters are created when an award is approved.</p>
+        <div className="space-y-3 text-sm">
+          <p className="text-muted">
+            {failed
+              ? "The award was approved, but its letters could not be created at the time. Create them now; they go out with the choice made at approval."
+              : "No letters exist for this award yet."}
+          </p>
+          {failed && <p className="text-xs text-muted" title={failed}>Reason: {failed.length > 140 ? `${failed.slice(0, 140)}...` : failed}</p>}
+          <CreateLettersButton rfqCode={rfqCode} />
+        </div>
       ) : (
         <>
           <div className="mb-3 flex justify-end">

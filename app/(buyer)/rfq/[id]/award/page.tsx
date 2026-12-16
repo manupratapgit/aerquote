@@ -38,6 +38,9 @@ export default async function AwardPage({ params, searchParams }: { params: Prom
         .map(({ vendors, ...l }) => ({ ...l, short_code: vendors.short_code, name: vendors.name }))
         .sort((a, b) => (a.kind === b.kind ? a.short_code.localeCompare(b.short_code) : a.kind === "award" ? -1 : 1))
     : [];
+  const failed = approved && !letters.length
+    ? ((await db().from("audit_log").select("after").eq("entity_id", approved.id).eq("action", "award_letters_failed").order("created_at", { ascending: false }).limit(1).maybeSingle()).data?.after as { error?: string } | null)?.error ?? null
+    : null;
   return (
     <div className="space-y-5">
     <AwardWorkspace
@@ -47,7 +50,7 @@ export default async function AwardPage({ params, searchParams }: { params: Prom
       initialOverrides={overrides}
       approved={approved ? { id: approved.id, code: approved.code, at: approved.approved_at, remarks: approved.remarks, scenario_id: approved.scenario_id, total: (approved.snapshot as { award: { total: number } }).award.total } : null}
     />
-    {approved && <AwardLetters rfqCode={id} awardCode={approved.code} letters={letters} />}
+    {approved && <AwardLetters rfqCode={id} awardCode={approved.code} letters={letters} failed={failed} />}
     </div>
   );
 }
