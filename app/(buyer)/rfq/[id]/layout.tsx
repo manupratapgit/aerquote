@@ -61,7 +61,7 @@ export default async function RfqLayout({
           {ex && (
             <Link href={`/rfq/${id}/exceptions`}>
               <Pill tone={ex.red ? "danger" : ex.total ? "warning" : "success"}>
-                <TriangleAlert className="h-3.5 w-3.5" /> {ex.total ? `${ex.total} open exceptions · ${ex.red} red · ${ex.amber} amber` : "No open exceptions"}
+                <TriangleAlert className="h-3.5 w-3.5" /> {ex.total ? `${ex.total} open exceptions · ${ex.red} to fix · ${ex.amber} follow-ups` : "No open exceptions"}
               </Pill>
             </Link>
           )}

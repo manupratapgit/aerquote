@@ -129,8 +129,16 @@ export function CompareGrid({
                       <div>Lead {v.leadTime ?? "n/a"}</div>
                       <div className="truncate" title={v.payment ?? ""}>{v.payment ?? "Payment n/a"}</div>
                       <div className="flex gap-1">
-                        {v.open.red > 0 && <span className="rounded-full bg-danger-soft px-1.5 text-danger">{v.open.red} red</span>}
-                        {v.open.amber > 0 && <span className="rounded-full bg-warning-soft px-1.5 text-warning">{v.open.amber} amber</span>}
+                        {v.open.red > 0 && (
+                          <a href={`/rfq/${rfqCode}/exceptions?vendor=${v.id}`} className="rounded-full bg-danger-soft px-1.5 text-danger hover:underline" title="Open exceptions that could mislead a total (price outlier, unapproved alternate, conflicting values, unclear unit or low-confidence read). Fix before award.">
+                            {v.open.red} to fix
+                          </a>
+                        )}
+                        {v.open.amber > 0 && (
+                          <a href={`/rfq/${rfqCode}/exceptions?vendor=${v.id}`} className="rounded-full bg-warning-soft px-1.5 text-warning hover:underline" title="Open exceptions that need a buyer or vendor follow-up, such as a missing quote, answer or document.">
+                            {v.open.amber} follow-ups
+                          </a>
+                        )}
                       </div>
                     </div>
                   </th>
