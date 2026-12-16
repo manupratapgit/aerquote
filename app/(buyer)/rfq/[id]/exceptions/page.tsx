@@ -8,15 +8,17 @@ import { getRfxByCode } from "@/lib/server/inbox";
 import { loadExceptions } from "@/lib/server/compare";
 import { db } from "@/lib/server/db";
 import { LABEL } from "@/lib/exceptions/rules";
+import { loadExceptionSources } from "@/lib/server/exception-sources";
+import { ExceptionSourceList } from "@/components/exceptions/exception-source";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 const SEV_ORDER = ["red", "amber", "info"] as const;
 const SEV = {
-  red: { label: "Red", cls: "bg-danger-soft text-danger" },
-  amber: { label: "Amber", cls: "bg-warning-soft text-warning" },
-  info: { label: "Info", cls: "bg-info-soft text-info" },
+  red: { label: "To fix", count: "to fix", cls: "bg-danger-soft text-danger" },
+  amber: { label: "Follow-up", count: "follow-ups", cls: "bg-warning-soft text-warning" },
+  info: { label: "Info", count: "info", cls: "bg-info-soft text-info" },
 } as const;
 
 export default async function ExceptionsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ show?: string; vendor?: string }> }) {
@@ -35,6 +37,7 @@ export default async function ExceptionsPage({ params, searchParams }: { params:
   const showAll = sp.show === "all";
   const rows = all.filter((e) => (showAll || e.status === "open") && (!sp.vendor || e.vendor_id === sp.vendor));
   const open = all.filter((e) => e.status === "open");
+  const sources = await loadExceptionSources(rfx.id, rows);
   const vendors = (vendorsR.data ?? []).filter((v) => all.some((e) => e.vendor_id === v.id));
   const q = (o: Record<string, string | undefined>) => {
     const u = new URLSearchParams();
@@ -48,7 +51,7 @@ export default async function ExceptionsPage({ params, searchParams }: { params:
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-2 text-[15px] font-semibold">
-          {open.length} open · {open.filter((e) => e.severity === "red").length} red · {open.filter((e) => e.severity === "amber").length} amber ·{" "}
+          {open.length} open · {open.filter((e) => e.severity === "red").length} to fix · {open.filter((e) => e.severity === "amber").length} follow-ups ·{" "}
           {open.filter((e) => e.severity === "info").length} info
         </div>
         <Link href={q({ show: undefined })} className={cn("rounded-full px-3 py-1 text-xs", !showAll ? "bg-brand-soft font-medium text-brand" : "text-muted")}>Open</Link>
@@ -76,7 +79,7 @@ export default async function ExceptionsPage({ params, searchParams }: { params:
                 <div className="flex-1 font-semibold">{v.name}</div>
                 {SEV_ORDER.map((s) => {
                   const n = mine.filter((e) => e.severity === s).length;
-                  return n ? <span key={s} className={cn("rounded-full px-2 py-0.5 text-xs font-medium", SEV[s].cls)}>{n} {SEV[s].label.toLowerCase()}</span> : null;
+                  return n ? <span key={s} className={cn("rounded-full px-2 py-0.5 text-xs font-medium", SEV[s].cls)}>{n} {SEV[s].count}</span> : null;
                 })}
               </div>
               {SEV_ORDER.map((s) => {
@@ -97,6 +100,7 @@ export default async function ExceptionsPage({ params, searchParams }: { params:
                           <div className="min-w-0">
                             <p className="text-sm">{e.message}</p>
                             {e.suggested_action && <p className="mt-0.5 text-xs text-muted">Suggested: {e.suggested_action}</p>}
+                            <ExceptionSourceList src={sources.get(e.id)} />
                             {e.status !== "open" && (
                               <p className="mt-0.5 text-xs text-brand">
                                 {STATUS_LABEL[e.status]}

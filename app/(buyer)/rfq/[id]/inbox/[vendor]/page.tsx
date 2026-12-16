@@ -9,23 +9,9 @@ import { compareFields, exactMatchIds, fileGst, groupItems, HARD_TO_READ, matchR
 import { getRfxByCode, loadVendorReview, type ReviewItem } from "@/lib/server/inbox";
 import { cn } from "@/lib/utils";
 import { unitHint } from "@/lib/sell/questionnaire";
+import { where } from "@/lib/inbox/where";
 
 export const dynamic = "force-dynamic";
-
-function where(s: ReviewItem["source"]) {
-  switch (s.kind) {
-    case "xlsx":
-      return `${s.sheet ?? "sheet"}${s.cell ? ` ${s.cell}` : ""}`;
-    case "pdf":
-      return `page ${s.page ?? "?"}`;
-    case "docx":
-      return `paragraph ${s.paragraph_index ?? "?"}`;
-    case "email":
-      return `line ${s.line_index ?? "?"}`;
-    default:
-      return s.region_hint ?? "photo";
-  }
-}
 
 const price = (i: ReviewItem) => (i.raw_price == null ? null : `${i.raw_currency ?? ""} ${i.raw_price.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(i.raw_price) ? 0 : 2, maximumFractionDigits: 2 })}`.trim());
 
