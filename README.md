@@ -188,14 +188,3 @@ Deploys go from the CLI. The Vercel project is not connected to Git, and the dem
 - AerSell is behind the demo password, like the rest of the deployment.
 - End-to-end testing is manual (see above).
 
-## Unverified part numbers
-
-Every other part number in the catalog was checked against a public manufacturer or distributor listing (`items.source_url`). These were not:
-
-| Item | Part number | Why |
-|---|---|---|
-| NAC-FST-0201 | Unbrako 119351 (M8x25, 12.9) | Supplied in the build brief as a seed SKU; no public listing found, so it is kept as given |
-| NAC-PTR-0108 | Fenner Taper Lock bush 2012, 25 mm | Bought by size; no single public Fenner code confirmed |
-| NAC-FST-0203 to 0208 | none | Generic DIN fasteners bought by spec, no manufacturer part number |
-
-Prices are plausible Indian B2B figures written for this demo, never copied from a website. Item images are generic category icons, never product photos.
